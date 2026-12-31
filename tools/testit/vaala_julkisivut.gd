@@ -1,7 +1,7 @@
 extends "res://tools/testit/vaala_katot.gd"
 ## Vaalan keskustan talot kadulta: yksi kuva talosta tien puolelta katsojan korkeudelta (yksinkertaisten talojen vertailu
 ## esikuviin) sekä Siitarin ovi läheltä, vinosta ja sivulta.
-## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=225699565,534430531] [--osa=1/2] [--ovi] [--torikojut]
+## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=225699565,534430531] [--osa=1/2] [--ovi] [--katto] [--torikojut]
 ## [--kohdat=nimi:x:z:etäisyys;...] (x voi olla vaala.gd:n Vector3-muuttuja, esim. lava:lava_center:0:20)
 
 const TALOT := [225699565, 534430531, 534430539, 508285475, 225699573, 225699583, 508285454, 1555230428, 827456090, 827456093, 225699570,
@@ -40,7 +40,7 @@ func _aja() -> void:
 			osa = Vector2i(int(a.trim_prefix("--osa=").get_slice("/", 0)), int(a.get_slice("/", 1)))
 		elif a == "--ovi":
 			ovi = true
-	if (ovi or osa.x == 1) and not OS.get_cmdline_user_args().has("--torikojut"):
+	if (ovi or osa.x == 1) and not (OS.get_cmdline_user_args().has("--torikojut") or OS.get_cmdline_user_args().has("--katto")):
 		var d: Vector3 = _vl.siitari_door
 		var o := Vector3(sin(_vl.siitari_yaw), 0, cos(_vl.siitari_yaw))
 		var s := o.cross(Vector3.UP)
@@ -116,6 +116,11 @@ func _talo(b: Dictionary) -> void:
 			await _kuva("smarket_edesta", sm.transform * Vector3(0.0, 2.2, 30.0), sm.transform * Vector3(0.0, 3.4, 0))
 		if de < l:
 			await _kuva("ovi_%d" % int(b.id), paras * Vector3(2.2, 1.7, 5.5), paras * Vector3(0.4, 1.4, 0))
+	if OS.get_cmdline_user_args().has("--katto"):  # siipikatot yläviistosta kahdesta kulmasta (raystaat.gd siivet)
+		for i in 2:
+			var kp := c + (n + n.orthogonal() * 0.8).normalized() * (l * 0.7 + 14.0) * (1.0 if i == 0 else -1.0)
+			await _kuva("talo_%d_katto%d" % [int(b.id), i], Vector3(kp.x, _vl.h(c.x, c.y) + l * 0.45 + 13.0, kp.y), Vector3(c.x, _vl.h(c.x, c.y) + 3.0, c.y))
+		return
 	for puoli: Array in [["", 1.0], ["_takaa", -1.0]]:
 		var m: Vector2 = n * float(puoli[1])
 		var et := dd / 2.0 + clampf(l * 0.75, 11.0, 34.0)

@@ -11,7 +11,7 @@ const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const VALKO := Color(0.93, 0.93, 0.9)
 const TUMMA := Color(0.13, 0.14, 0.15)
 const TERAS := Color(0.72, 0.73, 0.75)
-const BETONI := Color(0.58, 0.57, 0.54)
+const BETONI := Color(0.58, 0.57, 0.54, B.PINTA_BETONI)  # alfa = pinnan laji (talo.gdshader)
 
 
 static func _l(bt: B.Batch, koko: Vector3, p: Vector3, col: Color, rot := Vector3.ZERO) -> void:
@@ -27,15 +27,16 @@ static func _putki(bt: B.Batch, a: Vector3, b: Vector3, r: float, col: Color, si
 static func _solmu(isa: Node3D, bt: B.Batch, xf := Transform3D.IDENTITY) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = bt.commit()
-	mi.material_override = B.vcol_mat()
+	mi.material_override = B.talo_mat()
 	mi.transform = xf
 	isa.add_child(mi)
 	return mi
 
 
 ## Myymälä lasin takana (nayteikkuna.gdshader): lattia ja katto laatikon keskikohdasta.
-static func lasi(lattia := -1.2, katto := 1.5, valo := 0.42) -> ShaderMaterial:
-	return B.shader_mat("res://shaders/nayteikkuna.gdshader", {"lattia": lattia, "katto": katto, "valo": valo})
+## vaihtelu 1 = liikkeen seinä, vyö ja hyllyväli vaihtelevat kortteleittain (Kajaanin keskusta).
+static func lasi(lattia := -1.2, katto := 1.5, valo := 0.42, vaihtelu := 0.0) -> ShaderMaterial:
+	return B.shader_mat("res://shaders/nayteikkuna.gdshader", {"lattia": lattia, "katto": katto, "valo": valo, "vaihtelu": vaihtelu})
 
 
 ## Näyteikkunan karmi (lasi 2,7 x 2,2 m, keskikohta 1,4 m lattiasta): listat, välipuitteet, vesipelti ja sokkelilevy.
@@ -54,9 +55,8 @@ static func ikkunakarmi() -> Mesh:
 
 ## Talon ovi (kehys z ulos): karmi, peililehti, kapea lasi, pitkä vedin, potkulevy, postiluukku, kaksi askelmaa, matto,
 ## lippa kannattimineen ja valaisin.
-static func ovi(lippa := true) -> Mesh:
+static func ovi(lippa := true, lehti := Color(0.4, 0.24, 0.13)) -> Mesh:
 	var bt := B.Batch.new()
-	var lehti := Color(0.4, 0.24, 0.13)
 	for sx: float in [-1.0, 1.0]:
 		_l(bt, Vector3(0.12, 2.24, 0.12), Vector3(sx * 0.56, 1.12, 0.02), VALKO)
 	_l(bt, Vector3(1.24, 0.12, 0.12), Vector3(0, 2.18, 0.02), VALKO)

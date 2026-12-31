@@ -56,6 +56,7 @@ func _kuva(tag: String, mista: Vector3, minne: Vector3) -> void:
 	if not _vl.is_visible_in_tree():
 		_vikoja += 1
 		print("TESTI VIKA %s: kartta on piilossa" % tag)
+	print("KUORMA %s piirtokutsuja %d, kolmioita %d tuhatta" % [tag, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 
 
 func _yksivarinen(polku: String) -> bool:

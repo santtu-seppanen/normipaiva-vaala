@@ -170,7 +170,7 @@ func _build() -> void:
 		"tasainen": [Rect2(-8, -21, 21, 13)], "tyhjat": [Rect2(-6.7, -2.8, 2.6, 1.2)],
 		"metsa": {"n": 140, "osuudet": Vector3(0.35, 0.3, 0.35), "h": Vector2(8, 13), "pois": [Rect2(-9, -22, 23, 15)]},
 		"puut": [[-9.0, -1.4, 10.0, Forest.BIRCH], [9.4, -1.2, 11.0, Forest.BIRCH], [-5.4, -16.0, 7.0, Forest.BIRCH], [10.6, -12.5, 6.0, Forest.BIRCH]],
-		"ruoho": 14.0, "ruoho_h": 0.1, "kukat": [["kakkara", Rect2(-8, -3, 16, 8), 34]], "kivet": 34, "varvut": 500})
+		"ruoho": 14.0, "ruoho_h": 0.1, "kukat": [["kakkara", Rect2(-8, -3, 16, 8), 34]], "kivet": 34})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
 	var kosken := []

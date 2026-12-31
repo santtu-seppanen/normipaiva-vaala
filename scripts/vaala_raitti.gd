@@ -24,6 +24,7 @@ const VAALANTIE3_ID := 225699579   # Vaalantie 3: tiilitorninen toimistotalo (Co
 const KRAUTA_ID := -101651         # K-Rauta Maastotietokannassa: yleinen varastohalli jäi _krauta-mallin sisään ja sen nosto-ovi peitti kyltin
 const IDS := [OSUUSPANKKI_ID, INFO_ID, VAALANTIE3_ID, KRAUTA_ID]
 const T := preload("res://scripts/vaala_talot.gd")
+const Ikkunat := preload("res://scripts/ikkunat.gd")
 const Atm := preload("res://scripts/atm.gd")
 
 ## Vaalantien keskiviiva (OSM 5108927) kunnantalon kohdalla: talojen julkisivut sitä kohti.
@@ -193,13 +194,7 @@ static func _awning(root: Node3D, x: float, y: float, z: float, w: float, col: C
 
 
 static func _shop_window(root: Node3D, x: float, z: float, w: float, hh: float, y := 1.4) -> void:
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.2, 0.27, 0.33)
-	glass.metallic = 0.6
-	glass.roughness = 0.08
-	B.mesh(root, B.boxm(Vector3(w + 0.16, hh + 0.16, 0.08)), Vector3(x, y, z - 0.03), FRAME)
-	var g := B.mesh(root, B.boxm(Vector3(w, hh, 0.08)), Vector3(x, y, z - 0.06), Color.BLACK)
-	g.material_override = glass
+	Ikkunat.laita(root, Vector3(x, y, z), Vector3(0, 0, -1), w, hh, FRAME, maxi(1, roundi(w / 1.6)), 1, 0.0, true)
 
 
 # --- Matkustajakoti ------------------------------------------------------------------------------------------------
@@ -263,15 +258,15 @@ static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
 	_door(root, 9.3, fz)
 	_door(root, 2.0, fz)
 	for wx in [10.6, 7.0, 4.6]:
-		KT._win(root, wx, 1.9, fz, 1.4, 1.3, "z-")
+		KT._win(root, wx, 1.9, fz, 1.4, 1.3, "z-", true, true)
 	_shop_window(root, -0.8, fz, 2.4, 1.7)
-	KT._win(root, -4.2, 1.9, fz, 1.4, 1.3, "z-")
+	KT._win(root, -4.2, 1.9, fz, 1.4, 1.3, "z-", true, true)
 	for wx in [6.9, 4.3]:
-		KT._win(root, wx, 4.6, fz, 1.5, 1.2, "z-")
+		KT._win(root, wx, 4.6, fz, 1.5, 1.2, "z-", true, true)
 		for k in 2:  # ruutujako
 			B.mesh(root, B.boxm(Vector3(1.4, 0.04, 0.04)), Vector3(wx, 4.4 + k * 0.4, fz - 0.12), FRAME)
 	for wx in [10.4, -0.8, -4.2]:
-		KT._win(root, wx, 4.6, fz, 1.2, 1.1, "z-")
+		KT._win(root, wx, 4.6, fz, 1.2, 1.1, "z-", true, true)
 		_awning(root, wx, 5.5, fz - 0.05, 1.6, Color(0.55, 0.5, 0.42))
 	for wx in [8.6, 2.0]:
 		_wheel(root, Vector3(wx, 4.6, fz - 0.15))
@@ -279,17 +274,17 @@ static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
 	B.mesh(root, B.boxm(Vector3(8.2, 0.05, 0.05)), Vector3(5.6, 3.42, fz - 0.37), FRAME)
 	# Itäpääty (X = 11,3): kaksi kerrosta ikkunoita, ullakon ikkuna markiisilla (kelkkakuva).
 	for zz in [2.0, 5.3]:
-		KT._win(root, zz, 1.9, 11.3, 1.0, 1.3, "x+")
-		KT._win(root, zz, 4.6, 11.3, 1.0, 1.3, "x+")
-	KT._win(root, 3.5, 7.4, 11.3, 0.7, 0.8, "x+")
+		KT._win(root, zz, 1.9, 11.3, 1.0, 1.3, "x+", true, true)
+		KT._win(root, zz, 4.6, 11.3, 1.0, 1.3, "x+", true, true)
+	KT._win(root, 3.5, 7.4, 11.3, 0.7, 0.8, "x+", true, true)
 	var ea := Node3D.new()
 	ea.position = Vector3(11.35, 0, 3.5)
 	ea.rotation.y = -PI / 2.0  # markiisin -z (ulos) itään (+X)
 	root.add_child(ea)
 	_awning(ea, 0.0, 8.15, 0.0, 1.0, Color(0.55, 0.5, 0.42))
 	# Länsipääty (X = -6,2) parvekkeineen (valkoinen kaide) ja alakerran ikkunat.
-	KT._win(root, 1.5, 1.9, -6.2, 1.2, 1.3, "x-")
-	KT._win(root, 5.5, 1.9, -6.2, 1.2, 1.3, "x-")
+	KT._win(root, 1.5, 1.9, -6.2, 1.2, 1.3, "x-", true, true)
+	KT._win(root, 5.5, 1.9, -6.2, 1.2, 1.3, "x-", true, true)
 	B.mesh(root, B.boxm(Vector3(0.08, 2.1, 1.0)), Vector3(-6.25, 4.3, 3.5), FRAME)
 	B.mesh(root, B.boxm(Vector3(0.1, 1.9, 0.8)), Vector3(-6.3, 4.3, 3.5), Color(0.4, 0.3, 0.22))
 	B.mesh(root, B.boxm(Vector3(1.3, 0.15, 3.4)), Vector3(-6.85, 3.25, 3.5), Color(0.5, 0.45, 0.4))
@@ -298,29 +293,29 @@ static func _matkustajakoti(v: Node3D) -> PackedVector2Array:
 	B.mesh(root, B.boxm(Vector3(0.06, 0.06, 3.4)), Vector3(-7.45, 4.25, 3.5), FRAME)
 	for sd in [-1.0, 1.0]:
 		B.mesh(root, B.boxm(Vector3(1.2, 0.06, 0.06)), Vector3(-6.85, 4.25, 3.5 + sd * 1.7), FRAME)
-	KT._win(root, 3.5, 7.2, -6.2, 0.7, 0.7, "x-", false)
+	KT._win(root, 3.5, 7.2, -6.2, 0.7, 0.7, "x-", false, true)
 	# Siiven länsisivu (X = 0, Z 7,3–22,2): yläkerran viisi ikkunaa raidallisin markiisein, alakerrassa ovi ja ikkunat.
 	for k in 5:
 		var zz := 9.0 + k * 2.9
-		KT._win(root, zz, 4.5, 0.0, 1.1, 1.3, "x-")
+		KT._win(root, zz, 4.5, 0.0, 1.1, 1.3, "x-", true, true)
 		var aw := Node3D.new()
 		aw.position = Vector3(-0.05, 0, zz)
 		aw.rotation.y = PI / 2.0  # markiisin -z (ulos) länteen (-X)
 		root.add_child(aw)
 		_awning(aw, 0.0, 5.55, 0.0, 1.4, Color(0.92, 0.88, 0.78), Color(0.75, 0.62, 0.45))
 	for zz in [9.5, 12.0, 17.5, 20.0]:
-		KT._win(root, zz, 1.9, 0.0, 1.2, 1.3, "x-")
+		KT._win(root, zz, 1.9, 0.0, 1.2, 1.3, "x-", true, true)
 	B.mesh(root, B.boxm(Vector3(0.08, 2.2, 1.1)), Vector3(-0.05, 1.6, 14.8), FRAME)
 	B.mesh(root, B.boxm(Vector3(0.08, 2.0, 0.9)), Vector3(-0.08, 1.55, 14.8), Color(0.45, 0.35, 0.25))
 	B.kamerakatto_verkosta(B.mesh(root, B.boxm(Vector3(2.0, 0.08, 1.6)), Vector3(-0.8, 2.9, 14.8), ROOF_DARK))  # oven lippa
 	_gasthaus(v, root, at, a_w)
 	# Siiven itäsivu ja eteläpääty.
 	for k in 4:
-		KT._win(root, 9.0 + k * 3.4, 1.9, 11.3, 1.2, 1.3, "x+")
-		KT._win(root, 9.0 + k * 3.4, 4.6, 11.3, 1.2, 1.3, "x+")
+		KT._win(root, 9.0 + k * 3.4, 1.9, 11.3, 1.2, 1.3, "x+", true, true)
+		KT._win(root, 9.0 + k * 3.4, 4.6, 11.3, 1.2, 1.3, "x+", true, true)
 	for wx in [3.0, 8.3]:
-		KT._win(root, wx, 1.9, 22.2, 1.2, 1.3, "z+")
-		KT._win(root, wx, 4.6, 22.2, 1.2, 1.3, "z+")
+		KT._win(root, wx, 1.9, 22.2, 1.2, 1.3, "z+", true, true)
+		KT._win(root, wx, 4.6, 22.2, 1.2, 1.3, "z+", true, true)
 	var clear := PackedVector2Array()
 	for c: Vector2 in [Vector2(-9.0, -4.0), Vector2(14.0, -4.0), Vector2(14.0, 25.0), Vector2(-9.0, 25.0)]:
 		clear.append(at.call(c.x, c.y))
@@ -445,7 +440,7 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 	var w1 := L / 2.0 - 0.8
 	var nu := int((w1 - w0) / 1.5)
 	for k in nu:
-		KT._win(root, w0 + 0.75 + k * (w1 - w0) / nu, 4.65, z, 1.25, 1.1, "z-", false)
+		KT._win(root, w0 + 0.75 + k * (w1 - w0) / nu, 4.65, z, 1.25, 1.1, "z-", false, true)
 	B.mesh(root, B.boxm(Vector3(w1 - w0, 0.12, 0.2)), Vector3((w0 + w1) / 2.0, 4.0, z - 0.1), Color(0.85, 0.85, 0.82))  # ikkunalauta
 	var nl := 3
 	for k in nl:
@@ -466,11 +461,11 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 		for k in int((band[1] - band[0]) / 0.25):
 			B.mesh(root, B.boxm(Vector3(0.18, 0.03, D + 0.17)), Vector3(L / 2.0 + 0.08, band[0] + 0.12 + k * 0.25, 0), khaki.darkened(0.25))
 	for wz in [D / 2.0 - 2.2, D / 2.0 - 3.9]:
-		KT._win(root, wz, 1.4, L / 2.0 + 0.12, 1.2, 1.0, "x+")
-		KT._win(root, wz, 4.15, L / 2.0 + 0.12, 1.2, 1.0, "x+")
+		KT._win(root, wz, 1.4, L / 2.0 + 0.12, 1.2, 1.0, "x+", true, true)
+		KT._win(root, wz, 4.15, L / 2.0 + 0.12, 1.2, 1.0, "x+", true, true)
 	var nb := int((D - 2.6) / 1.0)
 	for k in nb:
-		KT._win(root, -D / 2.0 + 1.0 + k * 1.0, -0.9, L / 2.0 + 0.12, 0.6, 0.55, "x+", false)
+		KT._win(root, -D / 2.0 + 1.0 + k * 1.0, -0.9, L / 2.0 + 0.12, 0.6, 0.55, "x+", false, true)
 	B.mesh(root, B.boxm(Vector3(0.08, 2.0, 0.9)), Vector3(L / 2.0 + 0.14, -0.95, D / 2.0 - 0.8), Color(0.95, 0.95, 0.93))  # kellarin ovi
 	B.mesh(root, B.boxm(Vector3(0.1, 0.5, 0.4)), Vector3(L / 2.0 + 0.16, -0.5, D / 2.0 - 0.8), Color(0.75, 0.8, 0.85))
 	B.mesh(root, B.boxm(Vector3(0.3, 2.0, 4.0)), Vector3(L / 2.0 + 0.5, -0.9, z - 2.0), Color(0.62, 0.61, 0.58))  # tukimuuri
@@ -494,8 +489,7 @@ static func _osuuspankki(v: Node3D, fr: Dictionary) -> void:
 		KT._win(root, bx + 0.8 + k * 1.1, 3.8, z, 0.8, 0.5, "z-", false)
 	var zr := z + rec
 	var dx := bx + 3.1
-	var gl := B.mesh(root, B.boxm(Vector3(1.9, 2.4, 0.08)), Vector3(dx, 1.2, zr - 0.05), Color.BLACK)
-	gl.material_override = T._glass()
+	B.mesh(root, B.boxm(Vector3(1.9, 2.4, 0.08)), Vector3(dx, 1.2, zr - 0.05), Ikkunat.julkilasi(1.9))
 	B.mesh(root, B.boxm(Vector3(2.1, 2.55, 0.06)), Vector3(dx, 1.27, zr - 0.02), dark)
 	B.mesh(root, B.boxm(Vector3(0.06, 2.4, 0.1)), Vector3(dx, 1.2, zr - 0.1), dark)
 	for hx in [-0.12, 0.12]:
@@ -563,11 +557,14 @@ static func _info(v: Node3D, fr: Dictionary) -> void:
 	var D: float = fr.D
 	_box_house(fr, 7.2, Color(0.6, 0.28, 0.2), 0.5)
 	var z := -D / 2.0
-	B.mesh(root, B.boxm(Vector3(L + 0.1, 3.6, 0.2)), Vector3(0, 5.3, z - 0.1), Color(0.28, 0.2, 0.16))  # yläkerran verhous
+	B.mesh(root, B.boxm(Vector3(L + 0.1, 3.6, 0.2)), Vector3(0, 5.3, z - 0.1), Color(0.28, 0.2, 0.16, B.PINTA_PYSTY))  # yläkerran verhous
 	for k in int(L / 1.6):
 		var x := -L / 2.0 + 0.9 + k * 1.6
 		var g := B.mesh(root, B.boxm(Vector3(0.8, 2.6, 0.06)), Vector3(x, 5.3, z - 0.22), Color.BLACK)
-		g.material_override = B.mat(Color(0.12, 0.14, 0.17))
+		g.material_override = B.aine(Ikkunat.julkilasi(0.8, fposmod(k * 0.37, 1.0)))
+		for sx: float in [-0.43, 0.43]:  # puitteet
+			B.mesh(root, B.boxm(Vector3(0.07, 2.7, 0.09)), Vector3(x + sx, 5.3, z - 0.22), Color(0.2, 0.14, 0.11))
+		B.mesh(root, B.boxm(Vector3(0.8, 0.06, 0.09)), Vector3(x, 5.9, z - 0.22), Color(0.2, 0.14, 0.11))
 	for k in 3:
 		var x := -L / 2.0 + 3.0 + k * (L - 6.0) / 2.0
 		_shop_window(root, x, z, 3.6, 2.0)
@@ -613,13 +610,11 @@ static func _vaalantie3(v: Node3D) -> Array:
 		B.mesh(root, B.boxm(Vector3(5.1, 0.25, 0.08)), Vector3(25.1, y, 13.45), white)
 	for y in [3.9, 6.2]:
 		var ring := B.mesh(root, B.cyl(0.65, 0.65, 0.08, 20), Vector3(25.1, y, 13.44), white, Vector3(90, 0, 0))
-		var g := B.mesh(ring, B.cyl(0.5, 0.5, 0.1, 20), Vector3(0, 0.02, 0), Color.BLACK)
-		g.material_override = T._glass()
+		B.mesh(ring, B.cyl(0.5, 0.5, 0.1, 20), Vector3(0, 0.02, 0), Ikkunat.julkilasi(1.0))
 	B.mesh(root, B.boxm(Vector3(1.6, 2.2, 0.08)), Vector3(25.1, 1.2, 13.45), Color(0.4, 0.3, 0.22))
 	B.mesh(root, B.boxm(Vector3(2.6, 0.2, 1.4)), Vector3(25.1, 2.5, 14.1), Color(0.75, 0.25, 0.15))  # punainen katos
 	# Lasinen tuulikaappi pyramidikatolla tornin vasemmalla puolella (tieltä katsoen).
-	var g2 := B.mesh(root, B.boxm(Vector3(2.4, 2.4, 2.0)), Vector3(19.6, 1.2, 13.7), Color.BLACK)
-	g2.material_override = T._glass()
+	B.mesh(root, B.boxm(Vector3(2.4, 2.4, 2.0)), Vector3(19.6, 1.2, 13.7), Ikkunat.julkilasi(2.4))
 	var pyr := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.02

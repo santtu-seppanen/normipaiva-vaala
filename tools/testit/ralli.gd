@@ -192,10 +192,10 @@ static func _kuvat(m: Node3D, g: Node3D, polku: String) -> void:
 	g._paikoilleen(mw.r.size() - 27)
 	g.u = 20.0
 	var ms := Time.get_ticks_msec()
-	while g._maali_kuva < 2.5 and Time.get_ticks_msec() - ms < 20000:
+	while g._maali_kuva < 0.3 and Time.get_ticks_msec() - ms < 20000:
 		await t.process_frame
+	g.set_process(false)  # hitaalla koneella ruutu voi kestää sekunnin: peli ehti loppua ja vapautua kesken kuvauksen
 	await ota.call("ihme")
-	g.set_process(false)
 	g._vaihe = "valmis"
 	g._ui.queue_redraw()
 	var ih: Node3D = mw.ihme_solmu

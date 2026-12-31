@@ -273,7 +273,7 @@ func _build() -> void:
 			{"alue": Rect2(1.0, -18.4, 0.75, 14.8), "y": -0.1, "syv": 0.3, "ranta": 0.4, "mutka": 0.35, "pyoristys": 0.35, "syva": Color(0.05, 0.07, 0.06), "lapi": 0.4, "aallokko": 0.4, "pohja": RetkiMaasto.SORA}],
 		"tyhjat": [Rect2(-1.2, -4.4, 2.4, 1.8), Rect2(-2.4, -14.8, 3.0, 10.8)],
 		"metsa": {"n": 120, "osuudet": Vector3(0.35, 0.55, 0.1), "h": Vector2(7, 13), "pois": [Rect2(-26, -47, 52, 45)]},
-		"puut": _reunapuut(), "ruoho": 7.0, "ruoho_h": 0.12, "kivet": 30, "varvut": 2200})
+		"puut": _reunapuut(), "ruoho": 7.0, "ruoho_h": 0.12, "kivet": 30})
 	_rotko()
 	# Katselutasanne rotkon suulla: lankkukansi ja kaide, josta kiipeämään lähdetään.
 	for i in 9:

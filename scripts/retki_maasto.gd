@@ -15,18 +15,18 @@ extends RefCounted
 ##   metsa   = {"n": 130, "osuudet": Vector3(mänty, kuusi, koivu), "h": Vector2(7, 13), "pois": [Rect2, ...], "alue": Rect2}
 ##   puut    = [[x, z, korkeus, laji, tyven y?], ...]   yksittäiset puut, myös kulkualueella ja kallion päällä
 ##   ruoho   = tupasta / m² kulkualueella (0 = ei), ruoho_h = pituus; tyhjat = [Rect2, ...] ei kasveja (talot, lavat)
-##   kukat   = [[laji, Rect2, n], ...]; varvut = määrä metsässä; kivet = määrä,
+##   kukat   = [[laji, Rect2, n], ...]; varvut = 0: ei aluskasveja (muuten aluskasvit.gd); kivet = määrä,
 ##             kivettomat = [Rect2, ...] ei irtokiviä; siemen
 
 const B := preload("res://scripts/build.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Lavaste := preload("res://scripts/alkulavaste.gd")
-const Keisari := preload("res://scripts/keisarin_maisema.gd")
+const Aluskasvit := preload("res://scripts/aluskasvit.gd")
 
-const NURMI := [Color(0.27, 0.37, 0.14), Color(0.42, 0.47, 0.2), 0.0]
+const NURMI := [Color(0.23, 0.32, 0.14), Color(0.35, 0.40, 0.2), 0.0]
 const METSA := [Color(0.19, 0.25, 0.1), Color(0.35, 0.32, 0.17), 0.05]
-const SORA := [Color(0.42, 0.39, 0.34), Color(0.56, 0.52, 0.45), 1.0]
-const HIEKKA := [Color(0.66, 0.57, 0.4), Color(0.78, 0.7, 0.53), 0.7]
+const SORA := [Color(0.36, 0.335, 0.295), Color(0.47, 0.44, 0.385), 1.0]
+const HIEKKA := [Color(0.52, 0.455, 0.34), Color(0.62, 0.555, 0.43), 0.7]
 const POLKU := [Color(0.36, 0.29, 0.19), Color(0.47, 0.39, 0.27), 0.7]
 const ASFALTTI := [Color(0.15, 0.15, 0.16), Color(0.23, 0.225, 0.22), 1.0]
 const MUTA := [Color(0.2, 0.17, 0.11), Color(0.31, 0.27, 0.18), 0.4]
@@ -261,7 +261,7 @@ func _vesi(isa: Node3D, v: Dictionary) -> void:
 	mi.position = Vector3(r.get_center().x, float(v.get("y", -0.12)), r.get_center().y)
 	var vaahto := isa.global_position.z + (v["alue"] as Rect2).end.y - 0.4 if v.get("vaahto", false) else -10000.0
 	mi.material_override = B.shader_mat("res://shaders/mini_vesi.gdshader", {"ranta_z": vaahto, "syva": v.get("syva", Color(0.06, 0.17, 0.2)),
-		"taivas": v.get("taivas", Color(0.46, 0.6, 0.7)), "lapi": v.get("lapi", 0.4), "aalto": v.get("aalto", 0.5), "korkeus": v.get("aallokko", 0.8)})
+		"taivas": v.get("taivas", Color(0.46, 0.6, 0.7)), "lapi": v.get("lapi", 0.4), "aalto": v.get("aalto", 0.5), "korkeus": v.get("aallokko", 0.8), "heijastus": 1.0})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	isa.add_child(mi)
 
@@ -315,6 +315,8 @@ func _metsa(isa: Node3D) -> void:
 	f.name = "Metsa"
 	isa.add_child(f)
 	f.load_list(puut, int(o.get("siemen", 7)))
+	if int(o.get("varvut", 1500)) > 0:
+		Aluskasvit.lisaa(f, korkeus, func(x: float, z: float) -> bool: return ulkona(x, z) > 0.8 and _vapaa(x, z, 0.4))
 
 
 func _tupas(x: float, z: float, koko: Vector3) -> Transform3D:
@@ -365,19 +367,6 @@ func _kasvit(isa: Node3D) -> void:
 				kk.append(_tupas(x, z, Vector3.ONE * _rng.randf_range(0.65, 1.05)))
 		Lavaste._monta(isa, mm._kukka_mesh(q[0]), kk, B.vcol_srgb_mat())
 	mm.free()
-	var varvut: Array[Transform3D] = []
-	for i in int(o.get("varvut", 1500)):
-		var x := _rng.randf_range(-half.x - 13.0, half.x + 13.0)
-		var z := _rng.randf_range(-half.y - 15.0, half.y + 5.0)
-		if ulkona(x, z) < 1.2 or not _vapaa(x, z, 0.5) or _k.get_noise_2d(x * 1.5, z * 1.5) > 0.15:
-			continue
-		var k := _rng.randf_range(0.8, 1.3)
-		varvut.append(_tupas(x, z, Vector3(k, k * _rng.randf_range(0.8, 1.1), k)))
-	if not varvut.is_empty():
-		var kei: Node3D = Keisari.new()
-		kei._rng.seed = 5
-		Lavaste._monta(isa, kei._varpu_mesh(), varvut, B.vcol_srgb_mat())
-		kei.free()
 
 
 func _kivet(isa: Node3D) -> void:

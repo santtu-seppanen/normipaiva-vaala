@@ -171,6 +171,7 @@ static func _puu(nimi: String, vari := VIHREA) -> ShaderMaterial:
 		return Lukko.hae(_verkot, avain)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/lauta.gdshader")
+	m.set_shader_parameter("pinta_tex", load("res://assets/luonto/pinnat.png"))
 	var t: Array = {"maali": [vari, 1.0, 0.5], "lakka": [Color(0.5, 0.29, 0.13), 0.0, 0.42], "sisus": [Color(0.47, 0.35, 0.23), 0.0, 0.8], "tuhto": [Color(0.58, 0.44, 0.28), 0.0, 0.7],
 		"pohja": [Color(0.42, 0.33, 0.24), 0.0, 0.85], "airo": [Color(0.66, 0.5, 0.31), 0.0, 0.5], "tumma": [Color(0.09, 0.07, 0.05), 0.0, 0.95]}[nimi]
 	m.set_shader_parameter("vari", t[0])

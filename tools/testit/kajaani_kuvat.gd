@@ -53,6 +53,14 @@ func _run() -> void:
 	add_child(k)
 	k.ensure_built()
 	print("KAJAANI_KUVAT rakennus %d ms" % (Time.get_ticks_msec() - t0))
+	for a in OS.get_cmdline_user_args():  # --katto=<id,id>: siipikatot yläviistosta ja maasta (raystaat.gd siivet), ei muita kuvia
+		if a.begins_with("--katto="):
+			for id: String in a.trim_prefix("--katto=").split(","):
+				for b: Dictionary in k.data.buildings:
+					if str(int(b.id)) == id:
+						await _katto(b)
+			get_tree().quit()
+			return
 	if k.platform_board == Vector3.ZERO:
 		print("TESTI VIKA laituria ei löytynyt")
 	if k.train == null:
@@ -702,6 +710,19 @@ func _run() -> void:
 	get_tree().quit()
 
 
+func _katto(b: Dictionary) -> void:
+	var pts := PackedVector2Array()
+	for q: Array in b.pts:
+		pts.append(Vector2(q[0], q[1]))
+	var ob: Dictionary = k._obb(pts)
+	var c: Vector2 = ob.center
+	var l: float = maxf((ob.size as Vector2).x, (ob.size as Vector2).y)
+	for i in 3:
+		var p := c + Vector2.from_angle(float(ob.angle) + 0.7 + i * PI) * (l * 0.7 + 14.0)
+		var y: float = k.h(c.x, c.y) + l * 0.45 + 15.0 if i < 2 else k.h(p.x, p.y) + 2.0
+		await _shot("katto_%d_%d" % [int(b.id), i], Vector3(p.x, y, p.y), Vector3(c.x, k.h(c.x, c.y) + 4.0, c.y), 58.0)
+
+
 func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 	cam.current = true
 	cam.fov = fov
@@ -710,6 +731,7 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 		await get_tree().process_frame
 	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/" + name + ".png")
 	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
+	print("KUORMA %s piirtokutsuja %d, kolmioita %d tuhatta" % [name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 
 
 ## Linnansaarelle pääsee kävellen: sillan jalkakäytävältä kaiteen aukon, tasanteen ja portaiden kautta nurmelle,

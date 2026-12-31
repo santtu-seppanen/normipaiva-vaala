@@ -14,6 +14,7 @@ extends RefCounted
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Muoto := preload("res://scripts/muoto.gd")
+const Ikkunat := preload("res://scripts/ikkunat.gd")
 const TorinTavarat := preload("res://scripts/torin_tavarat.gd")
 
 const ORIGIN := Vector2(8171.3, -5918.9)  # OSM-pohjan länsikulma (pelin kehyksessä)
@@ -116,21 +117,11 @@ static func build(v: Node3D) -> Dictionary:
 # --- Ikkunat -------------------------------------------------------------------------------------------------------
 
 ## Ikkuna seinässä: keskikohta (x tai z seinän suunnassa, y), koko, seinä ("z-" = julkisivu z = at, normaali -z;
-## "z+", "x-", "x+"). Valkoinen karmi, tumma lasi ja välipuite (cross).
-static func _win(root: Node3D, along: float, y: float, at: float, w: float, hh: float, face: String, cross := true) -> void:
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.12, 0.16, 0.22)
-	glass.metallic = 0.6
-	glass.roughness = 0.1
+## "z+", "x-", "x+"). Karmi, vesipelti ja välipuite (cross) tulevat ikkunat.gd:stä; koti = verhot, muuten julkisen tilan lasi.
+static func _win(root: Node3D, along: float, y: float, at: float, w: float, hh: float, face: String, cross := true, koti := false) -> void:
 	var n := {"z-": Vector3(0, 0, -1), "z+": Vector3(0, 0, 1), "x-": Vector3(-1, 0, 0), "x+": Vector3(1, 0, 0)}[face] as Vector3
 	var pos := Vector3(along, y, at) if face.begins_with("z") else Vector3(at, y, along)
-	var size := Vector3(w, hh, 0.08) if face.begins_with("z") else Vector3(0.08, hh, w)
-	B.mesh(root, B.boxm(size + Vector3(0.14, 0.14, 0.0) if face.begins_with("z") else size + Vector3(0.0, 0.14, 0.14)), pos + n * 0.03, FRAME)
-	var g := B.mesh(root, B.boxm(size), pos + n * 0.06, Color.BLACK)
-	g.material_override = glass
-	if cross:
-		var vert := Vector3(0.06, hh, 0.04) if face.begins_with("z") else Vector3(0.04, hh, 0.06)
-		B.mesh(root, B.boxm(vert), pos + n * 0.11, FRAME)
+	Ikkunat.laita(root, pos, n, w, hh, FRAME, 2 if cross else 1, 1, 0.0, not koti)
 
 
 static func _windows(root: Node3D) -> void:
@@ -140,7 +131,7 @@ static func _windows(root: Node3D) -> void:
 		_win(root, wx, 2.0, 0.0, 1.3, 1.25, "z-")
 	_win(root, 4.0, 5.2, 0.0, 1.3, 1.25, "z-")
 	var ring := B.mesh(root, B.cyl(0.45, 0.45, 0.08, 20), Vector3(8.2, 5.3, -0.04), FRAME, Vector3(90, 0, 0))
-	B.mesh(ring, B.cyl(0.36, 0.36, 0.1, 20), Vector3(0, 0.02, 0), Color(0.12, 0.16, 0.22))
+	B.mesh(ring, B.cyl(0.36, 0.36, 0.1, 20), Vector3(0, 0.02, 0), Ikkunat.julkilasi(0.7))
 	for k in 7:
 		_win(root, 12.6 + k * 2.3, 5.2, 0.0, 1.3, 1.25, "z-")
 	_glass_band(root, 11.5, 28.0, 0.0, "z-")
@@ -182,12 +173,7 @@ static func _windows(root: Node3D) -> void:
 
 ## Alakerran lasiseinä valkoisin pystypuittein ja yläpuitteella (kuvissa vasemmalla).
 static func _glass_band(root: Node3D, x0: float, x1: float, z: float, face: String) -> void:
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.18, 0.24, 0.3)
-	glass.metallic = 0.6
-	glass.roughness = 0.08
-	var g := B.mesh(root, B.boxm(Vector3(x1 - x0 - 0.4, 2.4, 0.06)), Vector3((x0 + x1) / 2.0, 2.0, z - 0.04), Color.BLACK)
-	g.material_override = glass
+	B.mesh(root, B.boxm(Vector3(x1 - x0 - 0.4, 2.4, 0.06)), Vector3((x0 + x1) / 2.0, 2.0, z - 0.04), Ikkunat.julkilasi(x1 - x0 - 0.4))
 	for k in int((x1 - x0 - 0.4) / 1.5) + 1:
 		B.mesh(root, B.boxm(Vector3(0.1, 2.5, 0.08)), Vector3(x0 + 0.2 + k * 1.5, 2.0, z - 0.08), FRAME)
 	for y in [0.8, 2.55, 3.2]:
@@ -197,15 +183,10 @@ static func _glass_band(root: Node3D, x0: float, x1: float, z: float, face: Stri
 
 ## Kahden kerroksen lasierkkeri länsipäädyssä (x = 0, kohta z), valkoiset puitteet ristikkona, ulkonema 0,9 m -x:ään.
 static func _bay(root: Node3D, z: float, x: float) -> void:
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.14, 0.2, 0.26)
-	glass.metallic = 0.6
-	glass.roughness = 0.08
 	var w := 2.8
 	var d := 0.9
 	B.mesh(root, B.boxm(Vector3(d + 0.1, 0.25, w + 0.2)), Vector3(x - d / 2.0, 0.85, z), YEL.darkened(0.15))
-	var g := B.mesh(root, B.boxm(Vector3(d, 5.8, w)), Vector3(x - d / 2.0, 3.9, z), Color.BLACK)
-	g.material_override = glass
+	B.mesh(root, B.boxm(Vector3(d, 5.8, w)), Vector3(x - d / 2.0, 3.9, z), Ikkunat.julkilasi(w))
 	for k in 4:
 		B.mesh(root, B.boxm(Vector3(0.08, 5.8, 0.08)), Vector3(x - d - 0.02, 3.9, z - w / 2.0 + k * w / 3.0), FRAME)
 	for y in [1.0, 2.5, 3.9, 5.4, 6.8]:

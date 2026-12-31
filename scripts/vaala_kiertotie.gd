@@ -7,6 +7,7 @@ extends RefCounted
 ## Paikallinen kehys talokohtaisesti: X = pohjan pitkä sivu, -Z = julkisivu lähimmälle tielle, y = 0 maassa.
 
 const B := preload("res://scripts/build.gd")
+const Ikkunat := preload("res://scripts/ikkunat.gd")
 
 ## Pelin rakennusaineiston (MML) tunnisteet Kiertotien osoitteille (OSM addr:street=Kiertotie, lähin pohja).
 const IDS := {-101581: 1, -101580: 2, -101578: 3, -101579: 4, -101568: 5, -101574: 6, -101570: 7, -101573: 8,
@@ -20,7 +21,6 @@ const WALLS := [Color(0.84, 0.5, 0.17), Color(0.47, 0.31, 0.2), Color(0.56, 0.22
 const TRIM := [Color(0.34, 0.07, 0.05), Color(0.24, 0.15, 0.1), Color(0.92, 0.9, 0.84)]
 const BRICK := Color(0.7, 0.52, 0.32)  # kellanruskea tiili (kuva)
 const ROOF := Color(0.24, 0.25, 0.27)
-const GLASS := Color(0.14, 0.18, 0.22)
 const EAVE := 3.15  # räystään korkeus seinälinjalla (laser 2022: 3,0–3,2 m)
 
 
@@ -54,7 +54,7 @@ static func build(v: Node3D, grid: Dictionary, body: StaticBody3D) -> int:
 	if not bt.is_empty():
 		var mb := MeshInstance3D.new()
 		mb.mesh = bt.commit()
-		mb.material_override = B.vcol_mat()
+		mb.material_override = B.talo_mat()
 		v.add_child(mb)
 	return n
 
@@ -276,10 +276,7 @@ static func _box(bt: B.Batch, xf: Transform3D, size: Vector3, pos: Vector3, col:
 	bt.add(B.boxm(size), xf * Transform3D(bs, pos), col)
 
 
-## Ikkuna seinässä: puite, lasi ja pystypuite. p seinän pinnassa, nrm ulospäin (paikallinen).
+## Ikkuna seinässä (ikkunat.gd): p seinän pinnassa, nrm ulospäin (paikallinen), w x h = lasin koko.
 static func _window(bt: B.Batch, xf: Transform3D, p: Vector3, nrm: Vector3, w: float, h: float, frame: Color) -> void:
-	var bs := Basis(Vector3.UP, atan2(nrm.x, nrm.z))
-	_box(bt, xf, Vector3(w + 0.2, h + 0.2, 0.05), p + nrm * 0.03, frame, bs)
-	_box(bt, xf, Vector3(w, h, 0.05), p + nrm * 0.05, GLASS, bs)
-	_box(bt, xf, Vector3(0.06, h, 0.06), p + nrm * 0.07 + bs * Vector3(w * 0.15, 0, 0), frame, bs)
-	_box(bt, xf, Vector3(w + 0.3, 0.06, 0.16), p + nrm * 0.08 + Vector3(0, -h / 2.0 - 0.12, 0), Color(0.6, 0.6, 0.6), bs)
+	var arpa := snappedf(fposmod((xf * p).dot(Vector3(0.317, 0.713, 0.229)), 1.0), 0.125)
+	bt.add_verkko(Ikkunat.verkko(w + 0.17, h + 0.17, frame, 2 if w > 0.8 else 1, 1, 0.0, 0.0, arpa), xf * Transform3D(Basis(Vector3.UP, atan2(nrm.x, nrm.z)), p))

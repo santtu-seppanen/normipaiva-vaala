@@ -10,6 +10,7 @@ extends RefCounted
 
 const B := preload("res://scripts/build.gd")
 const V := preload("res://scripts/vehicles.gd")
+const Ikkunat := preload("res://scripts/ikkunat.gd")
 const Osat := preload("res://scripts/auto_osat.gd")
 const Muoto := preload("res://scripts/auto_muoto.gd")
 const Satokoneet := preload("res://scripts/satokoneet.gd")
@@ -49,7 +50,9 @@ const C_WHEEL := Vector3(0, 3.0, -0.88)  # loivan ratin lähireuna kuskin reisie
 const C_WHEEL_TILT := 0.38
 
 
-static func _m(color: Color, rough := 0.7, metal := 0.0) -> StandardMaterial3D:
+static func _m(color: Color, rough := 0.7, metal := 0.0) -> Material:
+	if color.a > 1.0:  # rakennuksen pinta (B.PINTA_*): yhteinen varjostin talo.gdshader
+		return B.aine(color)
 	return V._mat("kaisua/%s/%s/%s" % [color.to_html(), rough, metal], color, metal, rough)
 
 
@@ -92,6 +95,41 @@ static func _rim(parent: Node3D, c: Vector3, tilt: float, r_in: float, r_out: fl
 
 static func _merge(node: Node3D, key: String) -> void:
 	V._merge_parts(node, 0, "kaisua/" + key)
+
+
+static var _talot := {}
+
+## Rakennuksen osat (seinät, katto, ikkunat, tavarat) yhdeksi verkoksi verteksivärein: koko talo on yksi piirtokutsu, ja pinnat
+## (B.PINTA_*) piirtää talo.gdshader. Hehkuvat osat (lyhty) jäävät omiksi solmuikseen.
+static func _kokoa(root: Node3D, key: String) -> void:
+	var bt: B.Batch = null if B.Lukko.on(_talot, key) else B.Batch.new()
+	var osat: Array[MeshInstance3D] = []
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var sm := mi.material_override as StandardMaterial3D
+		if mi.get_child_count() > 0 or (sm != null and sm.emission_enabled):
+			continue
+		osat.append(mi)
+		if bt == null:
+			continue
+		var xf := mi.transform
+		var a := mi.get_parent() as Node3D
+		while a != root:
+			xf = a.transform * xf
+			a = a.get_parent() as Node3D
+		if mi.mesh.has_meta("ikkuna"):
+			bt.add_verkko(mi.mesh, xf)
+		else:
+			bt.add(mi.mesh, xf, sm.albedo_color if sm != null else mi.material_override.get_meta("pinta") as Color)
+	if bt != null:
+		B.Lukko.aseta(_talot, key, bt.commit())
+	var out := MeshInstance3D.new()
+	out.name = "Runko"
+	out.mesh = B.Lukko.hae(_talot, key)
+	out.material_override = B.talo_mat()
+	root.add_child(out)
+	for mi in osat:
+		mi.free()
 
 
 # --- Traktori ------------------------------------------------------------------------------------------------------
@@ -454,25 +492,20 @@ static func _board_wall(parent: Node3D, a: Vector3, yaw: float, len: float, h: f
 			bh = h - gap_h
 		# Sävy neljästä tasosta: jokainen eri sävy on oma materiaali ja yhdistetyn meshin pinta.
 		var tone := 0.88 + 0.04 * float(int(fposmod(sin(i * 12.9898) * 43758.5453, 1.0) * 4.0))
-		var c := Color(base.r * tone, base.g * tone, base.b * tone)
+		var c := Color(base.r * tone, base.g * tone, base.b * tone, B.PINTA_PUU)
 		_p(wall, B.boxm(Vector3(w - 0.012, bh, 0.025)), Vector3(x, by + bh / 2.0, 0), _m(c, 0.92))
 		if i % 2 == 0:
-			_p(wall, B.boxm(Vector3(0.05, bh, 0.02)), Vector3(x + w / 2.0, by + bh / 2.0, -0.022), _m(c.darkened(0.12), 0.92))
+			_p(wall, B.boxm(Vector3(0.05, bh, 0.02)), Vector3(x + w / 2.0, by + bh / 2.0, -0.022), _m(Color(c.darkened(0.12), B.PINTA_PUU), 0.92))
 
 
-## Harjakatto (harja X-akselilla): kaksi lappeen laattaa, profiilipellin rimat ja harjapelti.
+## Harjakatto (harja X-akselilla): kaksi lappeen laattaa saumapellistä (talo.gdshader) ja harjapelti.
 static func _gable_roof(parent: Node3D, center: Vector3, length: float, width: float, rise: float, over: float, col: Color) -> void:
-	var tin := _m(col, 0.55, 0.3)
+	var tin := _m(Color(col, B.PINTA_PELTIKATTO))
 	var half := width / 2.0 + over
 	for sz in [-1.0, 1.0]:
 		var eave := center + Vector3(0, -over * rise / (width / 2.0), sz * half)
 		var ridge := center + Vector3(0, rise, 0)
 		V.slab(parent, ridge, eave, length + over * 2.0, 0.03, tin)
-		var n := int((length + over * 2.0) / 0.35)
-		for i in n + 1:
-			var x := -length / 2.0 - over + i * (length + over * 2.0) / n
-			var r := V.slab(parent, ridge + Vector3(x, 0.02, 0), eave + Vector3(x, 0.02, 0), 0.025, 0.02, _m(col.darkened(0.15), 0.5, 0.3))
-			r.name = "rima"
 	_p(parent, B.boxm(Vector3(length + over * 2.0, 0.08, 0.3)), center + Vector3(0, rise + 0.03, 0), _m(col.darkened(0.25), 0.5, 0.3))
 
 
@@ -489,7 +522,7 @@ static func _gable_end(parent: Node3D, pos: Vector3, yaw: float, w: float, rise:
 		if hh < 0.05:
 			continue
 		var tone := 0.88 + 0.04 * float(int(fposmod(sin(i * 7.31) * 43758.5453, 1.0) * 4.0))
-		_p(g, B.boxm(Vector3(w / n - 0.012, hh, 0.025)), Vector3(x, hh / 2.0, 0), _m(Color(base.r * tone, base.g * tone, base.b * tone), 0.92))
+		_p(g, B.boxm(Vector3(w / n - 0.012, hh, 0.025)), Vector3(x, hh / 2.0, 0), _m(Color(base.r * tone, base.g * tone, base.b * tone, B.PINTA_PUU), 0.92))
 
 
 ## Lato (9 × 6,5 m): harmaantuneet pystylaudat, ruosteinen peltikatto, leveät pariovet auki (-Z), sisällä lattia.
@@ -501,7 +534,7 @@ static func lato(parent: Node3D) -> Dictionary:
 	var L := 9.0
 	var W := 6.5
 	var H := 3.4
-	_p(root, B.boxm(Vector3(L, 0.3, W)), Vector3(0, -0.12, 0), _m(Color(0.42, 0.4, 0.37), 0.95))  # kivijalka
+	_p(root, B.boxm(Vector3(L, 0.3, W)), Vector3(0, -0.12, 0), _m(Color(0.42, 0.4, 0.37, B.PINTA_BETONI), 0.95))  # kivijalka
 	_p(root, B.boxm(Vector3(L - 0.1, 0.06, W - 0.1)), Vector3(0, 0.03, 0), _m(Color(0.36, 0.3, 0.22), 0.95))  # lattia
 	_board_wall(root, Vector3(-L / 2.0, 0, -W / 2.0), 0.0, L, H, grey, Vector2(2.0, 7.0), 0.0)
 	_board_wall(root, Vector3(L / 2.0, 0, W / 2.0), PI, L, H, grey)
@@ -519,7 +552,7 @@ static func lato(parent: Node3D) -> Dictionary:
 		_board_wall(door, Vector3(0 if sx < 0 else -2.45, 0.05, 0), 0.0, 2.45, H - 0.25, grey.darkened(0.05))
 		_beam(door, Vector3(0.1 if sx < 0 else -0.1, 0.4, -0.04), Vector3(2.3 if sx < 0 else -2.3, H - 0.6, -0.04), 0.1, 0.03, _m(grey.darkened(0.2), 0.9))
 	_gable_roof(root, Vector3(0, H, 0), L, W, 1.8, 0.45, Color(0.45, 0.24, 0.15))
-	_merge(root, "lato")
+	_kokoa(root, "lato")
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	body.add_child(B.box_shape(Vector3(L, H, 0.2), Vector3(0, H / 2.0, W / 2.0)))
@@ -547,12 +580,8 @@ static func konevaja(parent: Node3D) -> Dictionary:
 		var x := -L / 2.0 + 0.1 + i * (L - 0.2) / 5.0
 		_p(root, B.boxm(Vector3(0.16, Hf, 0.16)), Vector3(x, Hf / 2.0, -W / 2.0 + 0.1), _m(wood.darkened(0.15), 0.9))
 	_p(root, B.boxm(Vector3(L, 0.22, 0.16)), Vector3(0, Hf - 0.1, -W / 2.0 + 0.1), _m(wood.darkened(0.15), 0.9))
-	var roof_a := Vector3(-L / 2.0 - 0.4, Hf + 0.05, -W / 2.0 - 0.6)
-	var tin := _m(Color(0.6, 0.12, 0.08), 0.5, 0.3)
+	var tin := _m(Color(0.6, 0.12, 0.08, B.PINTA_PELTIKATTO))
 	V.slab(root, Vector3(0, Hf + 0.05, -W / 2.0 - 0.6), Vector3(0, Hb + 0.05, W / 2.0 + 0.4), L + 0.8, 0.03, tin)
-	for i in int((L + 0.8) / 0.35) + 1:
-		var x := roof_a.x + i * 0.35
-		V.slab(root, Vector3(x, Hf + 0.07, -W / 2.0 - 0.6), Vector3(x, Hb + 0.07, W / 2.0 + 0.4), 0.025, 0.02, _m(Color(0.5, 0.1, 0.07), 0.5, 0.3))
 	# Työpenkki, ruuvipenkki ja öljytynnyrit takanurkassa.
 	_p(root, B.boxm(Vector3(2.2, 0.06, 0.7)), Vector3(4.5, 0.9, W / 2.0 - 0.5), _m(Color(0.5, 0.38, 0.24), 0.8))
 	for sx in [-1.0, 1.0]:
@@ -567,7 +596,7 @@ static func konevaja(parent: Node3D) -> Dictionary:
 		_p(root, B.boxm(Vector3(0.55, 0.85, 0.85)), seed + Vector3(sx, 0.57, 0), _m(Color(0.92, 0.92, 0.88), 0.8))
 		for lx in [-0.18, 0.18]:
 			_tube(root, seed + Vector3(sx + lx, 1.0, 0), seed + Vector3(sx + lx, 1.18, 0), 0.025, _m(Color(0.2, 0.35, 0.65), 0.7))
-	_merge(root, "konevaja")
+	_kokoa(root, "konevaja")
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	body.add_child(B.box_shape(Vector3(L, Hb, 0.2), Vector3(0, Hb / 2.0, W / 2.0)))
@@ -601,7 +630,7 @@ static func kuivuri(parent: Node3D) -> Dictionary:
 	# Kuivuri on rinteessä ylimmän maan tasossa (kaisua.gd _place_ylin): laatta, elevaattori, uuni ja suppilon
 	# laatta jatkuvat KUIVURI_JALKA verran alas, ettei alarinteen puoli jää ilmaan.
 	var jalka := KUIVURI_JALKA
-	_p(root, B.boxm(Vector3(L + 0.2, 0.35 + jalka, W + 0.2)), Vector3(0, -0.1 - jalka / 2.0, 0), _m(Color(0.55, 0.55, 0.53), 0.95))
+	_p(root, B.boxm(Vector3(L + 0.2, 0.35 + jalka, W + 0.2)), Vector3(0, -0.1 - jalka / 2.0, 0), _m(Color(0.55, 0.55, 0.53, B.PINTA_BETONI), 0.95))
 	_board_wall(root, Vector3(-L / 2.0, 0, -W / 2.0), 0.0, L, H, red, Vector2(2.2, 3.4), 2.2)
 	_board_wall(root, Vector3(L / 2.0, 0, W / 2.0), PI, L, H, red)
 	_board_wall(root, Vector3(-L / 2.0, 0, W / 2.0), PI / 2.0, W, H, red)
@@ -634,7 +663,7 @@ static func kuivuri(parent: Node3D) -> Dictionary:
 	for i in 12:
 		_p(root, B.boxm(Vector3(0.03, 0.04, 1.8)), pit + Vector3(-0.95 + i * 0.172, 0.07, 0), _m(Color(0.3, 0.3, 0.32), 0.5, 0.6))
 	_p(root, B.boxm(Vector3(0.05, 0.04, 1.8)), pit + Vector3(0, 0.08, 0), _m(Color(0.3, 0.3, 0.32), 0.5, 0.6), Vector3(0, 90, 0))
-	_merge(root, "kuivuri")
+	_kokoa(root, "kuivuri")
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	body.add_child(B.box_shape(Vector3(L, H, W), Vector3(0, H / 2.0, 0)))
@@ -662,21 +691,11 @@ static func _wbox(parent: Node3D, c: Vector3, n: Vector3, size: Vector3, mat: Ma
 	return mi
 
 
-## Kuusiruutuinen ikkuna: valkoiset vuorilaudat ja otsalauta, kaksi puitetta (kolme ruutua kumpikin), tumma lasi
-## ja ikkunapelti. c = lasin keskipiste seinän pinnassa, n = ulkonormaali.
-static func _window(parent: Node3D, c: Vector3, n: Vector3, w: float, h: float, trim: Material, glass: Material) -> void:
-	var r := Vector3.UP.cross(n)
-	var up := Vector3.UP
-	_wbox(parent, c + n * 0.01, n, Vector3(w - 0.04, h - 0.04, 0.02), glass)
-	for s in [-1.0, 1.0]:
-		_wbox(parent, c + up * s * (h / 2.0 + 0.06) + n * 0.025, n, Vector3(w + 0.24, 0.12, 0.05), trim)
-		_wbox(parent, c + r * s * (w / 2.0 + 0.06) + n * 0.025, n, Vector3(0.12, h + 0.24, 0.05), trim)
-		_wbox(parent, c + up * s * (h / 2.0 - 0.025) + n * 0.02, n, Vector3(w, 0.05, 0.03), trim)  # puitteen ylä- ja alaosa
-		_wbox(parent, c + r * s * (w / 2.0 - 0.025) + n * 0.02, n, Vector3(0.05, h, 0.03), trim)
-		_wbox(parent, c + up * s * h / 6.0 + n * 0.02, n, Vector3(w, 0.03, 0.025), trim)  # välipuitteet
-	_wbox(parent, c + n * 0.02, n, Vector3(0.07, h, 0.03), trim)  # puitteiden väli
-	_wbox(parent, c + up * (h / 2.0 + 0.16) + n * 0.045, n, Vector3(w + 0.4, 0.07, 0.09), trim)  # otsalauta
-	_wbox(parent, c - up * (h / 2.0 + 0.13) + n * 0.055, n, Vector3(w + 0.3, 0.04, 0.11), trim)  # ikkunapenkki
+## Kuusiruutuinen ikkuna (ikkunat.gd): vuorilaudat, kaksi puitetta (kolme ruutua kumpikin), verhot ja vesipelti sekä otsalauta.
+## c = lasin keskipiste seinän pinnassa, n = ulkonormaali.
+static func _window(parent: Node3D, c: Vector3, n: Vector3, w: float, h: float, trim: Material) -> void:
+	Ikkunat.laita(parent, c, n, w, h, Color(0.93, 0.91, 0.85), 2, 3)
+	_wbox(parent, c + Vector3.UP * (h / 2.0 + 0.12) + n * 0.055, n, Vector3(w + 0.36, 0.06, 0.11), trim)
 
 
 ## Kaisuan päärakennus (OSM 1074444651, harja laserista): puolitoistakerroksinen punamultainen hirsitalo
@@ -689,12 +708,11 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 	root.name = "Paarakennus"
 	parent.add_child(root)
 	var wall_c := Color(0.45, 0.13, 0.1)  # punamulta (Street View -kuva: tumma punainen vaakalaudoitus)
-	var wall := _m(wall_c, 0.9)
-	var line := _m(wall_c.darkened(0.22), 0.9)
+	var wall := _m(Color(wall_c, B.PINTA_VAAKA), 0.9)
 	var trim := _m(Color(0.93, 0.91, 0.85), 0.75)
-	var glass := _m(Color(0.1, 0.14, 0.18), 0.08, 0.7)
-	var roof_c := Color(0.55, 0.58, 0.6)  # harmaa aaltopelti (kuvan mukaan)
-	var brick := _m(Color(0.5, 0.22, 0.15), 0.95)
+	var glass := _m(Ikkunat.julkilasi(1.0))
+	var roof_c := Color(0.55, 0.58, 0.6)  # harmaa pelti (kuvan mukaan)
+	var brick := _m(Color(0.5, 0.22, 0.15, B.PINTA_TIILI), 0.95)
 	var stone := Color(0.5, 0.49, 0.46)
 	var wall_h := 3.6
 	var rise := clampf(ridge - 0.45 - wall_h, 2.4, 4.0)
@@ -719,15 +737,8 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 					_m(Color(stone.r * tone, stone.g * tone, stone.b * tone), 0.95))
 				x += sw
 				k += 1
-	# Seinät: runko, laudoituksen varjoviivat 16 cm välein, nurkkalaudat, räystäs- ja sokkelilaudat.
+	# Seinät: vaakapaneeli (talo.gdshader), nurkkalaudat, räystäs- ja sokkelilaudat.
 	_p(root, B.boxm(Vector3(L, wall_h, W)), Vector3(0, wall_h / 2.0, 0), wall)
-	var y := 0.16
-	while y < wall_h - 0.2:
-		for sz in [-1.0, 1.0]:
-			_p(root, B.boxm(Vector3(L, 0.014, 0.012)), Vector3(0, y, sz * (W / 2.0 + 0.004)), line)
-		for sx in [-1.0, 1.0]:
-			_p(root, B.boxm(Vector3(0.012, 0.014, W)), Vector3(sx * (L / 2.0 + 0.004), y, 0), line)
-		y += 0.16
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			_p(root, B.boxm(Vector3(0.18, wall_h, 0.18)), Vector3(sx * L / 2.0, wall_h / 2.0, sz * W / 2.0), trim)
@@ -738,35 +749,27 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 	var attic := PrismMesh.new()
 	attic.size = Vector3(W, rise, L)
 	_p(root, attic, Vector3(0, wall_h + rise / 2.0, 0), wall, Vector3(0, PI / 2.0, 0))
-	y = wall_h + 0.16
-	while y < wall_h + rise - 0.15:
-		var gw := W * (1.0 - (y - wall_h) / rise)
-		for sx in [-1.0, 1.0]:
-			_p(root, B.boxm(Vector3(0.012, 0.014, gw)), Vector3(sx * (L / 2.0 + 0.004), y, 0), line)
-		y += 0.16
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var top := Vector3(sx * (L / 2.0 + over - 0.04), wall_h + rise - 0.06, 0)
 			var low := Vector3(sx * (L / 2.0 + over - 0.04), wall_h - over * rise / (W / 2.0) - 0.06, sz * (W / 2.0 + over))
 			_plank(root, top, low, Vector3.RIGHT, 0.05, 0.22, trim)
 	_gable_roof(root, Vector3(0, wall_h, 0), L, W, rise, over, roof_c)
-	# Piiput harjalla: tiiliosa, tummat saumaviivat ja peltihattu.
+	# Piiput harjalla: tiiliosa ja peltihattu.
 	for px in [-L * 0.2, L * 0.24]:
 		var py := wall_h + rise
 		_p(root, B.boxm(Vector3(0.62, 1.9, 0.62)), Vector3(px, py + 0.35, 0), brick)
-		for i in 4:
-			_p(root, B.boxm(Vector3(0.64, 0.02, 0.64)), Vector3(px, py + 0.3 + i * 0.22, 0), _m(Color(0.3, 0.14, 0.1), 0.95))
 		_p(root, B.boxm(Vector3(0.76, 0.08, 0.76)), Vector3(px, py + 1.34, 0), _m(Color(0.16, 0.16, 0.17), 0.6, 0.4))
 	# Ikkunat: pihan puolella kuistin molemmin puolin, takana tasaisesti, päädyissä kaksi alhaalla ja ullakolla kaksi.
 	var wy := 0.9 + 1.35 / 2.0
 	for x in [-7.2, -5.0, -2.8, -0.6, 1.6, 3.8, 6.0, 7.4]:
 		if absf(x - door_x) < 2.5 or absf(x) > L / 2.0 - 0.9:
 			continue
-		_window(root, Vector3(x, wy, -W / 2.0 - 0.004), Vector3.FORWARD, 1.0, 1.35, trim, glass)
+		_window(root, Vector3(x, wy, -W / 2.0 - 0.004), Vector3.FORWARD, 1.0, 1.35, trim)
 	# Tien puoli (+Z), Street View -kuvan mukaan (V-103): kolme leveää kaksiruutuista ikkunaa, valkoinen säleaita ikkunoiden
 	# alla ja ullakkoikkuna (kattolyhty) katolla oikealla puolella (+X on katsojan oikea, kun katsoo seinää -Z:aan).
 	for fx in [-0.33, 0.02, 0.34]:
-		_window(root, Vector3(fx * L, wy, W / 2.0 + 0.004), Vector3.BACK, 1.4, 1.4, trim, glass)
+		_window(root, Vector3(fx * L, wy, W / 2.0 + 0.004), Vector3.BACK, 1.4, 1.4, trim)
 	var fence := _m(Color(0.92, 0.9, 0.84), 0.8)
 	var fz := W / 2.0 + 0.55
 	var fx0 := -L / 2.0 + 0.3
@@ -786,19 +789,19 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 	var dzb := (W / 2.0) * (1.0 - (y_top + dr - wall_h) / rise)
 	var dbody := dzf - dzb  # etuseinä tasan dzf:ssä, jotta lasi (dzf + 0,004) jää näkyviin
 	_p(root, B.boxm(Vector3(dw, y_top - (y_roof - 0.4), dbody)), Vector3(dx, (y_top + y_roof - 0.4) / 2.0, (dzf + dzb) / 2.0), wall)
-	_window(root, Vector3(dx, y_roof + 0.55, dzf + 0.004), Vector3.BACK, 1.1, 1.0, trim, glass)
+	_window(root, Vector3(dx, y_roof + 0.55, dzf + 0.004), Vector3.BACK, 1.1, 1.0, trim)
 	var dpg := PrismMesh.new()
 	dpg.size = Vector3(dw, dr, 0.1)
 	_p(root, dpg, Vector3(dx, y_top + dr / 2.0, dzf), wall)
-	var dtin := _m(roof_c, 0.55, 0.3)
+	var dtin := _m(Color(roof_c, B.PINTA_PELTIKATTO))
 	for sx in [-1.0, 1.0]:
 		_plank(root, Vector3(dx, y_top + dr + 0.03, (dzf + dzb) / 2.0 + 0.15), Vector3(dx + sx * (dw / 2.0 + 0.2), y_top - 0.12, (dzf + dzb) / 2.0 + 0.15),
 			Vector3.BACK, (dzf - dzb) + 0.5, 0.03, dtin)
 	for sx in [-1.0, 1.0]:
 		var n: Vector3 = Vector3.RIGHT * sx
 		for z in [-1.9, 1.9]:
-			_window(root, Vector3(sx * (L / 2.0 + 0.004), wy, z), n, 1.0, 1.35, trim, glass)
-			_window(root, Vector3(sx * (L / 2.0 + 0.004), wall_h + 0.85, z * 0.55), n, 0.7, 0.95, trim, glass)
+			_window(root, Vector3(sx * (L / 2.0 + 0.004), wy, z), n, 1.0, 1.35, trim)
+			_window(root, Vector3(sx * (L / 2.0 + 0.004), wall_h + 0.85, z * 0.55), n, 0.7, 0.95, trim)
 	# Lasikuisti ovella: laudoitettu alaosa, monijakoiset ikkunat valkoisin puittein, oma harjakatto (harja Z:lla
 	# päärakennuksen räystään alla), pariovi lasiaukoin, portaat maahan ja lyhty oven yllä.
 	var PW := 3.2
@@ -807,7 +810,7 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 	var pr := 0.62
 	var pz := -W / 2.0 - PD / 2.0
 	var pc := Vector3(door_x, 0, pz)
-	_p(root, B.boxm(Vector3(PW + 0.1, base_h, PD + 0.05)), pc + Vector3(0, -base_h / 2.0, 0), _m(stone.darkened(0.15), 0.95))
+	_p(root, B.boxm(Vector3(PW + 0.1, base_h, PD + 0.05)), pc + Vector3(0, -base_h / 2.0, 0), _m(Color(stone.darkened(0.15), B.PINTA_BETONI), 0.95))
 	_p(root, B.boxm(Vector3(PW, 0.9, PD)), pc + Vector3(0, 0.45, 0), wall)
 	_p(root, B.boxm(Vector3(PW, 0.36, PD)), pc + Vector3(0, PH - 0.18, 0), wall)
 	_p(root, B.boxm(Vector3(PW - 0.1, PH - 1.26, PD - 0.1)), pc + Vector3(0, 0.9 + (PH - 1.26) / 2.0, 0), glass)
@@ -821,12 +824,6 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 			var z := -PD / 2.0 + i * PD / 4.0
 			_p(root, B.boxm(Vector3(0.07, PH - 1.26, 0.07)), pc + Vector3(sx * PW / 2.0, 0.9 + (PH - 1.26) / 2.0, z), trim)
 		_p(root, B.boxm(Vector3(0.12, PH, 0.12)), pc + Vector3(sx * PW / 2.0, PH / 2.0, -PD / 2.0), trim)
-	y = 0.16
-	while y < 0.85:
-		_p(root, B.boxm(Vector3(PW, 0.014, 0.012)), pc + Vector3(0, y, -PD / 2.0 - 0.004), line)
-		for sx in [-1.0, 1.0]:
-			_p(root, B.boxm(Vector3(0.012, 0.014, PD)), pc + Vector3(sx * (PW / 2.0 + 0.004), y, 0), line)
-		y += 0.16
 	# Kuistin katto: lappeet X-suunnassa, päätykolmio edessä, tuulilaudat.
 	var p_ridge := pc + Vector3(0, PH + pr, 0)
 	var pf := -PD / 2.0 - 0.35
@@ -834,10 +831,7 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 	for sx in [-1.0, 1.0]:
 		var e0 := pc + Vector3(sx * (PW / 2.0 + 0.3), PH - 0.3 * pr / (PW / 2.0), 0)
 		_plank(root, Vector3(p_ridge.x, p_ridge.y, pz + (pf + pb) / 2.0), Vector3(e0.x, e0.y, pz + (pf + pb) / 2.0), Vector3.BACK,
-			pb - pf, 0.03, _m(roof_c, 0.55, 0.3))
-		for i in 8:
-			var z := pz + pf + (i + 0.5) * (pb - pf) / 8.0
-			_plank(root, Vector3(p_ridge.x, p_ridge.y + 0.02, z), Vector3(e0.x, e0.y + 0.02, z), Vector3.BACK, 0.025, 0.02, _m(roof_c.darkened(0.15), 0.5, 0.3))
+			pb - pf, 0.03, dtin)
 		_plank(root, Vector3(p_ridge.x, p_ridge.y - 0.05, pz + pf + 0.03), Vector3(e0.x, e0.y - 0.05, pz + pf + 0.03), Vector3.BACK, 0.05, 0.18, trim)
 	_p(root, B.boxm(Vector3(0.24, 0.08, pb - pf)), Vector3(p_ridge.x, p_ridge.y + 0.03, pz + (pf + pb) / 2.0), _m(roof_c.darkened(0.25), 0.5, 0.3))
 	var pg := PrismMesh.new()
@@ -863,7 +857,7 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 		var top := -rise_s * (i + 1)
 		var sd := 0.32
 		var sz2 := dz - 0.05 - sd * (i + 0.5)
-		_p(root, B.boxm(Vector3(1.5, top + step_drop + 0.3, sd)), Vector3(door_x, (top - step_drop - 0.3) / 2.0, sz2), _m(Color(0.6, 0.6, 0.58), 0.95))
+		_p(root, B.boxm(Vector3(1.5, top + step_drop + 0.3, sd)), Vector3(door_x, (top - step_drop - 0.3) / 2.0, sz2), _m(Color(0.6, 0.6, 0.58, B.PINTA_BETONI), 0.95))
 	for sx in [-1.0, 1.0]:
 		var pot := Vector3(door_x + sx * 0.62, -rise_s, dz - 0.05 - 0.16)
 		_p(root, B.cyl(0.13, 0.1, 0.22, 12), pot + Vector3(0, 0.11, 0), _m(Color(0.66, 0.3, 0.16), 0.85))
@@ -879,7 +873,7 @@ static func paarakennus(parent: Node3D, L: float, W: float, ridge: float, door_x
 	_p(root, B.boxm(Vector3(1.5, 0.22, 0.04)), Vector3(bx, gy + 0.75, bz + 0.2), _m(Color(0.45, 0.32, 0.2), 0.85), Vector3(-0.15, 0, 0))
 	for sx in [-0.6, 0.6]:
 		_p(root, B.boxm(Vector3(0.06, 0.75, 0.32)), Vector3(bx + sx, gy + 0.45 - 0.75 / 2.0 + 0.15, bz), _m(Color(0.38, 0.27, 0.17), 0.85))
-	_merge(root, "paarakennus")
+	_kokoa(root, "paarakennus %.2f %.2f %.2f %.2f %.2f %.2f" % [L, W, ridge, door_x, floor_drop, step_drop])
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	body.add_child(B.box_shape(Vector3(L, wall_h + rise * 0.6, W), Vector3(0, (wall_h + rise * 0.6) / 2.0, 0)))

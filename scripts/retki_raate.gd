@@ -136,7 +136,7 @@ func _build() -> void:
 		"tyhjat": [Rect2(3.6, -2.6, 2.2, 1.6)],
 		"metsa": {"n": 190, "osuudet": Vector3(0.6, 0.3, 0.1), "h": Vector2(8, 14), "pois": [Rect2(4.5, -30.0, 32.0, 27.0)]},
 		"puut": [[-7.2, -4.2, 11.0, Forest.PINE], [-10.6, -1.6, 12.0, Forest.PINE], [-5.6, -7.4, 10.0, Forest.SPRUCE]],
-		"nurmi": [Color(0.24, 0.31, 0.13), Color(0.38, 0.39, 0.19), 0.03], "ruoho": 8.0, "ruoho_h": 0.12, "kivet": 40, "varvut": 2600})
+		"nurmi": [Color(0.24, 0.31, 0.13), Color(0.38, 0.39, 0.19), 0.03], "ruoho": 8.0, "ruoho_h": 0.12, "kivet": 40})
 	_kivikentta()
 	E.avara_syli(self, Vector3(18.0, 0, -17.0))
 	# Portti: kaksi harmaakivipylvästä ja niiden päällä kivipalkki.

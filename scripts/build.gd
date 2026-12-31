@@ -52,16 +52,6 @@ static func mat(color: Color) -> StandardMaterial3D:
 	return m
 
 
-## Materiaali, joka käyttää verteksiväriä (yhdistetyt meshit, MultiMeshit).
-static func vcol_mat() -> StandardMaterial3D:
-	if not Lukko.on(_mats, "vcol"):
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.roughness = 0.85
-		Lukko.aseta(_mats, "vcol", m)
-	return Lukko.hae(_mats, "vcol")
-
-
 ## Verteksiväri sRGB:nä (kuten mat(color):n väri): yhdistetyt koristeet näyttävät samalta kuin erillisinä.
 static func vcol_srgb_mat() -> StandardMaterial3D:
 	if not Lukko.on(_mats, "vcol_srgb"):
@@ -99,6 +89,84 @@ static func noise_tex() -> NoiseTexture2D:
 	return _noise
 
 
+## Rakennettujen pintojen yksityiskohdat (shaders/pinnat.gdshaderinc): puu, rappaus, asfaltti ja maalattu puu kanavina.
+const PINNAT := "res://assets/luonto/pinnat.png"
+const MAA := "res://shaders/ground.gdshader"
+static var _pinnat: Texture2D
+## Pinnan laji värin alfassa: B.pinta(väri, B.PINTA_TIILI). Yli yhden oleva alfa ei sekoitu läpinäkyvyyteen, joten saman värin voi
+## antaa mille tahansa apufunktiolle (B.mesh, B.box, B.Batch, osat_verkko), ja pinta tehdään talo.gdshaderilla valokuvien
+## yksityiskohdin. Tavallinen väri (alfa 1) on tasainen maalipinta. darkened ja lightened säilyttävät lajin, lerp ei.
+const PINTA_VAAKA := 1.08
+const PINTA_PYSTY := 1.16
+const PINTA_TIILI := 1.24
+const PINTA_RAPPAUS := 1.32
+const PINTA_BETONI := 1.40
+const PINTA_PELTIKATTO := 1.48
+const PINTA_TIILIKATTO := 1.56
+const PINTA_HUOPA := 1.64
+const PINTA_LASI := 1.72
+const PINTA_PAANU := 1.88  # suomupaanu: 20 cm rivit, pyöristetyt alareunat (Kajaanin asema)
+const PINTA_PUU := 1.80  # paljas harmaantunut lauta: syyt pystyyn, laudat omina kappaleinaan
+
+
+static func pinta(c: Color, laji: float) -> Color:
+	return Color(c.r, c.g, c.b, laji)
+
+
+## Väri verteksiin: laji mahtuu välille 0-1 (talo.gdshader lukee sen 0,08:n välein ykkösestä alaspäin).
+static func verteksivari(c: Color) -> Color:
+	return Verkot.vari(c)
+
+
+## Materiaali väristä: laji (alfa yli 1) tekee talo.gdshader-pinnan, muu väri tavallisen (mat).
+static func aine(c: Color, kaksipuolinen := false) -> Material:
+	if c.a <= 1.001:
+		return mat(c)
+	var key := "aine%s%s" % [c, kaksipuolinen]
+	if not Lukko.on(_mats, key):
+		var m: ShaderMaterial = shader_mat("res://shaders/talo_kaksi.gdshader" if kaksipuolinen else "res://shaders/talo.gdshader", {"oma": Vector4(c.r, c.g, c.b, 2.0 - c.a)})
+		m.set_meta("pinta", c)  # merge_static yhdistää nämä samaan erään muiden osien kanssa
+		Lukko.aseta(_mats, key, m)
+	return Lukko.hae(_mats, key)
+
+
+## Osat [[verkko, paikka, väri, kierto], ...] yhdeksi pinnaksi talo.gdshaderille: MultiMesh piirtyy yhdellä kutsulla, ei kutsu osaa kohti.
+static func osat_verkko(osat: Array) -> ArrayMesh:
+	var bt := Batch.new()
+	for o: Array in osat:
+		bt.add(o[0], Transform3D(Basis.from_euler(o[3] if o.size() > 3 else Vector3.ZERO), o[1]), o[2])
+	var am := bt.commit()
+	am.surface_set_material(0, talo_mat())
+	return am
+
+
+## Yhdistettyjen talojen, ikkunoiden ja räystäiden yhteinen materiaali (B.Batch, ikkunat.gd).
+static func talo_mat() -> ShaderMaterial:
+	if not Lukko.on(_mats, "talo"):
+		Lukko.aseta(_mats, "talo", shader_mat("res://shaders/talo.gdshader"))
+	return Lukko.hae(_mats, "talo")
+
+
+static func pinnat() -> Texture2D:
+	if _pinnat == null:
+		_pinnat = load(PINNAT)
+	return _pinnat
+
+
+## Maanpinnan laji väreistä (ground.gdshader): 0 nurmi, 1 sora ja hiekka, 2 asfaltti, 3 betoni, -1 ei kuvaa (esim. sininen kangas).
+static func maan_laji(a: Color, b: Color) -> int:
+	var c := (a + b) * 0.5
+	var iso := maxf(c.r, maxf(c.g, c.b))
+	var kyllaisyys := (iso - minf(c.r, minf(c.g, c.b))) / maxf(iso, 0.001)
+	if kyllaisyys < 0.11:
+		return 2 if iso < 0.36 else 3
+	if c.b >= iso - 0.001:
+		return -1
+	if c.g >= c.r * 0.98:
+		return 0
+	return 1 if kyllaisyys < 0.5 else 3
+
+
 static func shader_mat(path: String, params := {}) -> ShaderMaterial:
 	if not Lukko.on(_shaders, path):
 		Lukko.aseta(_shaders, path, load(path))
@@ -106,8 +174,15 @@ static func shader_mat(path: String, params := {}) -> ShaderMaterial:
 	Taustarakennus.pida(m)
 	m.shader = Lukko.hae(_shaders, path)
 	m.set_shader_parameter("noise_tex", noise_tex())
+	m.set_shader_parameter("pinta_tex", pinnat())
 	for k in params:
 		m.set_shader_parameter(k, params[k])
+	if path == MAA:
+		var laji: int = params.get("laji", maan_laji(params["color_a"], params["color_b"]) if params.has_all(["color_a", "color_b"]) else -1)
+		m.set_shader_parameter("laji", float(laji))
+		if laji >= 0:
+			m.set_shader_parameter("kuva", pinnat() if laji >= 2 else load("res://assets/luonto/maa_nurmi.jpg" if laji == 0 else "res://assets/luonto/maa_sora.jpg"))
+			m.set_shader_parameter("maa_normaali", load("res://assets/luonto/maa_normaali.png"))
 	return m
 
 
@@ -177,7 +252,7 @@ static func capsule(radius: float, height: float) -> CapsuleMesh:
 static func mesh(parent: Node3D, m: Mesh, pos: Vector3, color: Color, rot := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
-	mi.material_override = mat(color)
+	mi.material_override = aine(color)
 	mi.position = pos
 	mi.rotation_degrees = rot
 	parent.add_child(mi)
@@ -641,7 +716,7 @@ static func line_of_sight(from_node: Node3D, from: Vector3, to: Vector3, exclude
 
 
 ## Solmun alla olevat staattiset koristeosat (B.mesh-laatikot, -sylinterit ja -pallot tavallisella värimateriaalilla)
-## yhdistetään lohkoittain (cell m) erämesheiksi sRGB-verteksivärein. Ulkopuolelle jäävät osat, joihin jokin skripti
+## yhdistetään lohkoittain (cell m) erämesheiksi verteksivärein (talo_mat: B.pinta-värit saavat pintansa). Ulkopuolelle jäävät osat, joihin jokin skripti
 ## viittaa (esim. avattavat ovet, piilotettavat porukat), skriptilliset solmut lapsineen (hahmot, minipelit),
 ## liikkuvat kappaleet, piilotetut, näkyvyysetäisyyksin rajatut ja muut kuin perusmateriaalit (läpinäkyvyys, hehku,
 ## metallinen, tekstuuri). Palauttaa [yhdistettyjä, eriä].
@@ -660,19 +735,23 @@ static func merge_static(root: Node3D, cell: float) -> Array:
 	var inv := root.global_transform.affine_inverse()
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
-		if refs.has(mi) or mi.get_child_count() > 0 or not (mi.mesh is PrimitiveMesh) or not mi.visible:
+		if refs.has(mi) or mi.get_child_count() > 0 or not mi.visible or mi.mesh == null:
+			continue
+		var ikkuna: bool = mi.mesh is ArrayMesh and mi.mesh.has_meta("ikkuna")  # ikkunat.gd laita: omat verteksivärit
+		if not (mi.mesh is PrimitiveMesh or ikkuna):
 			continue
 		if mi.visibility_range_begin > 0.0 or mi.visibility_range_end > 0.0 or mi.mesh.surface_get_material(0) != null:
 			continue
-		var m := mi.material_override as StandardMaterial3D
-		if m == null:
+		var pm := mi.material_override
+		var m := pm as StandardMaterial3D
+		if m == null and not ikkuna and (pm == null or not pm.has_meta("pinta")):
 			continue
-		if not plain.has(m):
+		if m != null and not plain.has(m):
 			plain[m] = m.get_class() == "StandardMaterial3D" and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED \
 				and not m.emission_enabled and m.metallic == 0.0 and is_equal_approx(m.roughness, 0.85) and m.albedo_texture == null \
 				and m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and not m.vertex_color_use_as_albedo \
 				and m.albedo_color.a >= 1.0 and m.cull_mode == BaseMaterial3D.CULL_BACK
-		if not plain[m]:
+		if m != null and not plain[m]:
 			continue
 		var ok := true
 		var a: Node = mi.get_parent()
@@ -688,12 +767,16 @@ static func merge_static(root: Node3D, cell: float) -> Array:
 		var key := Vector3i(floori(xf.origin.x / cell), floori(xf.origin.z / cell), mi.cast_shadow)
 		if not batches.has(key):
 			batches[key] = Batch.new()
-		(batches[key] as Batch).add(mi.mesh, xf, m.albedo_color)
+		if ikkuna:
+			(batches[key] as Batch).add_verkko(mi.mesh, xf)
+			merged.append(mi)
+			continue
+		(batches[key] as Batch).add(mi.mesh, xf, m.albedo_color if m != null else pm.get_meta("pinta") as Color)
 		merged.append(mi)
 	for key in batches:
 		var out := MeshInstance3D.new()
 		out.mesh = (batches[key] as Batch).commit()
-		out.material_override = vcol_srgb_mat()
+		out.material_override = talo_mat()
 		out.cast_shadow = key.z
 		out.set_meta("draped", true)
 		out.set_meta("yhdistetty", true)  # huonekaluja ja seiniä, ei maaston laatta: läpimenotarkistus lukee tämän (asento.gd)
@@ -737,8 +820,14 @@ class Batch:
 	func add(m: PrimitiveMesh, xf: Transform3D, color: Color) -> void:
 		_ops.append([m, xf, color])
 
-	func _add_now(m: PrimitiveMesh, xf: Transform3D, color: Color) -> void:
+	## Valmis verkko omine verteksiväreineen (ikkunat.gd).
+	func add_verkko(m: ArrayMesh, xf: Transform3D) -> void:
+		_ops.append([m, xf, Color.TRANSPARENT])
+
+	func _add_now(m: Mesh, xf: Transform3D, color: Color) -> void:
 		var arr: Array = Verkot.taulukot(m)
+		color = Verkot.vari(color)
+		var omat: PackedColorArray = arr[Mesh.ARRAY_COLOR] if m is ArrayMesh else PackedColorArray()
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
@@ -751,7 +840,7 @@ class Batch:
 				p.y += Terrain.h(p.x, p.z)
 			verts.append(p)
 			norms.append((nb * n[i]).normalized())
-			cols.append(color)
+			cols.append(omat[i] if not omat.is_empty() else color)
 			uvs.append(uv[i] if i < uv.size() else Vector2.ZERO)
 		for i in ind:
 			idx.append(base + i)
@@ -763,7 +852,7 @@ class Batch:
 		if osat and am != null:
 			var out: Array[AABB] = []
 			for op in _ops:
-				var b: AABB = (op[1] as Transform3D) * (op[0] as PrimitiveMesh).get_aabb()
+				var b: AABB = (op[1] as Transform3D) * (op[0] as Mesh).get_aabb()
 				if lift:
 					b.position.y += Terrain.h(b.get_center().x, b.get_center().z)
 				out.append(b)

@@ -20,6 +20,7 @@ const POIMU := 0.19  # peltikaton poimun leveys ja korkeus (m)
 const POIMU_K := 0.024
 
 var st := SurfaceTool.new()
+var siemen0 := 0.0  # syiden paikan lisäys: samassa kohdassa olevat irtolankut (lankku) eivät ole kopioita
 
 
 func _init() -> void:
@@ -50,7 +51,7 @@ func laatikko(c: Vector3, koko: Vector3, vari: Color, pinta := 0.0, lev := 0.0, 
 	if k < 0:
 		k = koko.max_axis_index()
 	var h := koko * 0.5
-	var siemen := fposmod(sin(c.dot(Vector3(12.9, 78.2, 37.7))) * 4375.8, 1.0)
+	var siemen := fposmod(sin(c.dot(Vector3(12.9, 78.2, 37.7)) + siemen0) * 4375.8, 1.0)
 	var uv0 := Vector2(siemen * 3.0, siemen * 7.0) if lev <= 0.0 else Vector2(0, siemen * 3.0)
 	var v := Color(vari.r, vari.g, vari.b, rako / 0.04)
 	for a in 3:
@@ -150,6 +151,38 @@ func karmi(c: Vector3, n: Vector3, w: float, h: float, vuori: float, puite: bool
 		laatikko(c + n * 0.018 + Vector3(0, sy * (h - pu) * 0.5, 0), Vector3(w - pu * 2.0, pu, 0.035), vari.darkened(0.05))
 	if puite:
 		laatikko(c + n * 0.018 + Vector3(0, 0, 0), Vector3(0.05, h - pu * 2.0, 0.036), vari.darkened(0.05))
+
+
+## Irtolankku omana solmunaan (laiturin ja lauteiden korjaus): sama puupinta kuin mökin kuistilla.
+static func lankku(isa: Node3D, koko: Vector3, vari: Color, siemen: int, pinta := 0.85) -> MeshInstance3D:
+	var u: RefCounted = new()
+	u.siemen0 = siemen * 1.37
+	u.laatikko(Vector3.ZERO, koko, vari, pinta)
+	return u.valmis(isa)
+
+
+## Solmun suorat laatikkolapset, jotka ovat puun värisiä (ruskea perusmateriaali, ei viittauksia eikä näkyvyysrajoja), yhdeksi
+## verkoksi puupinnalla: terassit, portaat, penkit ja kehikot. harmaat = myös harmaantuneet laudat (laavu, tynnyrisauna), mustat eivät.
+## Muut lapset jäävät ennalleen. Palauttaa muutettujen määrän.
+static func puuksi(isa: Node3D, pinta := 0.85, harmaat := false) -> int:
+	var u: RefCounted = new()
+	var n := 0
+	for c in isa.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or not (mi.mesh is BoxMesh) or mi.visibility_range_end > 0.0 or mi.get_child_count() > 0:
+			continue
+		var m := mi.material_override as StandardMaterial3D
+		if m == null or m.emission_enabled or m.albedo_texture != null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		var v := m.albedo_color
+		if (v.r < v.g or v.g < v.b or v.r < 0.15) if harmaat else (v.r < v.g * 1.08 or v.g < v.b * 1.12):
+			continue
+		u.laatikko(mi.position, (mi.mesh as BoxMesh).size, v, pinta, 0.0, 0.0, -1, mi.basis)
+		mi.free()
+		n += 1
+	if n > 0:
+		u.valmis(isa)
+	return n
 
 
 func valmis(body: Node3D) -> MeshInstance3D:
