@@ -3,7 +3,7 @@ extends Node3D
 ## vierekkäin, metsänreuna kentän takana (100–300 m), siirtymä lähipuusta korttiin ja metsä ylhäältä. VARI-rivit: latvuksen
 ## keskiväri lähipuulla ja kortilla lajeittain ja katselukulmittain, RUNKO-rivit: rungon sävy samoin, keskiarvo neljästä auringon suunnasta (ero yli SALLITTU =
 ## TESTI VIKA). NOPEUS-rivi: metsän piirtoaika. --osa=saada hakee sävyt mittaamalla ja tulostaa forest.gd:n vakiot (SAVYTYS...).
-## Ajo: tools/testit/aja.sh tscn tools/testit/puut_kuvat.tscn [-- --osa=vari|metsa|saada|lahi] [--laji=pensas] [--vain=manty,tyvi_koivu]
+## Ajo: tools/testit/aja.sh tscn tools/testit/puut_kuvat.tscn [-- --osa=vari|metsa|suunta|saada|lahi] [--laji=pensas] [--vain=manty,tyvi_koivu]
 
 const Forest := preload("res://scripts/forest.gd")
 const B := preload("res://scripts/build.gd")
@@ -56,7 +56,7 @@ func _ready() -> void:
 	e.ssil_enabled = true
 	e.ssil_intensity = 0.6
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
+	e.adjustment_saturation = 1.05
 	e.adjustment_contrast = 1.05
 	add_child(env)
 	aurinko = DirectionalLight3D.new()
@@ -78,6 +78,8 @@ func _ready() -> void:
 	cam.far = 2000.0
 	add_child(cam)
 	cam.current = true
+	if osa == "suunta":
+		await _hae_suunta()
 	if osa == "saada":
 		await _saada()
 	elif osa == "lahi":
@@ -239,6 +241,46 @@ func _runko(im: Image, sp: int) -> Vector3:
 
 func _ero(a: Color, b: Color) -> float:
 	return maxf(maxf(absf(a.r - b.r), absf(a.g - b.g)), absf(a.b - b.b))
+
+
+## Hakee forest.gd:n SUUNTA-arvon: kuinka paljon kirkkaampi latvus on myötävalossa kuin vastavalossa (lähipuu ja kortti eri arvoilla).
+## Aja ennen sävyjen hakua (--osa=saada), koska suunta muuttaa myös kortin kirkkautta.
+func _hae_suunta() -> void:
+	var arvot := [-0.2, 0.0, 0.2, 0.4, 0.6]
+	var parhaat := []
+	for sp in 5:
+		if laji != "" and LAJIT[sp] != laji:
+			continue
+		var f := _rivi(sp)
+		var virhe := []
+		virhe.resize(arvot.size())
+		virhe.fill(0.0)
+		for kulma: float in [KULMAT[0], KULMAT[1]]:
+			await _kamera(sp, kulma)
+			_taso(f, true)
+			var lahi: float = await _suuntasuhde()
+			_taso(f, false)
+			var rivi := ""
+			for i in arvot.size():
+				for m: ArrayMesh in f._meshes.mid:
+					for k in m.get_surface_count():
+						(m.surface_get_material(k) as ShaderMaterial).set_shader_parameter("suunta", arvot[i])
+				var q: float = await _suuntasuhde()
+				virhe[i] += absf(log(q / lahi))
+				rivi += "  %.1f: %.2f" % [arvot[i], q]
+			print("SUUNTA %s kulma %d: myötävalo / vastavalo lähipuu %.2f, kortti%s" % [LAJIT[sp], kulma, lahi, rivi])
+		parhaat.append("%.1f" % arvot[virhe.find(virhe.min())])
+		f.queue_free()
+		await get_tree().process_frame
+	print("SUUNTA paras: [%s]" % ", ".join(parhaat))
+
+
+## Latvuksen vihreän suhde myötävalossa ja vastavalossa (lineaarinen).
+func _suuntasuhde() -> float:
+	var g := []
+	for s in AURINKO.size():
+		g.append(((await _mittaa(AURINKO[s]))[0] as Color).g)
+	return (g[0] + g[3]) / maxf(g[1] + g[2], 0.0001)
 
 
 ## Hakee kortin sävyt mittaamalla: kerrotaan lähipuun ja kortin suhteella, kunnes väri täsmää. Tulostaa forest.gd:n vakiot.

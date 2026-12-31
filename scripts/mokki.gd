@@ -1817,7 +1817,7 @@ func _build_ground() -> void:
 ## Yksi maastoverkko (suorakaide rect, ruutu step) materiaaleittain; palauttaa törmäyksen korkeusruudukon
 ## {hs, n, nz, lo, step} (_ground_body). hole = tarkan verkon alue ohitetaan (sen korkeudet painetaan syvälle, jotta
 ## karkea törmäys ei nouse tarkan maaston päälle).
-const GROUND_CACHE_VERSION := 1  # nosta, kun maaston laskenta (_ground_grid, h, materiaalien valinta) muuttuu
+const GROUND_CACHE_VERSION := 2  # nosta, kun maaston laskenta (_ground_grid, h, materiaalien valinta) muuttuu
 
 
 func _ground_grid(sts: Dictionary, rect: Rect2, step: float, hole: bool) -> Dictionary:
@@ -1907,6 +1907,10 @@ func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float, ro
 	var cell: float = shared._cell
 	var base := _base()
 	var out := PackedVector3Array()
+	var reuna := PackedFloat32Array()
+	var kartta := PackedVector2Array()
+	for p in pts:
+		kartta.append(to_map2(p))
 	for k in pts.size() - 1:
 		var a := pts[k]
 		var b := pts[k + 1]
@@ -1920,25 +1924,29 @@ func _strip_mesh_conform(pts: PackedVector2Array, half_w: float, lift: float, ro
 					Vector3(q[tri[2]].x, 0, q[tri[2]].y), out, org, cell)
 		if k > 0:
 			# Mutkan ulkokulma: kiekko pisteen ympärille (kuten _ribbon), ettei kulmaan jää rakoa.
-			var c := to_map2(a)
+			var c := kartta[k]
 			for i in 8:
 				var a0 := TAU * i / 8.0
 				var a1 := TAU * (i + 1) / 8.0
 				Terrain.conform_tri(Vector3(c.x, 0, c.y), Vector3(c.x + cos(a1) * half_w, 0, c.y + sin(a1) * half_w),
 					Vector3(c.x + cos(a0) * half_w, 0, c.y + sin(a0) * half_w), out, org, cell)
-	return _conform_mesh(out, base, lift, _nauhan_reuna.bind(pts, half_w) if rosoinen else Callable())
-
-
-## Etäisyys (m) nauhan reunasta pisteessä p (mökin kehys).
-static func _nauhan_reuna(p: Vector2, pts: PackedVector2Array, half_w: float) -> float:
-	var d := INF
-	for k in pts.size() - 1:
-		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[k], pts[k + 1])))
-	return maxf(half_w - d, 0.0)
+		if rosoinen:  # etäisyys lähimpään pätkään: tämä ja sen naapurit riittävät
+			for i in range(reuna.size(), out.size()):
+				var p := Vector2(out[i].x, out[i].z)
+				var d := INF
+				for s in range(maxi(k - 1, 0), mini(k + 2, pts.size() - 1)):
+					d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, kartta[s], kartta[s + 1])))
+				d = half_w - d
+				if k == 0:  # tien päät häipyvät samoin kuin reunat
+					d = minf(d, (p - kartta[0]).dot((kartta[1] - kartta[0]).normalized()))
+				if k == pts.size() - 2:
+					d = minf(d, (kartta[k + 1] - p).dot((kartta[k + 1] - kartta[k]).normalized()))
+				reuna.append(maxf(d, 0.0))
+	return _conform_mesh(out, base, lift, reuna)
 
 
 ## Kartan kehyksen kolmiot (Terrain.conform_tri) mökin kehykseen, lift metriä jaetun maailman maaston yllä.
-func _conform_mesh(out: PackedVector3Array, base: float, lift: float, reuna := Callable()) -> ArrayMesh:
+func _conform_mesh(out: PackedVector3Array, base: float, lift: float, reuna := PackedFloat32Array()) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
@@ -1951,10 +1959,16 @@ func _conform_mesh(out: PackedVector3Array, base: float, lift: float, reuna := C
 			var tmp := p1
 			p1 = p2
 			p2 = tmp
+			if not reuna.is_empty():
+				var r1 := reuna[t + 1]
+				reuna[t + 1] = reuna[t + 2]
+				reuna[t + 2] = r1
+		var i := t
 		for v in [p0, p1, p2]:
 			var l := to_local2(Vector2(v.x, v.z))
-			if reuna.is_valid():
-				st.set_color(Color(reuna.call(l), 0, 0))
+			if not reuna.is_empty():
+				st.set_color(Color(reuna[i], 0, 0))
+			i += 1
 			st.add_vertex(Vector3(l.x, shared.h(v.x, v.z) - base + lift, l.y))
 	return st.commit()
 
@@ -1996,7 +2010,7 @@ func _build_waters_and_roads() -> void:
 				reed.set_meta("ground", true)
 	# Purot ja tiet maaston myötäisinä nauhoina, levyvälimuistista (maaston korkeus joka pisteessä vei 0,6 s).
 	var mats := {"water": water_mat,
-		"gravel": _ground_mat(Color(0.53, 0.47, 0.37), Color(0.64, 0.57, 0.45), 0.08, 1.1),
+		"gravel": B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.53, 0.47, 0.37), "color_b": Color(0.64, 0.57, 0.45)}),
 		"asphalt": _ground_mat(Color(0.2, 0.2, 0.21), Color(0.3, 0.3, 0.31), 0.1, 1.5)}
 	var key := "v%d/%d" % [GROUND_CACHE_VERSION, hash(data)]
 	var strips: Array = MeshBundle.load_dict("mokki_tiet", key).get("strips", [])
@@ -2276,7 +2290,7 @@ func _off_route(pts: PackedVector2Array) -> Array:
 func _build_shared_roads() -> void:
 	var data := map_data()
 	var mats := {"water": B.shader_mat("res://shaders/water.gdshader"),
-		"gravel": _ground_mat(Color(0.53, 0.47, 0.37), Color(0.64, 0.57, 0.45), 0.08, 1.1)}
+		"gravel": B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.53, 0.47, 0.37), "color_b": Color(0.64, 0.57, 0.45), "karike": 0.35})}
 	mats["asphalt"] = _ground_mat(Color(0.2, 0.2, 0.21), Color(0.3, 0.3, 0.31), 0.1, 1.5)
 	# Avaimeen myös reitti (_off_route jättää reitin kohdat pois): Neittävän kartan päätie jatkuu rajalle B.
 	var key := "z%d/%d/%d" % [GROUND_CACHE_VERSION, hash(data), hash([WALK_ZONES, REAL_RECTS, SHARED_ROADS_REV,
@@ -2299,7 +2313,8 @@ func _build_shared_roads() -> void:
 					lines.append([r.pts, 2.6 if r.type == "unclassified" else (1.4 if r.type == "service" else 1.8), 0.04, "gravel"])
 		for ln in lines:
 			for run in zone_runs(ln[0]):
-				strips.append([_strip_mesh(run, ln[1], ln[2], true), ln[3]])
+				var sora: bool = ln[3] == "gravel"
+				strips.append([_strip_mesh(run, ln[1] + (0.12 if sora else 0.0), ln[2], true, sora), ln[3]])
 		MeshBundle.save_dict("mokki_tiet_yhteinen", key, {"strips": strips})
 	for e in strips:
 		var mi := MeshInstance3D.new()
@@ -3302,7 +3317,7 @@ func _build_yard_extras() -> void:
 	# Santun RC-helikopterin alusta.
 	DroneGame.make_pad(self, DRONE_LOCAL, 0.0)
 	# Pihatie Pekan autolta pihaan (sora).
-	var road_mat := B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.47, 0.42, 0.34), "color_b": Color(0.58, 0.52, 0.42), "karike": 0.5})
+	var road_mat := B.maa_mat("res://shaders/sora.gdshader", {"color_a": Color(0.53, 0.48, 0.39), "color_b": Color(0.64, 0.59, 0.49), "karike": 0.5})
 	var a := Vector2(RIDE_LOCAL.x, RIDE_LOCAL.z)
 	var b := Vector2(1.0, -4.5)  # mökin takaseinälle (pysäköinti mökin takana, kuten drone-kuvassa)
 	var mi := MeshInstance3D.new()

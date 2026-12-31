@@ -22200,7 +22200,7 @@ func _setup_environment() -> void:
 	env.fog_depth_curve = 1.4
 	env.fog_sky_affect = 0.12
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.05  # 1,12 teki lehvästöstä ja nurmesta muovisen vihreän (V-987)
 	env.adjustment_contrast = 1.05
 
 	var we := WorldEnvironment.new()

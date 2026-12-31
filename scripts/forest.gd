@@ -37,9 +37,9 @@ const SAVYTYS_YLA := [Vector3(0.74, 0.74, 0.83), Vector3(1.07, 1.01, 1.17), Vect
 ## Kuinka paljon kortin kirkkaus riippuu auringon suunnasta: lähipuun latvus varjostaa itseään ja päästää valoa läpi, kuusi on umpinainen.
 const SUUNTA := [-0.4, 1.0, 0.0, 0.0, -0.3]
 ## Samat OpenGL-piirrolle (selainversio): lähipuun läpikuultavat lehdet valaistuvat siellä kirkkaammiksi (puut_kuvat.gd OpenGL:llä).
-const SAVYTYS_GL := [Vector3(0.70, 0.64, 0.73), Vector3(1.18, 1.04, 1.23), Vector3(0.73, 0.64, 0.68), Vector3(0.74, 0.64, 0.69), Vector3(0.57, 0.53, 0.63)]
-const SAVYTYS_YLA_GL := [Vector3(0.69, 0.63, 0.68), Vector3(1.05, 0.94, 1.01), Vector3(0.72, 0.64, 0.65), Vector3(0.70, 0.62, 0.64), Vector3(0.60, 0.56, 0.64)]
-const SUUNTA_GL := [-0.4, 1.0, 0.5, 0.5, -0.3]
+const SAVYTYS_GL := [Vector3(0.75, 0.66, 0.72), Vector3(1.06, 0.85, 0.97), Vector3(0.72, 0.62, 0.65), Vector3(0.72, 0.62, 0.67), Vector3(0.61, 0.56, 0.66)]
+const SAVYTYS_YLA_GL := [Vector3(0.72, 0.65, 0.68), Vector3(0.97, 0.81, 0.86), Vector3(0.71, 0.62, 0.63), Vector3(0.68, 0.61, 0.63), Vector3(0.63, 0.58, 0.66)]
+const SUUNTA_GL := [0.2, 0.3, 0.4, 0.4, 0.4]
 ## Männyn rungon sävy (muilla 1): RUNKO-rivit (puut_kuvat.gd --osa=vari). Lähipuun kaarna heijastaa taivasta, joten kortti jäi oranssimmaksi.
 const RUNKO := Vector3(1.0, 1.0, 1.0)
 const RUNKO_GL := Vector3(1.0, 1.0, 1.0)

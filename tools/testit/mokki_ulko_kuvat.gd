@@ -32,7 +32,7 @@ func _ready() -> void:
 	e.tonemap_exposure = 1.05
 	e.ssao_enabled = true
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
+	e.adjustment_saturation = 1.05
 	e.adjustment_contrast = 1.05
 	add_child(env)
 	var sun := DirectionalLight3D.new()

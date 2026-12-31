@@ -82,6 +82,9 @@
   R4333F4; Funetin ja Kapsin peilistä) ja kattojen värit ("rc"; `tools/vaala_katot_varit.py`) MML:n ortokuvasta
   (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, Neittävä (`assets/vaala/neittava/tie.json`) R4333D, CC BY 4.0;
   Kapsin peilistä).
+- Puiden oksat ja kaarnat (`assets/puut/oksat.png`, `kaarna_*.jpg`, niistä kuvattu `kaukopuut.png`) ja maan pinnat (`assets/luonto/maa_*`) on
+  koottu **CC0**-tekstuureista (`tools/luonto/oksat.py`, `tools/luonto/maa.py`; maininta ei pakollinen): Poly Haven `pine_tree_01`, `fir_tree_01`,
+  `pine_bark`, `bark_brown_02` ja `forrest_ground_01`; ambientCG `LeafSet024` ja `Ground079S`. Koivun tuohi on piirretty itse.
 - Vaalan vanha kunnantalo (`scripts/vaala_kunnantalo.gd`): pohja © OpenStreetMap-tekijät (ODbL, way 225699563),
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja
