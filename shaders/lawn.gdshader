@@ -3,6 +3,8 @@ render_mode cull_disabled, skip_vertex_transform;
 // Kotipihan nurmikko (lawn.gd): tupsut tasavälein suorakaiteessa, korren pituus leikkuuruudukosta
 // (R = pituus / max_len). Leikattu nurmi on vaaleampaa, joten leikkurin jälki erottuu.
 
+#include "res://shaders/maa.gdshaderinc"
+
 uniform vec2 origin = vec2(0.0);
 uniform vec2 size = vec2(1.0);
 uniform vec2 pivot = vec2(0.0);  // nurmikon keskipiste maailmassa (origin ja size paikallisessa kehyksessä)
@@ -11,9 +13,8 @@ uniform int cols = 1;
 uniform float spacing = 0.16;
 uniform sampler2D cut : filter_nearest;
 uniform float max_len = 0.8;
-uniform vec3 base_col : source_color = vec3(0.13, 0.21, 0.07);
-uniform vec3 tip_col : source_color = vec3(0.44, 0.54, 0.23);
-uniform vec3 cut_col : source_color = vec3(0.47, 0.57, 0.28);
+uniform vec3 long_col : source_color = vec3(0.16, 0.24, 0.09);  // samat värit kuin pohjassa (lawn_ground.gdshader): korsi kasvaa maasta
+uniform vec3 cut_col : source_color = vec3(0.32, 0.385, 0.18);
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D terrain_h : filter_linear, repeat_disable;  // maaston korkeus (R, metriä)
 uniform vec2 terrain_origin = vec2(0.0);
@@ -23,6 +24,7 @@ uniform float terrain_cell = 5.0;
 varying float v_h;
 varying float v_len;
 varying float v_tint;
+varying vec2 v_wp;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -56,14 +58,15 @@ void vertex() {
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	v_len = len;
-	v_tint = textureLod(noise_tex, wp * 0.05, 0.0).r;
+	v_wp = wp;
+	v_tint = hash(cell + 5.1);
 }
 
 void fragment() {
-	vec3 col = mix(base_col, tip_col, v_h);
-	col = mix(col, cut_col, (1.0 - smoothstep(0.06, 0.3, v_len)) * 0.7);
-	col *= 0.8 + v_tint * 0.4;
-	ALBEDO = col;
+	// Juuri on pohjan värinen ja varjossa, kärki vaaleampi ja kellertävämpi; joka tupsu hieman eri sävyä.
+	vec3 col = maa_lineaariseksi(mix(cut_col, long_col, smoothstep(0.05, 0.3, v_len))) * maa_nurmi_kerroin(v_wp);
+	col *= mix(vec3(0.75), mix(vec3(1.3, 1.35, 1.1), vec3(1.9, 1.75, 1.2), v_tint), v_h);
+	ALBEDO = maa_ulos(col);
 	ROUGHNESS = 0.85;
 	BACKLIGHT = vec3(0.25, 0.3, 0.1);
 }

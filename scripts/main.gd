@@ -23093,7 +23093,8 @@ func _day_rhythm(pakota := false) -> void:
 		_sky_mat.set_shader_parameter("rusko", low * 0.9)
 		_sky_mat.set_shader_parameter("cloud_light", Color(0.38, 0.4, 0.55).lerp(Color.WHITE, day).lerp(Color(1.0, 0.75, 0.6), low * 0.5))
 		_env.ambient_light_energy = lerpf(0.45, 1.0, day)
-		_env.fog_light_color = Color(0.74, 0.8, 0.88).lerp(hor, 0.6)
+		# Matalan auringon aikaan usva on taivasta tummempi: muuten vastaranta hohtaa valkoisena ruskoa vasten.
+		_env.fog_light_color = Color(0.74, 0.8, 0.88).lerp(hor, 0.6) * lerpf(0.38, 1.0, day * day)
 		_env.tonemap_exposure = lerpf(1.2, 1.05, day)
 		# Sade mökin seudulla (Kaisuan sadepäivä): harmaa pilvikatto, himmeä aurinko ja sakeampi usva.
 		var rain: float = mokki.kaisua.rain_amount if mokki != null and mokki.kaisua != null else 0.0
@@ -23969,6 +23970,14 @@ func _maybe_screenshot() -> void:
 			jyt.main = self
 			add_child(jyt)
 			await jyt.run()
+			get_tree().quit()
+			return
+		"paapeli_video":
+			# Paapelin alueen esittelyvideo (tools/traileri/paapeli.gd): tools/traileri/paapeli.sh
+			var pav: Node = load("res://tools/traileri/paapeli.gd").new()
+			pav.main = self
+			add_child(pav)
+			await pav.run()
 			get_tree().quit()
 			return
 		"kajaani_mopovideo":

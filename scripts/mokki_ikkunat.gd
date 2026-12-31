@@ -105,7 +105,7 @@ func _build() -> void:
 			vp.msaa_3d = Viewport.MSAA_DISABLED
 			add_child(vp)
 			var pc := Camera3D.new()
-			pc.cull_mask = 0xFFFFF & ~int(interior.PORTAL_LAYERS[f])
+			pc.cull_mask = 0xFFFFF & ~(int(interior.PORTAL_LAYERS[f]) | int(interior.ALUSTA_KERROS))
 			vp.add_child(pc)
 			pc.current = true
 			var mat := ShaderMaterial.new()

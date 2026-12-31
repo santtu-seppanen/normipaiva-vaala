@@ -12,7 +12,7 @@ uniform float angle = 0.0;
 uniform sampler2D cut : filter_linear;
 uniform float max_len = 0.8;
 uniform vec3 long_col : source_color = vec3(0.16, 0.24, 0.09);
-uniform vec3 cut_col : source_color = vec3(0.38, 0.47, 0.22);
+uniform vec3 cut_col : source_color = vec3(0.32, 0.385, 0.18);
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 
 varying vec2 v_wp;

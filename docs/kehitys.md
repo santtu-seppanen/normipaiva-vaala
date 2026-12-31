@@ -1143,6 +1143,14 @@ kahdessa vaiheessa:
 Kloonin `override.cfg` ottaa V-Syncin pois: peitetty ikkuna odottaa muuten näyttöä, ja ajo on 2–5 kertaa hitaampi. Koko kuvaus kestää M4 Prolla
 noin 15 min. Leikkauslistan ruutunumerot osuvat vain samoilla kohtauksilla: kun testikohtaus muuttuu, katso sen ruudut uudelleen.
 
+### Paapelin esittelyvideo
+
+`tools/traileri/paapeli.sh [ulos.mp4] [raakakansio]` tekee puolentoista minuutin esittelyn Paapelin alueesta (`paapeli.mp4`, ei gitissä):
+järvi, mökki, piha, metsä, tervahauta, savusauna ja nuotio aamusta iltaan. Otokset (kellonaika, kesto ja kameran reitti mökin
+kehyksessä) ovat `tools/traileri/paapeli.gd`:n taulukossa `OTOKSET`, ja `tools/traileri/paapeli.py` leikkaa ne, lisää tekstit ja pelin
+äänet. Rajaukset tarkistetaan ensin kuvina: `tools/testit/aja.sh scene paapeli_video -- --kuvat --tr-osa=mokki,ilma` (alku, puoliväli ja
+loppu sekä lähimmän rungon etäisyys kamerasta).
+
 ### Sotatraileri
 
 `tools/traileri/lennokki.sh [ulos.mp4] [raakakansio]` tekee trailerin Utajärven ja Vaalan satavuotisesta sodasta (n. 2 min, `traileri_sota.mp4`,

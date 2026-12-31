@@ -18,7 +18,7 @@ const START_LEN := 0.3  # uusi peli: nurmikko kaipaa jo leikkuuta
 const GROW := 0.1  # kasvu päivässä (m)
 const CUT_LEN := 0.04
 const SHORT := 0.1  # tätä lyhyempi lasketaan leikatuksi
-const SPACING := 0.13  # ruohotupsujen väli
+const SPACING := 0.1  # ruohotupsujen väli
 const HEAD := 1.0  # leikkurin keskipiste pelaajan edessä
 const AISA := Vector3(0, 1.02, 0.64)  # työntöaisan keskikohta leikkurin kehyksessä (kädet: on_foot.gd tyonna)
 const BLADE_R := 0.5  # terän säde
@@ -302,7 +302,7 @@ func _build_ground() -> void:
 				st.add_index(q)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = B.shader_mat("res://shaders/lawn_ground.gdshader", {
+	mi.material_override = B.maa_mat("res://shaders/lawn_ground.gdshader", {
 		"origin": rect.position, "size": rect.size, "pivot": pivot, "angle": angle, "cut": _tex, "max_len": MAX_LEN})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -311,14 +311,16 @@ func _build_ground() -> void:
 func _build_grass() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 4:
-		var a := TAU * k / 4.0 + 0.4 * k
+	# Tupsu: yhdeksän kapeaa kortta eri suuntiin ja eri pitkinä, ulommat kaatuvat enemmän.
+	for k in 9:
+		var a := 2.4 * k
 		var dir := Vector3(cos(a), 0, sin(a))
-		var off := Vector3(sin(a * 2.3), 0, cos(a * 1.7)) * 0.05
-		var lean := Vector3(-dir.z, 0, dir.x) * (0.06 + 0.04 * (k % 2))
-		var tall := 0.8 + 0.2 * (k % 3) / 2.0
-		st.add_vertex(off - dir * 0.012)
-		st.add_vertex(off + dir * 0.012)
+		var ulos := sqrt((k + 0.5) / 9.0)
+		var off := Vector3(cos(a * 1.7 + 0.6), 0, sin(a * 1.7 + 0.6)) * 0.065 * ulos
+		var lean := Vector3(-dir.z, 0, dir.x) * (0.03 + 0.09 * ulos)
+		var tall := 1.0 - 0.45 * fposmod(k * 0.618, 1.0)
+		st.add_vertex(off - dir * 0.0045)
+		st.add_vertex(off + dir * 0.0045)
 		st.add_vertex(off + lean * tall + Vector3.UP * tall)
 	var gx := ceili(rect.size.x / SPACING)
 	var gz := ceili(rect.size.y / SPACING)
@@ -328,7 +330,7 @@ func _build_grass() -> void:
 	mm.instance_count = gx * gz
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = B.shader_mat("res://shaders/lawn.gdshader", {
+	mmi.material_override = B.maa_mat("res://shaders/lawn.gdshader", {
 		"origin": rect.position, "size": rect.size, "pivot": pivot, "angle": angle, "cols": gx, "spacing": SPACING,
 		"cut": _tex, "max_len": MAX_LEN,
 	})
@@ -372,6 +374,9 @@ func _own_heights(m: ShaderMaterial) -> void:
 func _rock() -> Node3D:
 	var n := Node3D.new()
 	var r := randf_range(0.13, 0.2)
-	var s := B.mesh(n, B.sphere(r, 10), Vector3(0, r * 0.35, 0), Color(0.45, 0.44, 0.42).lightened(randf_range(-0.1, 0.15)))
+	var h := randf_range(0.36, 0.5)
+	var s := B.mesh(n, B.kivi_mesh(randi() % 40, r), Vector3(0, r * 0.35, 0), Color.WHITE)
+	s.material_override = B.shader_mat("res://shaders/kallio.gdshader", {"savy": Color(h, h * 0.98, h * 0.94), "sammal": randf_range(0.0, 0.3)})
+	s.rotation.y = randf() * TAU
 	s.scale = Vector3(randf_range(1.0, 1.4), 0.6, randf_range(0.9, 1.2))
 	return n
