@@ -9278,7 +9278,10 @@ func _lot_build(c: Vector2, ax: Vector2, front: Vector2, ua: float, nb: int, v0:
 	data.parkings.append(arr)
 	var asph := SurfaceTool.new()
 	asph.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_poly_surface(asph, poly, LIFT_ASPHALT)
+	if gravel:
+		_sorapinta(asph, poly, LIFT_ASPHALT)
+	else:
+		_poly_surface(asph, poly, LIFT_ASPHALT)
 	var mi := MeshInstance3D.new()
 	mi.mesh = asph.commit()
 	mi.material_override = _surf_mat("gravel" if gravel else "asphalt")

@@ -22,7 +22,7 @@ const TIE_YLOS := 0.06  # asfaltti pohjan päällä (keskellä)
 const PAL := {
 	FOREST: [Color(0.28, 0.32, 0.17), Color(0.5, 0.48, 0.32), 0.0], FIELD: [Color(0.45, 0.5, 0.25), Color(0.6, 0.62, 0.32), 0.0],
 	BOG: [Color(0.3, 0.33, 0.14), Color(0.48, 0.45, 0.21), 0.0], WATER: [Color(0.3, 0.3, 0.22), Color(0.42, 0.4, 0.3), 0.3],
-	YARD: [Color(0.3, 0.42, 0.18), Color(0.42, 0.52, 0.24), 0.2], SHOULDER: [Color(0.42, 0.42, 0.28), Color(0.55, 0.52, 0.38), 0.7],
+	YARD: [Color(0.27, 0.33, 0.16), Color(0.39, 0.44, 0.24), 0.2], SHOULDER: [Color(0.42, 0.42, 0.28), Color(0.55, 0.52, 0.38), 0.7],
 	ROAD: [Color(0.5, 0.46, 0.38), Color(0.62, 0.58, 0.48), 1.0], RAIL: [Color(0.35, 0.33, 0.3), Color(0.5, 0.47, 0.42), 1.0]}
 
 var vaala: Node3D  # Vaalan maailma (vaala.gd) samassa kehyksessä tai null
