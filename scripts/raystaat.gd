@@ -5,6 +5,7 @@ extends RefCounted
 ## luvuista kuin katto (_gable: räystäs laskee katon kulmassa seinän yläreunasta).
 
 const B := preload("res://scripts/build.gd")
+const Verkot := preload("res://scripts/verkot.gd")
 const KOURU := Color(0.62, 0.63, 0.65)
 const VALKO := Color(0.92, 0.92, 0.89)
 const RUUTU := 140.0
@@ -67,21 +68,23 @@ static func harja(bt: B.Batch, obb: Dictionary, y: float, nousu: float, ov: floa
 	var kulma := atan2(nousu + lasku, hy)
 	var alus := lista.darkened(0.16)
 	var lape := Vector2(hy, nousu + lasku).length()
+	var siipi: bool = obb.get("siipi", false)  # -x-pää on rungon katon sisällä: siinä ei ole räystästä eikä otsalautaa
+	var paadyt: Array = [1.0] if siipi else [-1.0, 1.0]
 	for sg: float in [-1.0, 1.0]:
-		_raystas(bt, xf, hx, ye, sg, hy, ov, lasku, lista, alus, kourut)
+		_raystas(bt, xf * Transform3D(Basis(), Vector3(ov / 2.0 if siipi else 0.0, 0, 0)), hx - (ov / 2.0 if siipi else 0.0), ye, sg, hy, ov, lasku, lista, alus, kourut)
 		if not auma:
-			for sx: float in [-1.0, 1.0]:  # otsalauta lappeen päässä ja sen alla aluslaudat
+			for sx: float in paadyt:  # otsalauta lappeen päässä ja sen alla aluslaudat
 				var bs := Basis(Vector3.RIGHT, sg * kulma)
 				var keski := Vector3(sx * (hx + 0.016), (ye + y + nousu) / 2.0, sg * hy / 2.0)
 				_l(bt, xf, Vector3(0.032, 0.21, lape), keski + bs.y * 0.09, lista, bs)
 				_alus(bt, xf, Vector2(ov, lape), Vector3(sx * (ex + ov / 2.0), keski.y, keski.z) - bs.y * 0.05, alus, bs)
 		if kourut:
-			var paat: Array = [-1.0, 1.0] if ex > 6.0 else [sg]
+			var paat: Array = [1.0] if siipi else ([-1.0, 1.0] if ex > 6.0 else [sg])
 			for sx: float in paat:
 				_syoksy(bt, xf, Vector3(sx * (ex - 0.2), ye, sg * (hy + 0.05)), Vector3(sx * (ex - 0.2), y - 0.55, sg * (ey + 0.075)), maa, pohja)
 	if auma:
 		var xz := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO)
-		for sg: float in [-1.0, 1.0]:
+		for sg: float in paadyt:
 			_raystas(bt, xf * xz, hy, ye, sg, hx, ov, lasku, lista, alus, kourut)
 
 
@@ -143,3 +146,193 @@ static func reunapelti(bt: B.Batch, pohja: PackedVector2Array, y: float, vari: C
 		var u := (b - a) / l
 		var x3 := Vector3(u.x, 0, u.y)
 		bt.add(B.boxm(Vector3(l + 0.24, 0.13, 0.30)), Transform3D(Basis(x3, Vector3.UP, x3.cross(Vector3.UP)), Vector3((a.x + b.x) / 2.0, y - 0.02, (a.y + b.y) / 2.0)), vari)
+
+
+## Kulmatalon (L, T, U) katto osina: jakaa pohjan suorakaiteiksi. Palauttaa kattolaatikot {center, size, angle, ax, ay} kuten _obb:
+## ensin runko (harja obb.ax:n suuntaan), sitten siivet (harja rungosta poispäin, "siipi": true, "nousu": osuus rungon noususta).
+## Suorakaide palautuu sellaisenaan. Alle KUISTI m:n syvennys jää rungon katon alle (alakatto() tekee siihen katon alapinnan).
+## Tyhjä lista: pohja ei jakaudu suorakaiteiksi (vino tai pyöreä talo).
+const KUISTI := 2.4
+
+
+static func siivet(pts: PackedVector2Array, obb: Dictionary, auma := false) -> Array:
+	var c: Vector2 = obb.center
+	var ax: Vector2 = obb.ax
+	var ay: Vector2 = obb.ay
+	var ala := 0.0
+	var us: Array = []
+	var vs: Array = []
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		ala += a.cross(b) / 2.0
+		us.append((a - c).dot(ax))
+		vs.append((a - c).dot(ay))
+	ala = absf(ala)
+	us = _portaat(us)
+	vs = _portaat(vs)
+	var nu := us.size() - 1
+	var nv := vs.size() - 1
+	if nu < 1 or nv < 1 or nu * nv > 200:
+		return []
+	var on := {}  # ruutu -> 1 taloa, 2 kuistin syvennystä
+	var pohja := 0.0
+	for i in nu:
+		for j in nv:
+			if Geometry2D.is_point_in_polygon(c + ax * (us[i] + us[i + 1]) / 2.0 + ay * (vs[j] + vs[j + 1]) / 2.0, pts):
+				on[Vector2i(i, j)] = 1
+				pohja += (us[i + 1] - us[i]) * (vs[j + 1] - vs[j])
+	if absf(pohja - ala) > ala * 0.10:
+		return []
+	# Matala syvennys rungon katon alle: tyhjä ruutujono, jonka syvyys seinästä pohjan laatikon reunaan on alle KUISTI.
+	for i in nu:
+		for j in nv:
+			if on.has(Vector2i(i, j)):
+				continue
+			for s: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var k := Vector2i(i, j)
+				var ruudut: Array = []
+				while k.x >= 0 and k.y >= 0 and k.x < nu and k.y < nv and on.get(k, 0) != 1:
+					ruudut.append(k)
+					k += s
+				if k.x >= 0 and k.y >= 0 and k.x < nu and k.y < nv:
+					continue  # tähän suuntaan ei pääse ulos
+				k = Vector2i(i, j) - s
+				while k.x >= 0 and k.y >= 0 and k.x < nu and k.y < nv and on.get(k, 0) != 1:
+					ruudut.append(k)
+					k -= s
+				var syv := 0.0
+				for r: Vector2i in ruudut:
+					syv += (us[r.x + 1] - us[r.x]) if s.x != 0 else (vs[r.y + 1] - vs[r.y])
+				if syv < KUISTI and k.x >= 0 and k.y >= 0 and k.x < nu and k.y < nv:
+					on[Vector2i(i, j)] = 2
+					break
+	var out: Array = []
+	var katettu := {}
+	var runko := Rect2()
+	while out.size() < 5:
+		var paras := Rect2i()
+		var uusi := 0.0
+		var koko := 0.0
+		for i0 in nu:
+			for j0 in nv:
+				var j_max := nv
+				for i1 in range(i0, nu):
+					var j1 := j0
+					while j1 < j_max and on.has(Vector2i(i1, j1)):
+						j1 += 1
+					j_max = j1
+					if j_max == j0:
+						break
+					var kaikki := 0.0
+					var lisa := 0.0
+					for i in range(i0, i1 + 1):
+						for j in range(j0, j_max):
+							var m: float = (us[i + 1] - us[i]) * (vs[j + 1] - vs[j])
+							kaikki += m
+							if not katettu.has(Vector2i(i, j)) and on[Vector2i(i, j)] == 1:
+								lisa += m
+					if lisa > uusi + 0.05 or (lisa > uusi - 0.05 and kaikki < koko - 0.05):
+						uusi = lisa
+						koko = kaikki
+						paras = Rect2i(i0, j0, i1 - i0 + 1, j_max - j0)
+		if uusi < 3.0:
+			break
+		for i in range(paras.position.x, paras.end.x):
+			for j in range(paras.position.y, paras.end.y):
+				katettu[Vector2i(i, j)] = true
+		var r := Rect2(us[paras.position.x], vs[paras.position.y], us[paras.end.x] - us[paras.position.x], vs[paras.end.y] - vs[paras.position.y])
+		if out.is_empty():
+			runko = r
+			out.append(_osa(obb, r, Vector2.RIGHT, false))
+			continue
+		out.append(_siipi(obb, r, runko, auma))
+	return out
+
+
+## Lajitellut koordinaatit, alle 0,5 m:n välit yhdistetty.
+static func _portaat(v: Array) -> Array:
+	v.sort()
+	var out: Array = [v[0]]
+	for x: float in v:
+		if x - float(out[-1]) > 0.5:
+			out.append(x)
+	out[-1] = maxf(out[-1], v[-1])
+	return out
+
+
+static func _osa(obb: Dictionary, r: Rect2, suunta: Vector2, siipi: bool) -> Dictionary:
+	var ax: Vector2 = obb.ax
+	var ay: Vector2 = obb.ay
+	var m := r.get_center()
+	var x := ax * suunta.x + ay * suunta.y
+	return {"center": (obb.center as Vector2) + ax * m.x + ay * m.y, "size": r.size if suunta.y == 0.0 else Vector2(r.size.y, r.size.x),
+		"angle": x.angle(), "ax": x, "ay": x.orthogonal(), "siipi": siipi, "nousu": 1.0}
+
+
+## Siipi rungon kyljessä: harja rungosta poispäin. Sisäpää jatkuu rungon katon sisään siihen, missä lappeet kohtaavat.
+static func _siipi(obb: Dictionary, r: Rect2, runko: Rect2, auma: bool) -> Dictionary:
+	var d := r.get_center() - runko.get_center()
+	var ulkona := Vector2(maxf(r.end.x - runko.end.x, runko.position.x - r.position.x), maxf(r.end.y - runko.end.y, runko.position.y - r.position.y))
+	var puoli := runko.size.y / 2.0
+	if ulkona.y >= ulkona.x:  # rungon pitkällä sivulla
+		var s := signf(d.y)
+		var nousu := minf(r.size.x / runko.size.y, 0.97)
+		var sisa := runko.get_center().y + s * puoli * (1.0 - nousu)
+		var ulko := r.end.y if s > 0.0 else r.position.y
+		var o := _osa(obb, Rect2(r.position.x, minf(sisa, ulko), r.size.x, absf(ulko - sisa)), Vector2(0, s), true)
+		o.nousu = nousu
+		return o
+	var s2 := signf(d.x)
+	var nousu2 := minf(r.size.y / runko.size.y, 0.97)
+	var sisa2 := (runko.end.x if s2 > 0.0 else runko.position.x) - s2 * (puoli * nousu2 if auma else 0.3)
+	var ulko2 := r.end.x if s2 > 0.0 else r.position.x
+	var o2 := _osa(obb, Rect2(minf(sisa2, ulko2), r.position.y, absf(ulko2 - sisa2), r.size.y), Vector2(s2, 0), true)
+	o2.nousu = nousu2
+	return o2
+
+
+## Katon tasainen alapinta seinän yläreunan korkeudella y siihen, missä kattolaatikko ulottuu pohjan yli (kuistin syvennys): muuten
+## alhaalta näkyisi yksipuolisen katon läpi taivaalle.
+static func alakatto(bt: B.Batch, obb: Dictionary, pts: PackedVector2Array, y: float, vari: Color) -> void:
+	var c: Vector2 = obb.center
+	var a: Vector2 = (obb.ax as Vector2) * obb.size.x / 2.0
+	var b: Vector2 = (obb.ay as Vector2) * obb.size.y / 2.0
+	for p: PackedVector2Array in Geometry2D.clip_polygons(PackedVector2Array([c - a - b, c + a - b, c + a + b, c - a + b]), pts):
+		var ala := 0.0
+		var keha := 0.0
+		for i in p.size():
+			var q := p[(i + 1) % p.size()]
+			ala += p[i].cross(q) / 2.0
+			keha += p[i].distance_to(q)
+		if absf(ala) < 0.4 or absf(ala) < keha * 0.12 or Geometry2D.is_polygon_clockwise(p) != Geometry2D.is_polygon_clockwise(PackedVector2Array([c - a - b, c + a - b, c + a + b, c - a + b])):
+			continue  # kapea suikale tai reikä
+		var t := Geometry2D.triangulate_polygon(p)
+		if t.is_empty():
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_color(Verkot.vari(vari))
+		st.set_uv(Vector2.ZERO)
+		st.set_normal(Vector3.DOWN)
+		for i in range(0, t.size(), 3):
+			var k: Array = [t[i], t[i + 1], t[i + 2]]
+			if (p[k[1]] - p[k[0]]).cross(p[k[2]] - p[k[0]]) > 0.0:  # etupuoli alaspäin
+				k.reverse()
+			for n: int in k:
+				st.add_vertex(Vector3(p[n].x, y, p[n].y))
+		st.index()
+		bt.add_verkko(Verkot.valmis(st), Transform3D())
+
+
+## Kattolaatikot talolle: siivet() tai pelkkä pohjan laatikko, ja syvennyksiin katon alapinta. suora = kuvan mukaan tehty talo, jonka
+## katto on tarkoituksella yksi laatikko.
+static func katot(bt: B.Batch, pts: PackedVector2Array, obb: Dictionary, y: float, lista: Color, auma := false, suora := false) -> Array:
+	var osat: Array = [] if suora or pts.is_empty() else siivet(pts, obb, auma)
+	if osat.is_empty():
+		osat = [obb]
+	for o: Dictionary in osat:
+		if not pts.is_empty():
+			o.pts = pts
+			alakatto(bt, o, pts, y - 0.02, lista.darkened(0.16))
+	return osat

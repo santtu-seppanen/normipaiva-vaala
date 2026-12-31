@@ -2572,6 +2572,10 @@ yhteinen koodi `shaders/pinnat.gdshaderinc` ja `talo.gdshaderinc`). Talojen osil
 yksittäisen materiaalin saa `B.aine(väri)`. `darkened` ja `lightened` säilyttävät pinnan, `lerp` ei. Tavallinen väri (alfa 1) on tasainen maalipinta.
 - **Ikkunat** (`scripts/ikkunat.gd`): karmi, puitteet, vesipelti ja lasi yhtenä pintana, lasin takana verhot tai valaistu huone (`julkilasi` liikkeille ja
   virastoille). Kaukaa piirretään vain karmi ja lasi. Uusi ikkuna tehdään tällä, ei tummalla laatikolla.
+- **Kulmatalojen katot** (`raystaat.gd siivet`, `katot`): L-, T- ja U-pohja jaetaan rungoksi ja siiviksi, jokaiselle oma harja- tai aumakatto samalla
+  kaltevuudella; siiven sisäpää jatkuu rungon lappeeseen. Alle 2,4 m:n syvennys (kuisti) jää rungon katon alle, ja siihen tulee katon alapinta (`alakatto`).
+  Katot ovat yksipuolisia, joten älä vedä laatikon kattoa pohjan yli ilman alapintaa: alhaalta näkyisi taivas. Kuvat yläviistosta:
+  `vaala_julkisivut.tscn -- --katto --talot=<id,...>` ja `kajaani_kuvat.tscn -- --katto=<id,...>`.
 - **Räystäät** (`scripts/raystaat.gd`): otsalauta, kourut ja syöksytorvet samaan verkkoon talon kanssa. Mökin pihan puurakennukset: `mokki_ulko.gd puuksi` ja `lankku`.
 - **Vesi** (`shaders/vesi.gdshaderinc`): järvet, uintiaukko ja uintikilpailu samalla pinnalla. Pinnan oma väri on tumma ja kirkkaus tulee taivaan
   heijastuksesta; retkipaikkojen `mini_vesi.gdshader` saa saman uniformilla `heijastus`. Älä lisää veden väriin taivasta, silloin vesi palaa valkoiseksi.

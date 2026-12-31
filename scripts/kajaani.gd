@@ -2893,12 +2893,12 @@ func roof_y(p: Vector2, fallback: float) -> float:
 				var v: float = rel.dot(sh.ay)
 				var hx := float(sh.hx)
 				var hy := float(sh.hy)
-				if absf(u) <= hx and absf(v) <= hy:
+				if u >= float(sh.get("hs", -hx)) and u <= hx and absf(v) <= hy:
 					var lo := float(sh.y0)
 					var top := float(sh.ridge)
 					y = lo + (top - lo) * (1.0 - absf(v) / hy)
 					var rx := float(sh.rx)
-					if bool(sh.hip) and absf(u) > rx:
+					if bool(sh.hip) and (absf(u) if not sh.has("hs") else u) > rx:
 						y = minf(y, lo + (top - lo) * (hx - absf(u)) / maxf(hx - rx, 0.01))
 		best = maxf(best, y)
 	return best if best > -INF else fallback
@@ -2932,6 +2932,12 @@ func _parapet(pts: PackedVector2Array, y: float, col: Color, kind: float) -> voi
 			Vector3(b.x + n.x, y + 0.6, b.y + n.y), Vector3(a.x + n.x, y + 0.6, a.y + n.y))
 
 
+## Talon harja- tai aumakatto pohjan mukaan: kulmatalossa runko ja siivet erikseen (raystaat.gd siivet).
+func _katto(pts: PackedVector2Array, obb: Dictionary, y: float, rise: float, col: Color, wall_col: Color, wall_kind: float, roof_kind := SEAM_ROOF, hip := false) -> void:
+	for osa: Dictionary in Raystaat.katot(_raystaat.era(obb.center), pts, obb, y, Raystaat.VALKO, hip):
+		_gable(osa, y, rise * float(osa.get("nousu", 1.0)), col, wall_col, wall_kind, roof_kind, hip)
+
+
 ## Harjakatto suunnatun laatikon päälle (harja pitkän sivun suuntaan), päätykolmiot seinän värillä.
 func _gable(obb: Dictionary, y: float, rise: float, col: Color, wall_col: Color, wall_kind: float, roof_kind := SEAM_ROOF, hip := false) -> void:
 	var ax: Vector2 = obb.ax
@@ -2946,26 +2952,33 @@ func _gable(obb: Dictionary, y: float, rise: float, col: Color, wall_col: Color,
 	var drop := rise / maxf(obb.size.y / 2.0, 0.5) * 0.45
 	var rx := hx - (hy if hip else 0.0)
 	rx = maxf(rx, 0.3)
-	var corners := PackedVector2Array([c - ax * hx - ay * hy, c + ax * hx - ay * hy, c + ax * hx + ay * hy, c - ax * hx + ay * hy])
+	var siipi: bool = obb.get("siipi", false)  # -x-pää jää rungon katon sisään (raystaat.gd siivet)
+	var hs: float = -obb.size.x / 2.0 if siipi else -hx
+	var rs: float = hs if siipi else -rx
+	rx = maxf(rx, rs + 0.2)
+	var corners := PackedVector2Array([c + ax * hs - ay * hy, c + ax * hx - ay * hy, c + ax * hx + ay * hy, c + ax * hs + ay * hy])
 	Raystaat.harja(_raystaat.era(c), obb, y, rise, 0.45, hip, Raystaat.VALKO, true, h, obb.get("pts", PackedVector2Array()))
 	_roof_shapes.append({"t": "g", "r": _roof_rect(corners), "c": c, "ax": ax, "ay": ay, "hx": hx, "hy": hy, "rx": rx,
 		"y0": y - drop, "ridge": ridge, "hip": hip})
+	if siipi:
+		_roof_shapes[-1].hs = hs
 	_roofs.set_color(Color(col.r, col.g, col.b, roof_kind))
-	_quad(_roofs, p.call(-hx, -hy, y - drop), p.call(hx, -hy, y - drop), p.call(rx, 0, ridge), p.call(-rx, 0, ridge))
-	_quad(_roofs, p.call(-hx, hy, y - drop), p.call(-rx, 0, ridge), p.call(rx, 0, ridge), p.call(hx, hy, y - drop))
+	_quad(_roofs, p.call(hs, -hy, y - drop), p.call(hx, -hy, y - drop), p.call(rx, 0, ridge), p.call(rs, 0, ridge))
+	_quad(_roofs, p.call(hs, hy, y - drop), p.call(rs, 0, ridge), p.call(rx, 0, ridge), p.call(hx, hy, y - drop))
+	var paadyt: Array = [1.0] if siipi else [-1.0, 1.0]
 	var ex: float = obb.size.x / 2.0
 	var ey: float = obb.size.y / 2.0
 	if hip:
-		for s: float in [-1.0, 1.0]:
+		for s: float in paadyt:
 			for v in [p.call(s * hx, -hy, y - drop), p.call(s * hx, hy, y - drop), p.call(s * rx, 0, ridge)]:
 				_roofs.add_vertex(v)
 		return
 	_walls.set_color(Color(wall_col.r, wall_col.g, wall_col.b, wall_kind))
-	for s: float in [-1.0, 1.0]:
+	for s: float in paadyt:
 		for v in [p.call(s * ex, -ey, y), p.call(s * ex, ey, y), p.call(s * ex, 0, ridge)]:
 			_walls.add_vertex(v)
 	_walls.set_color(Color(0.95, 0.95, 0.93, PLASTER))
-	for s: float in [-1.0, 1.0]:
+	for s: float in paadyt:
 		var u: float = s * (hx + 0.02)
 		for sv: float in [-1.0, 1.0]:
 			_quad(_walls, p.call(u, sv * hy, y - drop), p.call(u, 0, ridge), p.call(u, 0, ridge + 0.2), p.call(u, sv * hy, y - drop + 0.2))
@@ -3263,6 +3276,8 @@ func _build_buildings() -> void:
 		var osz: Vector2 = obb0.size
 		var rect_ok := absf(area - osz.x * osz.y) < osz.x * osz.y * 0.18
 		var lroof := str(bd.get("lroof", "flat")) if laser else ""
+		if not rect_ok and lroof in ["gable", "hip"] and not lk.get("hip", false):
+			rect_ok = not Raystaat.siivet(pts, obb0).is_empty()  # kulmatalo saa siipikatot (raystaat.gd)
 		var rise_l := clampf(float(bd.get("rz", ez)) - ez, 0.6, 9.0) if laser else 0.0
 		var top_l := ez
 		if laser and lroof == "flat":
@@ -3412,7 +3427,7 @@ func _build_buildings() -> void:
 			var obb2 := _obb(pts)
 			var sz2: Vector2 = obb2.size
 			if absf(area - sz2.x * sz2.y) < sz2.x * sz2.y * 0.12 and sz2.y < 26.0:
-				_gable(obb2, top, clampf(sz2.y * 0.22, 1.2, 3.5), roof_col, col, kind, SEAM_ROOF, true)
+				_katto(pts, obb2, top, clampf(sz2.y * 0.22, 1.2, 3.5), roof_col, col, kind, SEAM_ROOF, true)
 				if FACADE_SIGNS.has(id):
 					for spec: Dictionary in FACADE_SIGNS[id]:
 						_facade_sign(pts, door, floor_y - 0.25, top, spec)
@@ -3433,7 +3448,7 @@ func _build_buildings() -> void:
 						"ax": obb0.ay, "ay": -(obb0.ax as Vector2)}
 			rise = float(lk.get("rise", rise))  # kuvan harjakorkeus (laserin lape mitataan räystään yläpuolelta)
 			if rect_ok:
-				_gable(obb, top, rise, roof_col, col, kind, SEAM_ROOF if r1 < 0.7 else TILE_ROOF, hip)
+				_katto(pts, obb, top, rise, roof_col, col, kind, SEAM_ROOF if r1 < 0.7 else TILE_ROOF, hip)
 			elif not (hip and lk.has("hip") and _hip_any(pts, top, float(lk.get("lape", 4.0)), rise, roof_col)):
 				_flat_roof(pts, top, roof_col.darkened(0.2))
 		else:
