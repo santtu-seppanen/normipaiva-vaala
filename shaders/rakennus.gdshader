@@ -3,6 +3,8 @@ shader_type spatial;
 // COLOR.rgb = sävy (sRGB), COLOR.a = laudan rako / 4 cm. UV = metrejä laudan poikki ja pitkin, UV2.x = laudan leveys (0 = yksi lauta),
 // UV2.y = pinta: 0 maalattu puu ... 1 maalaamaton puu, -1 betoni, -2 maalattu pelti. TANGENT = laudan poikkisuunta.
 
+#include "res://shaders/pinnat.gdshaderinc"
+
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 
 float haja(float v) {
@@ -32,19 +34,17 @@ void fragment() {
 		float viiste = 0.012 / lev;
 		kallistus = (smoothstep(1.0 - viiste, 1.0, f) - 1.0 + smoothstep(r, r + viiste, f)) * (1.0 - smoothstep(0.04, 0.12, w));
 	}
-	float lahella = 1.0 - smoothstep(5.0, 18.0, length(VERTEX));
 	float laikku = texture(noise_tex, vec2(s * 0.23 + lauta * 0.37, pit * 0.11 + lauta * 0.61)).r;
 	if (pinta > -0.5) {
-		float syy = texture(noise_tex, vec2(s * 2.3 + lauta * 0.31, pit * 0.10 + lauta * 0.73)).r;
-		float juova = texture(noise_tex, vec2(s * 7.0, pit * 0.35 + lauta * 0.19)).r;
-		syy = mix(0.5, syy * 0.6 + juova * 0.4, lahella);
-		c *= mix(mix(0.88, 1.12, syy), mix(0.45, 1.5, syy), puu) * mix(0.86, 1.14, laikku);
+		// Syyt valokuvasta: maalin alta häivähtävät, paljas puu halkeamineen ja oksineen.
+		vec4 k = texture(pinta_tex, vec2(s * 1.2 + haja(lauta + 11.0), pit * 0.55 + haja(lauta + 23.0))) * 2.0;
+		c *= mix(mix(1.0, k.a, 0.5), mix(1.0, k.r, 0.85), puu) * mix(0.86, 1.14, laikku);
 		c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 1.0, 0.92), puu * 0.45 * smoothstep(0.35, 0.65, laikku));  // harmaantunut puu
 		ROUGHNESS = mix(0.72, 0.9, puu);
 		SPECULAR = 0.35;
 	} else if (pinta > -1.5) {
-		float rae = texture(noise_tex, vec2(s, pit) * 2.7).r;
-		c *= mix(0.72, 1.2, rae * 0.5 + laikku * 0.5);
+		float rae = texture(pinta_tex, vec2(s, pit) * 0.8).g * 2.0;
+		c *= mix(1.0, rae, 1.2) * mix(0.84, 1.10, laikku);
 		ROUGHNESS = 0.95;
 		SPECULAR = 0.2;
 	} else {

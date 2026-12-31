@@ -1,6 +1,9 @@
 shader_type spatial;
 // Puun syyt kappaleen omassa avaruudessa: juovat kulkevat akselin suuntaan. maali = 1: maalattu lauta, jossa syyt vain
-// häivähtävät. Käyttö: soutuvene.gd.
+// häivähtävät. Syyt tulevat valokuvasta (pinnat.gdshaderinc): yksi kuvahaku, ennen viisi laskettua kohinaa.
+
+#include "res://shaders/pinnat.gdshaderinc"
+
 uniform vec3 vari : source_color = vec3(0.5, 0.36, 0.22);
 uniform vec3 akseli = vec3(0.0, 0.0, 1.0);
 uniform float maali = 0.0;
@@ -10,18 +13,6 @@ uniform float monta = 0.0;  // 1 = MultiMesh-lankut: joka lankulla oma kuvio ja 
 varying vec3 p;
 varying flat float savy;
 
-float hajonta(vec3 v) {
-	return fract(sin(dot(v, vec3(127.1, 311.7, 74.7))) * 43758.5453);
-}
-
-float kohina(vec3 v) {
-	vec3 i = floor(v);
-	vec3 f = fract(v);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hajonta(i), hajonta(i + vec3(1, 0, 0)), f.x), mix(hajonta(i + vec3(0, 1, 0)), hajonta(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hajonta(i + vec3(0, 0, 1)), hajonta(i + vec3(1, 0, 1)), f.x), mix(hajonta(i + vec3(0, 1, 1)), hajonta(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-
 void vertex() {
 	float id = float(INSTANCE_ID) * monta;
 	p = VERTEX + (siemen + id * 1.7) * vec3(1.37, 2.11, 0.73);
@@ -30,14 +21,12 @@ void vertex() {
 
 void fragment() {
 	float pit = dot(p, akseli);
-	vec3 poikki = p - akseli * pit;
-	float syy = kohina(poikki * 160.0 + akseli * pit * 5.0) * 0.6 + kohina(poikki * 55.0 + akseli * pit * 1.7) * 0.4;
-	float laikku = kohina(p * 6.0);
-	// Kaukana syyt sulautuvat keskiarvoon, ettei pinta välky.
-	float lahella = 1.0 - smoothstep(4.0, 14.0, length(VERTEX));
-	syy = mix(0.5, syy, lahella);
-	vec3 puu = vari * mix(0.66, 1.2, syy) * mix(0.88, 1.08, laikku);
-	vec3 maalattu = vari * mix(0.95, 1.04, syy) * mix(0.92, 1.05, laikku);
-	ALBEDO = mix(puu, maalattu, maali) * savy;
+	// Poikkisuunta yhtenä lukuna: kaksi akselia vastaan kohtisuoraa suuntaa summataan, joten laudan leveä pinta ja kapea reuna
+	// saavat kumpikin omat syynsä.
+	vec3 e1 = normalize(cross(akseli, abs(akseli.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
+	vec3 e2 = cross(akseli, e1);
+	float poikki = dot(p, e1) + dot(p, e2) * 0.83;
+	vec4 k = texture(pinta_tex, vec2(poikki * 1.7 + siemen * 0.37, pit * 0.7 + siemen * 0.23));
+	ALBEDO = vari * mix(pinta_kerroin(k.r, 0.8), pinta_kerroin(k.a, 0.4), maali) * 0.95 * savy;
 	ROUGHNESS = karheus;
 }

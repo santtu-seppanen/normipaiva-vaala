@@ -99,6 +99,32 @@ static func noise_tex() -> NoiseTexture2D:
 	return _noise
 
 
+## Rakennettujen pintojen yksityiskohdat (shaders/pinnat.gdshaderinc): puu, rappaus, asfaltti ja maalattu puu kanavina.
+const PINNAT := "res://assets/luonto/pinnat.png"
+const MAA := "res://shaders/ground.gdshader"
+static var _pinnat: Texture2D
+
+
+static func pinnat() -> Texture2D:
+	if _pinnat == null:
+		_pinnat = load(PINNAT)
+	return _pinnat
+
+
+## Maanpinnan laji väreistä (ground.gdshader): 0 nurmi, 1 sora ja hiekka, 2 asfaltti, 3 betoni, -1 ei kuvaa (esim. sininen kangas).
+static func maan_laji(a: Color, b: Color) -> int:
+	var c := (a + b) * 0.5
+	var iso := maxf(c.r, maxf(c.g, c.b))
+	var kyllaisyys := (iso - minf(c.r, minf(c.g, c.b))) / maxf(iso, 0.001)
+	if kyllaisyys < 0.11:
+		return 2 if iso < 0.36 else 3
+	if c.b >= iso - 0.001:
+		return -1
+	if c.g >= c.r * 0.98:
+		return 0
+	return 1 if kyllaisyys < 0.5 else 3
+
+
 static func shader_mat(path: String, params := {}) -> ShaderMaterial:
 	if not Lukko.on(_shaders, path):
 		Lukko.aseta(_shaders, path, load(path))
@@ -106,8 +132,15 @@ static func shader_mat(path: String, params := {}) -> ShaderMaterial:
 	Taustarakennus.pida(m)
 	m.shader = Lukko.hae(_shaders, path)
 	m.set_shader_parameter("noise_tex", noise_tex())
+	m.set_shader_parameter("pinta_tex", pinnat())
 	for k in params:
 		m.set_shader_parameter(k, params[k])
+	if path == MAA:
+		var laji: int = params.get("laji", maan_laji(params["color_a"], params["color_b"]) if params.has_all(["color_a", "color_b"]) else -1)
+		m.set_shader_parameter("laji", float(laji))
+		if laji >= 0:
+			m.set_shader_parameter("kuva", pinnat() if laji >= 2 else load("res://assets/luonto/maa_nurmi.jpg" if laji == 0 else "res://assets/luonto/maa_sora.jpg"))
+			m.set_shader_parameter("maa_normaali", load("res://assets/luonto/maa_normaali.png"))
 	return m
 
 
