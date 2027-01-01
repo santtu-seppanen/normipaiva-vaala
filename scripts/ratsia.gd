@@ -53,8 +53,7 @@ func setup(at: Vector3, dir: Vector3, side: Vector3, half_w: float, ground: Call
 	var yaw := atan2(-dir.x, -dir.z)
 	var shoulder := at + side * (half_w + 2.4)
 	var car := Node3D.new()
-	car.position = Vector3(shoulder.x, ground.call(shoulder.x, shoulder.z), shoulder.z)
-	car.rotation.y = yaw
+	Vehicles.maan_mukaan(car, shoulder, yaw, ground)  # piennar voi viettää: auto maan mukaan kallelleen
 	add_child(car)
 	Vehicles.saab(car, Color.WHITE, "", true, true)  # poliisi-Saab: väritys, tekstit ja vilkkupalkki
 	_lights = Vehicles.police_lights(car)

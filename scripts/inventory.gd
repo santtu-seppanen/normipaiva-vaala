@@ -8,6 +8,7 @@ extends Control
 ## Sisältö kysytään pelistä: game.inventory_items() -> [{icon, name, count, desc, tint?, food?, use?}] ja
 ## game.inventory_info() -> {money, lines: [], list: [], tasks?: [], list_title?, lisa_title?, lisa_list?: []}.
 
+const B := preload("res://scripts/build.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const SLOTS := 16
 const COLS := 4
@@ -38,7 +39,7 @@ var _icons := {}
 var _pv: SubViewport  # hahmon muotokuva, rakennetaan ensimmäisellä avauksella
 var _pchar: Node3D
 var _ptex: TextureRect  # muotokuva omana lapsenaan: lineaarinen suodatus (muu reppu on pikseligrafiikkaa)
-var _hand: SystemFont  # käsiala (sama kuin päiväkirjassa)
+var _hand: Font  # käsiala (sama kuin päiväkirjassa)
 
 
 func _ready() -> void:
@@ -47,9 +48,8 @@ func _ready() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE  # päiväkirja välittää klikkaukset (_gui_input)
-	_hand = SystemFont.new()
-	_hand.font_names = PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
-		"Noteworthy", "sans-serif"])
+	_hand = B.sys_font(PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
+		"Noteworthy", "sans-serif"]))
 
 
 ## Klikkaus käytettävään tarvikkeeseen (it.use): syö tai juo (main.gd use_item).

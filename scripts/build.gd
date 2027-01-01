@@ -21,12 +21,34 @@ static var _fonts := {}
 
 ## Järjestelmäfontti välimuistista: jokainen SystemFont lataa fonttitiedoston ja rasteroi kirjaimet omaan atlakseensa,
 ## joten kyltti kohden uusi fontti vei satoja megatavuja.
-static func sys_font(names: PackedStringArray, weight := 400) -> SystemFont:
-	var key := "%s/%d" % [",".join(names), weight]
+## Koneen oma fontti. Jos mitään nimetyistä ei ole (selaimessa ei koskaan, Linuxissa harvoin), pelin mukana tuleva vastine
+## (assets/fontit) ensimmäisen tunnetun nimen mukaan: muuten käsiala ja otsikot näkyisivät tavallisena perusfonttina.
+const OMAT_FONTIT := {"Bradley Hand": "kasin", "Brush Script MT": "sivellin", "Impact": "kapea", "Arial Black": "lihava", "Helvetica Neue": "virallinen"}
+
+
+static func sys_font(names: PackedStringArray, weight := 400, italic := false) -> Font:
+	var key := "%s/%d/%s" % [",".join(names), weight, italic]
 	if not Lukko.on(_fonts, key):
-		var f := SystemFont.new()
-		f.font_names = names
-		f.font_weight = weight
+		var oma := ""
+		var loytyi := false
+		for n in names:
+			if OMAT_FONTIT.has(n) and oma == "":
+				oma = n
+			loytyi = loytyi or (n != "sans-serif" and OS.get_system_font_path(n) != "")
+		var f: Font
+		if loytyi or oma == "":
+			var sf := SystemFont.new()
+			sf.font_names = names
+			sf.font_weight = weight
+			sf.font_italic = italic
+			f = sf
+		else:
+			var fv := FontVariation.new()
+			fv.base_font = load("res://assets/fontit/%s.woff2" % OMAT_FONTIT[oma])
+			fv.fallbacks = [ThemeDB.fallback_font]  # merkit, joita fontissa ei ole
+			if oma == "Impact":  # kapea ja hyvin paksu
+				fv.variation_embolden = 0.7
+			f = fv
 		Lukko.aseta(_fonts, key, f)
 	return Lukko.hae(_fonts, key)
 static var _noise: NoiseTexture2D

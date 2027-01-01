@@ -6,6 +6,7 @@ extends Control
 ## Aukeama: ensin kansilehti ja sisällys, sitten kohde sivua kohden. A/D, nuolet, rulla ja sivunkulmat selaavat, Esc / B sulkee.
 ## Tallennukseen ei tule mitään uutta: "matkaopas" ja "retki_<id>" ovat tilat.firsts-ensikertoja.
 
+const B := preload("res://scripts/build.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Retket := preload("res://scripts/retket.gd")
 const Quests := preload("res://scripts/quests.gd")
@@ -25,7 +26,7 @@ var overflow: Array = []  # kohteet, joiden nimi tai kuvaus ei mahtunut sivulle 
 var _pages: Array = []  # sivut(): yksi kohde per sivu
 var _spread := 0  # aukeama: sivut 2 * _spread (vasen) ja +1 (oikea); sivu 0 on kansilehti
 var _book := Rect2()
-var _hand: SystemFont
+var _hand: Font
 var _hover := ""  # "prev" / "next" kulma hiiren alla
 var _keys: Control  # näppäinohjeet hattuina alareunassa (hint_bar.gd)
 
@@ -48,9 +49,8 @@ func _ready() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_hand = SystemFont.new()
-	_hand.font_names = PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
-		"Noteworthy", "sans-serif"])
+	_hand = B.sys_font(PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
+		"Noteworthy", "sans-serif"]))
 	_keys = preload("res://scripts/hint_bar.gd").new()
 	_keys.compact = true
 	_keys.centered = true

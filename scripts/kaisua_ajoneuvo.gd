@@ -9,6 +9,7 @@ extends CharacterBody3D
 ## fysiikkaruudulla. Etukuormaimen paalipiikki kantaa yhtä paalia. Puimuri: leikkuupöytä puimaa edessä, säiliö
 ## täyttyy ja purkuputki kääntyy ulos purettaessa.
 
+const RATTIOTE_VINO := 1.0  # käden vinous kehän poikki (rad); ratti on loivempi kuin autoissa (vehicles.gd, 1,2), ja 1,2 veisi ranteen rajalleen
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
@@ -237,7 +238,9 @@ static func kuski(parent: Node3D, kind: String, look: Dictionary, cap := true) -
 		var ote: Vector3 = (Koneet.T_WHEEL if kind == "traktori" else Koneet.C_WHEEL) + ulos * 0.185
 		var olka: Vector3 = drv.transform * drv.bone_position("upperarm" + side)
 		var kyynar := (olka + ote) / 2.0 + Vector3(hx * 0.2, -0.25, 0.05)
-		Ote.tartu(drv, side, 0.015, inv * ote, inv.basis * akseli.cross(ulos), inv.basis * (-ulos * 0.8 - akseli * 0.6), inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar)
+		drv.ik_sarana["arm" + side] = 1.0  # olkavarren kierto kyynärpään mutkan mukaan, kuten autoissa (vehicles.gd kadet_rattiin)
+		Ote.tartu(drv, side, 0.015, inv * ote, inv.basis * akseli.cross(ulos), inv.basis * (-ulos * 0.8 - akseli * 0.6), inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar,
+			{"oblique": RATTIOTE_VINO})
 	return drv
 
 
