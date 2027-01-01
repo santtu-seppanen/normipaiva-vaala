@@ -289,6 +289,8 @@ func _init(p_alue := "") -> void:
 	_fz0 = f.get_float()
 	_fcell = f.get_float()
 	_far = f.get_buffer(_fnx * _fnz * 4).to_float32_array()
+	if f.get_buffer(4) == "RAN1".to_ascii_buffer():
+		_lue_rannat(f)
 	for i in road.size():
 		var key := Vector2i(floori(road[i][0] / 20.0), floori(road[i][2] / 20.0))
 		if not _road_grid.has(key):
@@ -684,6 +686,7 @@ const MOKKI_FADE := 40.0
 ## Rannan vesipisteet ovat tätä matalammassa (piste q -> nosto pohjasta, m), jotta maan ja veden leikkaus seuraa järven oikeaa
 ## rantaviivaa (_pehmenna_ranta). Vedenpinta kohdassa q = _h[q] + 1,2 - nosto (_vesipinta).
 var _ranta_nosto := {}
+var _nosto_ruudukko: Array = []  # ruudukko, jossa tiedoston nostot on annettu: [_nx, _x0, _z0] (ennen laajennusta)
 ## Maaston korkeusliukuma levenee tähän, kun reitti on kauempana (oikean alueen reunassa mökin korkeusmalli ja Vaalan
 ## maasto eroavat jopa 10 m: 40 m:n liukumasta tuli jyrkänne). Koodit (vesi, pelto) käyttävät silti MOKKI_FADE:a.
 const MOKKI_FADE_WIDE := 160.0
@@ -696,7 +699,7 @@ func _patch_mokki_ground() -> void:
 	var M: GDScript = load(MOKKI_PATH)
 	_drop_vaala_things_in_real_area(M)
 	var branches: Array = data.get("branches", [])
-	var ckey := "v2/%d/%d/%d/%d/%d/%d/%s/%s/%s" % [_nx, _nz, hash(_h), hash(_codes), hash(road), hash(branches),
+	var ckey := "v3/%d/%d/%d/%d/%d/%d/%d/%s/%s/%s" % [_nx, _nz, hash(_h), hash(_codes), hash(_ranta_nosto), hash(road), hash(branches),
 		MeshBundle.lahde_md5(MOKKI_PATH), FileAccess.get_md5(M.DATA_PATH), MeshBundle.lahde_md5("res://scripts/vaala.gd")]
 	var cname := "vaala_mokkimaasto_" + alue
 	var c := MeshBundle.load_dict(cname, ckey)
@@ -838,11 +841,36 @@ func _patch_mokki_ground_compute(M: GDScript) -> void:
 			fix.call(pt)
 
 
-## Rantaviiva järven monikulmion mukaan: kun kaikki vesipisteet olivat 1,2 m syvällä, maa ja vesi leikkasivat aina kuivan pisteen
+## Rantaviivan valmiiksi lasketut korkeudet (tools/kartta/vaala_rannat.py): vesipisteen pohjan nosto ja rantatöyrään lasku. Neittävän kartalla ruudukko laajenee
+## ja mökin alue leivotaan uusiksi, joten siellä nostot lisätään vasta _pehmenna_rannassa.
+func _lue_rannat(f: FileAccess) -> void:
+	var n := f.get_32()
+	var ind := f.get_buffer(n * 4).to_int32_array()
+	var nosto := f.get_buffer(n * 4).to_float32_array()
+	for i in n:
+		if alue == "vaala":
+			_h[ind[i]] += nosto[i]
+		if alue != "vaala" or _codes[ind[i]] == WATER:
+			_ranta_nosto[ind[i]] = nosto[i]
+	_nosto_ruudukko = [_nx, _x0, _z0]
+
+
+## Mökin järvien rantaviiva monikulmion mukaan: kun kaikki vesipisteet olivat 1,2 m syvällä, maa ja vesi leikkasivat aina kuivan pisteen
 ## vieressä ja ranta taittui sahalaitana ruudukon kulmissa. Rannan vesipiste nostetaan niin, että suora siitä kuivaan naapuriin
 ## leikkaa vedenpinnan monikulmion reunalla (keskiarvo naapureista). Kuivaan maahan ei kosketa: rannan esineet pysyvät maassa.
 func _pehmenna_ranta(M: GDScript, alue_r: Rect2i) -> void:
+	var valmiit := _ranta_nosto
 	_ranta_nosto = {}
+	for v: int in valmiit:  # muut järvet: nostot tiedostosta laajennettuun ruudukkoon
+		var i := v % int(_nosto_ruudukko[0]) + roundi((float(_nosto_ruudukko[1]) - _x0) / _cell)
+		var j := v / int(_nosto_ruudukko[0]) + roundi((float(_nosto_ruudukko[2]) - _z0) / _cell)
+		var vp := Vector2(_x0 + i * _cell, _z0 + j * _cell)
+		if M.real_sd(vp) <= 0.0:
+			continue
+		if _codes[j * _nx + i] == WATER:
+			_ranta_nosto[j * _nx + i] = maxf(valmiit[v], 0.0)
+		elif valmiit[v] < 0.0:  # rantatöyräs luiskaksi; mökin maastoon liukuvalla kaistalla vastaava osa
+			_h[j * _nx + i] += float(valmiit[v]) * (1.0 - _fade_w(vp, M.real_sd(vp)))
 	var naapurit := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 1)]  # kolmioiden sivut
 	for j in range(maxi(alue_r.position.y, 1), mini(alue_r.end.y, _nz - 1)):
 		for i in range(maxi(alue_r.position.x, 1), mini(alue_r.end.x, _nx - 1)):
@@ -1192,6 +1220,27 @@ func _far_h(x: float, z: float) -> float:
 	var v := fz - j
 	var q := j * _fnx + i
 	return lerpf(lerpf(_far[q], _far[q + 1], u), lerpf(_far[q + _fnx], _far[q + _fnx + 1], u), v)
+
+
+## Näkyvän veden pinta kohdassa (kartan kehys; _water_mesh: pinta ulottuu ruudun verran vesipisteistä), -INF = ei vettä. Sillan alla
+## ruutu on kartassa tietä, vaikka maa on joen pohjassa: silloin lähimmän vesipisteen pinta 12 m:n säteeltä.
+func vesi_pinta(x: float, z: float) -> float:
+	var i := int(floorf((x - _x0) / _cell))
+	var j := int(floorf((z - _z0) / _cell))
+	if i < 3 or j < 3 or i >= _nx - 4 or j >= _nz - 4:
+		return -INF
+	var best := -INF
+	for q: int in [j * _nx + i, j * _nx + i + 1, (j + 1) * _nx + i, (j + 1) * _nx + i + 1]:
+		if _codes[q] == WATER:
+			best = maxf(best, _vesipinta(q))
+	if best > -INF or h(x, z) > water_level - 0.3:
+		return best
+	for dj in range(-3, 5):
+		for di in range(-3, 5):
+			var q := (j + dj) * _nx + i + di
+			if _codes[q] == WATER:
+				best = maxf(best, _vesipinta(q))
+	return best
 
 
 ## Maankäyttö kohdassa (FOREST ... RAIL, OUTSIDE tarkan alueen ulkopuolella).
@@ -2958,8 +3007,7 @@ func _build_lava_lot(lv: Dictionary) -> void:
 ## ja kasettisoitin soimassa (party_pos). main.gd: ovet "pummi" ja "bileet".
 var pummi_out := Vector3.ZERO
 var pummi_in := Vector3.ZERO
-## Kahlausalue aidan vesipään ympärillä: jalan saa kahlata vyötäröä myöten (WADE_DEPTH), muualla ei veteen.
-const WADE_DEPTH := 1.3
+## Kahlausalue aidan vesipään ympärillä: pohja on vyötäröä myöten (tools/kartta/vaala_rannat.py), joten aidan pään voi kiertää.
 var _wade_c := Vector2.INF
 var _wade_r := 0.0
 ## Juhannuskokko lavan niemen rannassa aidan ulkopuolella (main.gd: pino juhannuksena, palaa KOKKO_AIKA).

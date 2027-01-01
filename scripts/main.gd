@@ -886,6 +886,7 @@ var _carry_slosh := 0.0
 ## Mökin puupaikka: sahatut pölkyt ja tänään halotut halot (saunapuut).
 var _mokki_polkyt := 0
 var _mokki_halot := 0
+var _halko_paiva := -1  # päivä, jona Santtu viimeksi katsoi aloitetun halkopinon (mokki.gd halot_pinossa)
 ## Tervahauta (tervahauta_game.gd): viimeisin poltettu päivä, tervaa yhteensä ja ennätys litroina.
 var _terva_day := -1
 var _terva_litrat := 0
@@ -13628,6 +13629,10 @@ func _hommat_prepare() -> void:
 		mokki.set_pa_level(0.0)
 	_mokki_polkyt = 0
 	_mokki_halot = 0
+	if _halko_paiva != day:
+		if _halko_paiva >= 0 and mokki.halot_pinossa < Mokki.HALOT_AAMULLA:
+			mokki.aseta_halot(Mokki.HALOT_AAMULLA)
+		_halko_paiva = day
 	_watch_task = ""
 
 
@@ -13728,6 +13733,7 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 				else "savusaunan pesään")
 			if e:
 				_set_carry("halot")
+				mokki.halkoja(-Mokki.HALKOSYLI)
 				Sfx.play("cloth", -4.0, 0.7)
 				if arki.prologi() and not arki.halot_tehty():
 					_show_message("Syli halkoja. Vie ne nuotiolle paljun eteen.", 2.5)
@@ -13735,6 +13741,8 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 			_hint.text = "[E] Laita halot takaisin pinoon"
 			if e:
 				_set_carry("")
+				mokki.halkoja(Mokki.HALKOSYLI)
+				Sfx.play("step_wood", -4.0)
 		else:
 			return false
 		return true
@@ -13816,13 +13824,30 @@ func _hommat_logic(e: bool, near: Callable) -> bool:
 		if hommat.pending("saunakorjaus") and not hommat.progress.get("korjaus", {}).has("ovi"):
 			_hint.text = "[E] Hävitä ampiaispesä ensin (pesä on korjattavan oven vieressä)"
 		_hint.text += _lisa_vihje("ampiaiset")
-		if e:
+		# Sauna valmis: samasta paikasta pääsee myös löylyihin. E on se, mikä on kesken (listahomma) tai tarjolla (löyly).
+		var pesa := e
+		if mokki.sauna_ready():
+			var q := Input.is_action_just_pressed("bell")
+			if hommat.pending("ampiaiset"):
+				_hint.text += "   [Q] Käy löylyssä"
+			else:
+				_hint.text = "[E] Käy löylyssä   [Q] Hävitä ampiaispesä" + _lisa_vihje("ampiaiset")
+				pesa = q
+				q = e
+			if q:
+				_sauna_cutscene()
+				return true
+		if pesa:
 			_start_ampiaiset()
 		return true
 	if hommat.avoin("laituri", day) and mokki.dock_body != null and near.call(_dock_fix_local(), 1.4):
 		_hint.text = "[E] Korjaa laiturin lahot laudat (sorkkarauta, vasara ja naulat)" + _lisa_vihje("laituri")
 		if e:
 			_start_laituri()
+		elif mokki.santtu != null and mokki.santtu.visible and not arki.santtu_poissa() and near.call(mokki.santtu.position, 2.6):
+			_hint.text += "   [Q] Juttele Santulle"
+			if Input.is_action_just_pressed("bell") and Engine.get_process_frames() != _talk_end_frame:
+				_talk_open("santtu", mokki.santtu)
 		return true
 	if near.call(Mokki.pump_local(), 1.5):
 		if hommat.avoin("palju", day) and mokki.palju_dirt <= 0.0 and not _palju_draining:
@@ -14743,6 +14768,7 @@ func _start_mokki_chop() -> void:
 	cg.split.connect(func(n: int) -> void:
 		_mokki_polkyt -= 1
 		_mokki_halot += n
+		mokki.halkoja(n)
 		tilat.first("halkominen")
 		_wood_work()
 		if _mokki_halot >= 8:
@@ -15416,27 +15442,13 @@ func _mopo_mount_logic() -> void:
 			return
 		_mopo_dismount()
 		return
-	# Järveen tai jokeen ei kahlata: rantaviivalta takaisin kuivalle.
-	var vl: Node3D = mopo_trip.world
+	# Kahluuraja on kävelijässä (kahluu.gd); tässä viimeisin kuiva paikka muistiin ja lavan aidan pään kiertäjät.
+	var syvyys: float = walker_out.kahluu.syvyys
+	if walker_out.is_on_floor() and syvyys < 0.1:
+		_mopo_dry = walker_out.global_position
 	var lp: Vector3 = mopo_trip.to_local(walker_out.global_position)
-	var pinta: float = maxf(vl.water_level, vl.lake_level_at(lp.x, lp.z))
-	var depth: float = pinta - vl.h(lp.x, lp.z)
-	# Laiturilla, sillalla tai ilmassa pinnan yllä. Laiturilta veteen vajoava ei ole laiturilla, vaikka on pohjan
-	# yläpuolella: muuten kuiva paikka tallentui veden alle, ja pelaaja palautettiin sinne joka ruudussa (V-690).
-	var on_deck: bool = lp.y > vl.h(lp.x, lp.z) + 0.4 and (walker_out.is_on_floor() or lp.y > pinta)
-	var wade: bool = vl.can_wade(lp.x, lp.z)
-	var syva: bool = depth > (vl.WADE_DEPTH if wade else 0.3)
-	if not on_deck and syva:
-		_mopo_dry = mopo_trip.kuivalle(_mopo_dry)
-		walker_out.global_position = _mopo_dry
-		walker_out.velocity = Vector3.ZERO
-		if _hint.text == "":
-			_hint.text = "Liian syvää kahlata." if wade else "Vesi on kylmää. Ei uimaan."
-	else:
-		if walker_out.is_on_floor():
-			_mopo_dry = walker_out.global_position
-		if wade:
-			_pummi_wading(not on_deck and depth > 0.3)
+	if mopo_trip.world.can_wade(lp.x, lp.z):
+		_pummi_wading(syvyys > 0.3)
 	var d := walker_out.global_position.distance_to(mp.global_position)
 	if d < 2.6:
 		if _hint.text == "":
@@ -17748,6 +17760,7 @@ func _smoker_logic(e: bool, b := false) -> void:
 			_show_message("Tuli syttyy tulipesään.", 1.5)
 		Sfx.play("tulitikku" if smoker_fuel <= 0.01 and smoker_temp < 40.0 else "step_wood", -4.0)  # sytytys tai halko pesään
 		smoker_fuel = minf(smoker_fuel + SMOKER_LOG, 1.2)
+		mokki.halkoja(-1)
 
 
 ## Sienet pannulla savustimen tulipesän kannella (kesäkeittiö): ensin tuli (E lisää halon), ja kun lämpö on
@@ -17767,6 +17780,7 @@ func _sieni_paisto(e: bool) -> void:
 				_show_message("Tuli syttyy tulipesään. Pannu kuumenee hetken päästä.", 2.0)
 			Sfx.play("tulitikku" if smoker_fuel <= 0.01 and smoker_temp < 40.0 else "step_wood", -4.0)  # sytytys tai halko pesään
 			smoker_fuel = minf(smoker_fuel + SMOKER_LOG, 1.2)
+			mokki.halkoja(-1)
 		return
 	_hint.text = "[E] Paista sienet pannulla tulipesän päällä (%d l, %d °C)" % [n, roundi(smoker_temp)]
 	if e:
@@ -20350,6 +20364,9 @@ func _load_game() -> void:
 	_tynnyri_odottaa = cfg.get_value("peli", "tynnyri_odottaa", false)  # isännän lupaama kuljetus (V-236)
 	_jatko_lue(cfg)
 	hommat.nights = cfg.get_value("mokki", "yot", 0)
+	_halko_paiva = cfg.get_value("mokki", "halko_paiva", -1)
+	if mokki != null:
+		mokki.aseta_halot(cfg.get_value("mokki", "halot_pinossa", 30))
 	hommat.sauna_edistys = cfg.get_value("mokki", "sauna_edistys", {})  # saunakorjaus kesken yön yli (V-325)
 	var hm: Dictionary = cfg.get_value("mokki", "hommat", {})
 	_resume_hommat = hm if hm.get("paiva", -1) == day else {}
@@ -20532,6 +20549,9 @@ func _save_game_kirjoita() -> void:
 	_jatko_tallenna(cfg)
 	if hommat != null:
 		cfg.set_value("mokki", "yot", hommat.nights)
+		if mokki != null:
+			cfg.set_value("mokki", "halot_pinossa", mokki.halot_pinossa)
+			cfg.set_value("mokki", "halko_paiva", _halko_paiva)
 		hommat.sauna_talteen()
 		cfg.set_value("mokki", "sauna_edistys", hommat.sauna_edistys)
 		cfg.set_value("mokki", "hommat", {"paiva": day, "active": hommat.active, "tasks": hommat.tasks, "done": hommat.done,
@@ -22289,12 +22309,25 @@ func _spawn_player() -> void:
 	walker_out.position = Vector3(0, 0.3, 0)
 	walker_out.alusta_fn = func(k: CharacterBody3D) -> String:
 		return Alusta.ulkona(k.global_position, mopo_trip.world if mopo_trip != null else null, mokki, Alusta.rakenteella(k))
+	walker_out.kahluu = OnFoot.Kahluu.new(walker_out, _vesi_kohdassa)
+	walker_out.kahluu.raja.connect(func() -> void: _show_message("Vesi ulottuu vyötärölle. Syvemmälle ei kahlata.", 2.0))
+	walker_out.kahluu.putosi.connect(func() -> void: _show_message("Molskis! Vettä on yli vyötärön. Kiipesit takaisin kuivalle.", 2.5))
 	add_child(walker_out)
 	player = walker_out
 	taustat = TaustaAanet.new()
 	taustat.name = "Taustaaanet"
 	taustat.game = self
 	add_child(taustat)
+
+
+## Vedenpinnan korkeus globaalissa kohdassa (kahluu.gd): mökillä ja Vaalassa kartan näkyvä vesi, muualla -INF.
+func _vesi_kohdassa(g: Vector3) -> float:
+	var w: Node3D = mopo_trip.world if mopo_trip != null else null
+	if w == null or not w.is_inside_tree():
+		return -INF
+	var l := w.to_local(g)
+	var y: float = w.vesi_pinta(l.x, l.z)
+	return w.to_global(Vector3(l.x, y, l.z)).y if y > -INF else -INF
 
 
 ## Vaihtaa ohjattavan hahmon (pyörä / jalan) ja päivittää kaikki, jotka seuraavat pelaajaa.
@@ -23923,7 +23956,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "sammuminen_peleissa", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "sammuminen_peleissa", "rannat_kuvat", "kahluu", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka

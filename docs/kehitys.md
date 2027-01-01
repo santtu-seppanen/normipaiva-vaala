@@ -160,7 +160,7 @@ Osa `--osa=kadet` (n. 40 s) mittaa pelaajan hahmon otteet naulasta, vasarasta ja
 rako naulaan alle 2 mm, käsi ei laudan sisällä) ja kuvaa ne viidestä suunnasta (`lg_k_*`).
 
 `tools/testit/aja.sh tscn tools/testit/halkopino_kuvat.tscn`: halkopinon kuvat (`halkopino.gd`) edestä, läheltä, päädystä ja ylhäältä sekä
-Santun kasvava pino.
+Santun kasvava pino ja pihan pinon aloitettu osa 0, 5, 20, 30 ja 50 halolla.
 
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 `tools/testit/aja.sh tscn tools/testit/ote_varret.tscn [--sateet=12.5,16] [--mallit=vanha,sivuava] [--hahmot=mies,nainen]`: otteet ohuista
@@ -1017,6 +1017,11 @@ istuminen laavulla ja Kympin paikan kantapöydässä. Läpimenot `Asento.solids`
 `--scene=pidatys` (`tools/testit/pidatys.gd`, n. 2 min): pidätys torilla, mopon selässä ja kämpässä (konstaapeli, kädet ylhäällä, läpimenot),
 Santun puhelu syyn mukaan, aamu poliisiaseman pihasta ja kolarin kuva Neittävällä (V-760).
 
+`--scene=kahluu --nopea [--osa=mokki|laituri|vaala|kajaani]` (`tools/testit/kahluu.gd`): vyötäröä syvemmälle ei pääse (`scripts/kahluu.gd`,
+raja `SYVIN` 0,95 m jaloista). Pelaaja kävelee ja juoksee näppäimillä rannasta suoraan järveen mökin ja Vaalan kartalla, laiturilta ei kävellä
+veteen, ja syvään hypännyt palaa kannelle; Kajaanissa joki pysäyttää jo rannassa. Aja osat erikseen (kukin 1,5–4 min). Kuvat `kahluu_*.png`.
+`--scene=rannat_kuvat --nopea` (`tools/testit/rannat_kuvat.gd`): ilmakuvat Vaalan rannoista ja rantaviivan suunnan vaihtelu vierekkäisissä
+ruuduissa (RANNAT-rivi, raja 20°): kulmikas rantaviiva on vika. Rannat leipoo `tools/kartta/vaala_rannat.py`.
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
 `tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata). `--vain=kanisteri`: dieselkanisteri säiliön vieressä soran pinnalla, kädessä ja kaadettuna traktoriin.
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai

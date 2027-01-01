@@ -37,6 +37,8 @@ func _ready() -> void:
 func _tiski() -> void:
 	g.drunk = 0.0
 	var n: int = g.dishes_left
+	var loppu := []
+	g.finished.connect(func(pesty: int, rikki: int) -> void: loppu.append_array([pesty, rikki]))
 	_ok(n > 0, "tiski: ei astioita")
 	# Jokaisen astian alin kohta on juuri vedessä: muki ja lasi leijuivat 2–4 cm pinnan yllä (V-855).
 	for k in n:
@@ -72,14 +74,46 @@ func _tiski() -> void:
 	await _wait(0.5)
 	seed(3)
 	g._lift()
-	await _wait(0.25)
-	_tiski_kadet("nousee")
-	await _kuva("tiski_2_nousee")
-	await _wait(0.4)
-	_tiski_kadet("kaapissa")
-	await _kuva("tiski_3_kaapissa")
-	await _wait(1.4)
-	_ok(g.washed + g.broken == 1 and g.dishes_left == n - 1, "tiski: pesty %d, rikki %d, jäljellä %d / %d" % [g.washed, g.broken, g.dishes_left, n])
+	# Huuhtelu hanan alla, nosto kaappiin ja seuraavan haku pinosta: kädet pysyvät otteissaan joka astialla (V-857).
+	for k in n:
+		var laji: String = g._cur()[0].split(" ")[0]
+		_ok(await _kunnes(func() -> bool: return g._suihku.visible), "tiski: hana ei auennut (%s)" % laji)
+		await _wait(0.1)
+		_tiski_kadet("huuhtelu " + laji)
+		await _kuva("tiski_2_huuhtelu_%d_%s" % [k, laji])
+		if k == 0:
+			await _kunnes(func() -> bool: return g._look_up > 0.4)
+			_tiski_kadet("nousee")
+			await _kuva("tiski_2_nousee")
+			await _kunnes(func() -> bool: return g._look_up >= 1.0)
+			await _wait(0.1)
+			_tiski_kadet("kaapissa")
+			await _kuva("tiski_3_kaapissa")
+		await _kunnes(func() -> bool: return not is_instance_valid(g) or g._done or g._look_pino > 0.97)
+		if not is_instance_valid(g) or g._done:
+			break
+		laji = g._cur()[0].split(" ")[0]
+		await get_tree().process_frame
+		_tiski_kadet("pinossa " + laji)
+		await _kuva("tiski_4_pinosta_%d_%s" % [k + 1, laji])
+		await _kunnes(func() -> bool: return g._look_pino < 0.5)
+		_tiski_kadet("matkalla " + laji)
+		await _kuva("tiski_5_matkalla_%d_%s" % [k + 1, laji])
+		_ok(await _kunnes(func() -> bool: return g._busy_t < 0.0), "tiski: seuraava astia ei tullut altaaseen (%s)" % laji)
+		_ok(g._dish.transform.is_equal_approx(g._lepo_tf), "tiski: %s ei ole paikallaan altaassa" % laji)
+		_ok(g.washed + g.broken == k + 1 and g.dishes_left == n - k - 1, "tiski: pesty %d, rikki %d, jäljellä %d / %d" % [g.washed, g.broken, g.dishes_left, n])
+		g._dirt = 0.0
+		seed(3)
+		g._lift()
+	_ok(loppu == [n, 0], "tiski: ei päättynyt (pesty ja rikki %s, astioita %d)" % [loppu, n])
+
+
+func _kunnes(ehto: Callable, raja := 6.0) -> bool:
+	var t := 0.0
+	while not ehto.call() and t < raja:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	return ehto.call()
 
 
 func _tiski_kadet(vaihe: String) -> void:

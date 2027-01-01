@@ -135,6 +135,12 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
 - **Neittävän kartta 1:1**: `venv/bin/python tools/vaala_bake.py --neittava --cache <välimuisti>` → `assets/vaala/neittava/`
   (sama koodi kuin Vaalan kartalla; mökiltä tietä pitkin rajan B yli, suorakulmio `NEITTAVA_RECT`), lopuksi `puut_teilta.py`.
   Ilman `--yksi`/`--neittava` bake lopettaa: vanha tiivistetty leivonta ja sen skriptit ovat `tools/vanhat/`:ssa.
+- **Vaalan ja Neittävän rantaviivat**: `python3 tools/kartta/vaala_rannat.py` (vain numpy ja scipy, sekunteja; `vaala_bake.py` ajaa sen
+  itse, ja sen voi ajaa uudelleen valmiille `maasto.bin`:lle). Vesi on ruudukossa 4 m:n tarkkuudella ja pohja joka pisteessä 1,2 m pinnan
+  alla, joten rantaviiva seurasi ruutujen kulmia. Skripti laskee sumennetusta vesimaskista rantaviivan, nostaa sen mukaan vesipisteiden
+  pohjaa ja laskee ensimmäisen kuivan pisteen rinteeseen (enintään 3 m). Teiden, talojen, satamien ja puistojen pisteisiin ei kosketa, ja
+  kapeat niemet ja aallonmurtajat säilyvät. Muutokset ovat tiedoston lopussa osassa `RAN1` (`vaala.gd _lue_rannat`). Lavan aidan
+  vesipään ympärillä pohja on 0,8 m pinnan alla, jotta aidan pään voi kiertää kahlaamalla (`kahluu.gd`).
 - **Vaalan kartta 1:1** (kaksi karttaa: Vaalan kartta erikseen, docs/kehitys.md "Vaalan kartta 1:1"):
   `venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti>` → `assets/vaala/yksi/` (tie.json, maasto.bin, puut.bin).
   Sama aineisto ja koodi kuin yllä, mutta ilman tiivistystä ja siirtoja: kehys on karttakehys, tien näytteet alkavat
@@ -143,7 +149,7 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   satama Venesataman laiturille, uiton laituri lähimpään loivaan rantaan Uitontien päästä) ja `puut_teilta.py --yksi`.
   Välimuisti (n. 550 Mt: korkeusmallilehdet, 9 laserlehteä, maastotietokanta, VMI) haetaan ajossa itsestään
   Kapsista, Funetista ja Luken palvelusta. OSM-pisteet, joita reitti.json ei sisällä (apteekki, laiturit, aseman laituri),
-  ovat `vaala_yksi.py`:ssä lat/lon-vakioina OSM-tunnisteineen. Uusi lähtö: aja bake uudelleen (`vaala_yksi.py` ei ole toistettava).
+  ovat `vaala_yksi.py`:ssä lat/lon-vakioina OSM-tunnisteineen. Lopuksi `vaala_rannat.py` loiventaa rannat (ks. alla). Uusi lähtö: aja bake uudelleen (`vaala_yksi.py` ei ole toistettava).
   Lopuksi talojen katot (tie.json "buildings"; ajetaan jokaisen leivonnan jälkeen, koska bake kirjoittaa talot uudelleen):
   `venv/bin/python tools/vaala_katot.py --cache <välimuisti>` (laser 2011, ruudut R4334E1, R4334E3, R4333F2 ja R4333F4:
   räystäs `ez`, harja `rz` N2000-metreinä, kattotyyppi `lroof` flat/gable/hip/unknown ja harjan suunta `lrd`;
