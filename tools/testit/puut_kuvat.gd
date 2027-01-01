@@ -3,7 +3,7 @@ extends Node3D
 ## vierekkäin, metsänreuna kentän takana (100–300 m), siirtymä lähipuusta korttiin ja metsä ylhäältä. VARI-rivit: latvuksen
 ## keskiväri lähipuulla ja kortilla lajeittain ja katselukulmittain, RUNKO-rivit: rungon sävy samoin, keskiarvo neljästä auringon suunnasta (ero yli SALLITTU =
 ## TESTI VIKA). NOPEUS-rivi: metsän piirtoaika. --osa=saada hakee sävyt mittaamalla ja tulostaa forest.gd:n vakiot (SAVYTYS...).
-## Ajo: tools/testit/aja.sh tscn tools/testit/puut_kuvat.tscn [-- --osa=vari|metsa|suunta|saada|lahi] [--laji=pensas] [--vain=manty,tyvi_koivu]
+## Ajo: tools/testit/aja.sh tscn tools/testit/puut_kuvat.tscn [-- --osa=vari|metsa|suunta|saada|lahi|myotavalo] [--laji=pensas] [--vain=manty,tyvi_koivu]
 
 const Forest := preload("res://scripts/forest.gd")
 const B := preload("res://scripts/build.gd")
@@ -85,6 +85,9 @@ func _ready() -> void:
 	elif osa == "lahi":
 		mm.albedo_color = Color(0.32, 0.36, 0.2)
 		await _lahikuvat()
+	elif osa == "myotavalo":
+		mm.albedo_color = Color(0.32, 0.36, 0.2)
+		await _myotavalo()
 	elif osa != "metsa":
 		await _vertailu()
 		aurinko.rotation_degrees.y = AURINKO[0]
@@ -122,6 +125,43 @@ func _lahikuvat() -> void:
 		for k in 12:
 			await get_tree().process_frame
 		await Ruutu.kuva(self, "%s/lahi_%s.png" % [out, s[0]])
+
+
+## Männikön reuna 20–90 m:n päässä, aurinko katsojan takana kuten Paapelin takapihalla klo 19 (alkuvideon loppu): latvukset eivät saa
+## näyttää beigeiltä. --savy=r,g,b kokeilee männyn latvuksen sävyä (forest.gd spec PINE crown), kortti samassa suhteessa.
+func _myotavalo() -> void:
+	aurinko.rotation_degrees = Vector3(-30, 25, 0)
+	var f := Forest.new()
+	add_child(f)
+	var lista := []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	for i in 420:
+		var r := rng.randf()
+		lista.append({"pos": Vector3(rng.randf_range(-60, 60), 0, rng.randf_range(-120, -22)), "h": rng.randf_range(9.0, 18.0),
+			"sp": Forest.PINE if r < 0.7 else Forest.SPRUCE if r < 0.85 else Forest.BIRCH})
+	f.load_list(lista, 7)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--savy="):
+			var o: PackedStringArray = a.get_slice("=", 1).split(",")
+			var uusi := Vector3(float(o[0]), float(o[1]), float(o[2]))
+			for avain: String in ["near", "mid"]:
+				var m: ArrayMesh = f._meshes[avain][Forest.PINE]
+				for i in m.get_surface_count():
+					var sm := m.surface_get_material(i) as ShaderMaterial
+					var vanha: Variant = sm.get_shader_parameter("color")
+					if avain == "near" and vanha is Vector3:
+						set_meta("suhde", uusi / (vanha as Vector3))
+						sm.set_shader_parameter("color", uusi)
+					elif avain == "mid":
+						for k: String in ["savytys", "savytys_yla"]:
+							sm.set_shader_parameter(k, sm.get_shader_parameter(k) * (get_meta("suhde") as Vector3))
+	for s: Array in [["piha", Vector3(0, 1.7, 0), Vector3(0, 6.0, -40), 60.0], ["latvat", Vector3(0, 1.7, 0), Vector3(-4, 10.0, -40), 26.0]]:
+		cam.fov = s[3]
+		cam.look_at_from_position(s[1], s[2])
+		for k in 12:
+			await get_tree().process_frame
+		await Ruutu.kuva(self, "%s/myota_%s.png" % [out, s[0]])
 
 
 ## Kaikki puut yhdellä tasolla: lahi = lähipuut, muuten kortit (varjostimen etäisyysrajat ja näkyvyysalueet auki).

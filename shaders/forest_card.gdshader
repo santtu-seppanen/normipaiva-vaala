@@ -31,7 +31,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(leaf_tex, UV);
-	float nz = texture(noise_tex, UV * 7.0 + wpos.xz * 0.05).r;
+	float nz = texture(noise_tex, UV * 3.0 + wpos.xz * 0.05).r;  // neulastupsut: näkyy vielä 60 m:n päästä
 	// Kameran edessä (alle 3 m) lehvästö harvenee lehti ja tupsu kerrallaan, ettei se peitä näkymää.
 	float d = length(VERTEX);
 	if (d < 3.0 && nz * 0.7 + 0.15 > (d - 0.7) / 2.3) {
@@ -40,7 +40,7 @@ void fragment() {
 	// Pienennetyn kuvan peitto harvenee: alfaa vahvistetaan mipmap-tason mukaan, muuten latvus ohenee etäällä.
 	vec2 px = UV * vec2(textureSize(leaf_tex, 0));
 	float taso = max(0.0, 0.5 * log2(max(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px))), 1.0)));
-	vec3 c = lineaariseksi(t.rgb) * color * (1.0 + tint * 0.4) * (0.86 + nz * 0.28);
+	vec3 c = lineaariseksi(t.rgb) * color * (1.0 + tint * 0.4) * (0.62 + nz * 0.76);
 	c.r *= 1.0 + tint * 0.25;  // osa puista kellertävämpiä
 	ALBEDO = ulos(c * mix(0.35, 1.0, UV2.x));
 	ALPHA = clamp(t.a * (1.0 + taso * 0.3), 0.0, 1.0);

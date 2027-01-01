@@ -1416,12 +1416,14 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   lähipuusta (`assets/puut/kaukopuut.png`: viisi lajia, kaksi muunnelmaa, sivulta ja ylhäältä). Pystykortti kääntyy katsojaan, ja
   ylhäältä katsottaessa näkyy lisäksi vaakakortti latvuksen korkeudella. Kuvan tekee `tools/kaukopuut.tscn` (näytöllä, ei
   headless); aja se uudelleen, kun `foliage.gd`:n latvukset tai `forest.gd MITAT` muuttuvat. Tarkistus
-  `aja.sh tscn tools/testit/puut_kuvat.tscn [-- --osa=vari|metsa|saada] [--laji=pensas]`: lähipuu ja kortti vierekkäin samalla
+  `aja.sh tscn tools/testit/puut_kuvat.tscn [-- --osa=vari|metsa|saada|myotavalo] [--laji=pensas]`: lähipuu ja kortti vierekkäin samalla
   etäisyydellä kolmesta katselukulmasta (0, 35 ja 60 astetta), latvuksen keskiväri neljästä auringon suunnasta (VARI-rivit), metsänreuna, siirtymä, metsä ylhäältä ja piirtoaika. Kortti ei varjosta itseään
   kuten lähipuu, joten väri sovitetaan pystykortille `SAVYTYS`- ja vaakakortille `SAVYTYS_YLA`-kertoimella (`--osa=saada` hakee
   ne mittaamalla ja tulostaa valmiit vakiot) ja valon suunnan vaikutus `SUUNTA`-arvolla.
   OpenGL-piirrolla (selainversio) lähipuiden lehdet valaistuvat kirkkaammiksi, joten sillä on omat arvot (`SAVYTYS_GL`,
   `SAVYTYS_YLA_GL`, `SUUNTA_GL`); mittaa ne ajamalla sama testi valitsimilla `--rendering-method gl_compatibility --rendering-driver opengl3`.
+  `--osa=myotavalo` kuvaa männikön reunan, kun aurinko paistaa katsojan takaa (Paapelin takapiha klo 19): männyn latvuksen sävy on
+  haettu siinä, koska neulaskuvan oma väri kääntyi auringossa beigeksi. `--savy=r,g,b` kokeilee toista sävyä.
   Kuvan reunapisteet jaetaan peitolla ja läpinäkyvä osa täytetään latvuksen värillä (`kaukopuut.gd _otos`, `_levita`): muuten
   tausta sekoittuu reunaan ja kaukaa katsotun puun ympärille tulee tumma ääriviiva.
   Kortti ei jää omaan varjoonsa: varjoa piirrettäessä se siirtyy valonsäteen suuntaan taaksepäin (`ITSEVARJO`), eikä varjo maassa siirry.
