@@ -7,7 +7,7 @@ static func f(tree: SceneTree, aika := Lopetus.PITO + 0.15) -> void:
 	Input.action_press("mount")
 	var t := 0.0
 	var n := 0
-	while t < aika or n < 4:
+	while t < aika or n < 8:  # hitaassa piirrossa pito etenee enintään 0,1 s ruudussa
 		await tree.process_frame
 		t += tree.root.get_process_delta_time() / maxf(Engine.time_scale, 0.01)
 		n += 1

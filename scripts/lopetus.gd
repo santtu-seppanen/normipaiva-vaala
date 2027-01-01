@@ -9,6 +9,7 @@ extends Node
 
 const PITO := 0.5  # s
 const MERKKI := "¤"  # näppäimen perässä ohjetekstissä: pidettävä näppäin (hint_bar.gd piirtää mittarin)
+const ASKEL := 0.1  # s: pisin yhdessä ruudussa laskettu pito, jotta napautus kesken nykäyksen ei lopeta
 const TAUKO := 0.25  # s: peli ei ole kysynyt tämän ajan sisällä = se ei ole käynnissä
 
 var _pito := -1.0  # s, < 0 = ei pohjassa (tai painettu ennen pelin alkua)
@@ -33,7 +34,7 @@ func _process(delta: float) -> void:
 	elif not Input.is_action_pressed("mount"):
 		_pito = -1.0
 	elif _pito >= 0.0:
-		_pito += dt
+		_pito += minf(dt, ASKEL)
 	_mittari = clampf(_pito / PITO, 0.0, 1.0) if _pito >= 0.0 else move_toward(_mittari, 0.0, dt * 5.0)
 
 

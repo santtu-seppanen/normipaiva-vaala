@@ -1,7 +1,7 @@
 extends Node
 ## Minipelien yhteinen lopetus (scripts/lopetus.gd, hint_bar.gd, menu.gd, V-1002) oikeilla näppäintapahtumilla.
 ## aja.sh [--headless] scene mokkilopetus [--osa=saannot|pelit]: säännöt tyhjällä pelillä, koodin läpikäynti ja mökin pelit
-## (halonhakkuu, pihapingis, tikka, huussi). Ilman --headless myös kuvat ohjerivistä, mittarista ja tauosta.
+## (halonhakkuu, pihapingis, tikka, huussi). Ilman --headless myös kuvat ohjerivistä, mittarista ja tauosta (lisää --nopea: 3D vain kuvissa).
 ## --osa=mokki|kajaani|varuskunta|vaala: lähes kaikki minipelit siinä paikassa: lyhyt F ei lopeta, pito (ennen alkua painallus) lopettaa
 ## (--peli=terva,kivet = vain nämä).
 ## aja.sh [--headless] scene lopetus_vaala: lavatanssit ja uintikilpailu. Rivit LOPETUS.
@@ -149,7 +149,7 @@ func _saannot() -> void:
 	_ok(k._pidot.is_empty() and _tekstit(k) == ["E", "ammu", "F", "lopeta"], "tulosruudun ohjerivi %s" % [_tekstit(k)])
 	g.kesken = true
 	await _ruudut(3)
-	_ok(k._pidot.size() == 1 and _tekstit(k) == ["E", "ammu", "F", "lopeta", "pidä"], "kesken pelin ohjerivi %s" % [_tekstit(k)])
+	_ok(k._pidot.size() == 1 and _tekstit(k) == ["E", "ammu", "F", "pidä:", "lopeta"], "kesken pelin ohjerivi %s" % [_tekstit(k)])
 	# Oma näppäin: lopetus siirtyy sen mukana.
 	var rivi := -1
 	for i in Settings.KEY_ROWS.size():
@@ -209,8 +209,15 @@ func _koodi() -> void:
 
 # --- Pelit -----------------------------------------------------------------------------------------------------------
 
+## Ajetaanko tämä peli (--peli=)?
+static func _mukana(nimi: String) -> bool:
+	return _arvo("--peli=") == "" or nimi in _arvo("--peli=").split(",")
+
+
 ## Peli alkaa, lyhyt F ja Esc eivät lopeta, ja lopuksi lopetus pidolla tai tauolta. hae = pelin solmu (null, kun ohi).
 func _peli(nimi: String, aloita: Callable, hae: Callable, tauolta: bool, tila: String, kuvat := false) -> void:
+	if not _mukana(nimi):
+		return
 	aloita.call()
 	await _s(1.0)
 	var g: Variant = hae.call()
@@ -228,7 +235,9 @@ func _peli(nimi: String, aloita: Callable, hae: Callable, tauolta: bool, tila: S
 	_ok(is_instance_valid(hae.call()), "%s: lyhyt F ei lopeta" % nimi)
 	if kuvat:
 		await _pida(KEY_F, 0.6)
+		Lopetus.set_process(false)  # mittari seisoo kuvan ajan
 		await _kuva(nimi + "_2_pito")
+		Lopetus.set_process(true)
 		_nappain(KEY_F, false)
 		await _s(0.3)
 	await _napauta(KEY_ESCAPE)
@@ -375,7 +384,7 @@ func _kaikki(paikka: String) -> void:
 	var eivat := []
 	for r: Array in KAIKKI[paikka]:
 		var nimi: String = r[0]
-		if _arvo("--peli=") != "" and not nimi in _arvo("--peli=").split(","):
+		if not _mukana(nimi):
 			continue
 		main.state = tila
 		main.callv("_start_" + nimi, r.slice(1))

@@ -215,10 +215,11 @@ func _chunk(part: Array) -> HBoxContainer:
 	return h
 
 
-## Pidettävä näppäin: "pidä" toiminnon perään ja osan alle mittari (tumma pohja näkyy aina, täyttö Lopetus.osuus()).
+## Pidettävä näppäin: "pidä:" näppäimen ja toiminnon väliin ja osan alle mittari (tumma pohja näkyy aina, täyttö Lopetus.osuus()).
 func _pidettava(h: HBoxContainer) -> void:
-	var l := _label("pidä", 14 if compact else 18, KELTA if _pito > 0.0 else HARMAA)
+	var l := _label("pidä:", 18, KELTA if _pito > 0.0 else HARMAA)
 	h.add_child(l)
+	h.move_child(l, 1)
 	_pidot.append([h, l])
 	h.draw.connect(func() -> void:
 		var r := Rect2(0.0, h.size.y - 1.0, h.size.x, 4.0)

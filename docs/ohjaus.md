@@ -87,7 +87,7 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 
 Kaikki minipelit loppuvat samoin:
 
-- **Kesken pelin F pidetään pohjassa** puoli sekuntia. Ohjerivillä lukee *pidä*, ja F:n alla oleva mittari täyttyy. Lyhyt painallus ei tee mitään, joten
+- **Kesken pelin F pidetään pohjassa** puoli sekuntia. Ohjerivillä lukee *F pidä: lopeta*, ja sen alla oleva mittari täyttyy. Lyhyt painallus ei tee mitään, joten
   F voi osua vahingossa, eikä peli lopu. Kun F:n päästää kesken, mittari tyhjenee.
 - **Ennen alkua ja tulosruudussa** riittää painallus.
 - **Esc avaa tauon.** Peli ja musiikki seisovat. Tauolla on *Lopeta minipeli*, joka tekee saman kuin F:n pito.

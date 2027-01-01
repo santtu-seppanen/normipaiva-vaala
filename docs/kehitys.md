@@ -871,7 +871,7 @@ ja D:llä, aseta ensin `Settings.values["walk_mode"] = 1`.
 
 `tools/testit/aja.sh [--headless] scene mokkilopetus [--osa=saannot|pelit]` (`tools/testit/lopetus.gd`, alle minuutti osaa kohden): minipelien yhteinen lopetus oikeilla näppäimillä: pito, kesken päästetty
 pito, tulosruutu, oma näppäin, kirjoittaminen, Esc ja *Lopeta minipeli*; peleinä halonhakkuu, pihapingis, tikka ja huussi. Käy läpi myös koodin: yksikään peli ei saa lukea Esciä tai
-lopetusnäppäintä itse (poikkeukset perusteluineen listassa `SAA_LUKEA`). Ilman `--headless` kuvat ohjerivistä, mittarista ja tauosta. `scene lopetus_vaala`: uintikilpailu ja lavatanssit. `--osa=mokki|kajaani|varuskunta|vaala`: lähes kaikki minipelit vuorollaan (lista `KAIKKI`; uusi peli lisätään siihen). Rivit `LOPETUS`.
+lopetusnäppäintä itse (poikkeukset perusteluineen listassa `SAA_LUKEA`). Ilman `--headless` kuvat ohjerivistä, mittarista ja tauosta (`--nopea`). `scene lopetus_vaala`: uintikilpailu ja lavatanssit. `--osa=mokki|kajaani|varuskunta|vaala`: lähes kaikki minipelit vuorollaan (lista `KAIKKI`; uusi peli lisätään siihen). Rivit `LOPETUS`.
 
 **Uuden minipelin lopetus** (`scripts/lopetus.gd`, autoload `Lopetus`): peli kysyy `_process`:ssa joka ruutu `if Lopetus.pyydetty(kesken): ...lopeta`. `kesken` on `true`, kun peliä pelataan (F pidetään
 pohjassa 0,5 s), ja `false` ennen alkua ja tulosruudussa (painallus riittää). `kota_minigame.gd`:n perilliset vastaavat `_peli_kesken()`:llä, ja `_lopetusnappain()` on `false`, kun näppäimillä kirjoitetaan.
