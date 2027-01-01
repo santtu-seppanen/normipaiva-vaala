@@ -101,7 +101,6 @@ var _cam_fov := 46.0
 var _wear_muffs := false
 var _uniform := false
 var _rike := ""
-var _esc_prev := false
 var _bubble_rects: Array = []
 
 # Tehtävä ja tähtäys.
@@ -126,7 +125,7 @@ var _mitali := ""
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	if rng.seed == 0:
 		rng.randomize()
@@ -600,14 +599,11 @@ func _say(r: String, text: String, t := 3.2) -> void:
 
 
 func _read_input(delta: float) -> void:
-	var esc := Input.is_key_pressed(KEY_ESCAPE)
-	var esc_new := esc and not _esc_prev
-	_esc_prev = esc
-	if phase in ["taulu", "ruotu", "loppuruotu"]:  # Esc ja E ohittavat, eivät lopeta harjoitusta
-		if esc_new or Input.is_action_just_pressed("interact"):
+	if phase in ["taulu", "ruotu", "loppuruotu"]:  # E ohittaa, ei lopeta harjoitusta
+		if Input.is_action_just_pressed("interact"):
 			advance()
 		return
-	if esc_new or Input.is_action_just_pressed("mount"):
+	if Lopetus.pyydetty(not phase in ["varustus", "tulos", "rike"]):
 		_finish(true)
 		return
 	if Input.is_action_just_pressed("bell"):
@@ -1226,7 +1222,7 @@ func _update_cam(_delta: float) -> void:
 
 func _update_hint() -> void:
 	var muff := "%s kuulosuojaimet %s" % [Settings.cap("bell"), "pois" if _wear_muffs else "päähän"]
-	var quit := "%s %s" % [Settings.cap("mount"), "alusta" if alone else "lopeta"]
+	var quit := "%s %s" % [Lopetus.cap(), "alusta" if alone else "lopeta"]
 	var t := ""
 	match phase:
 		"varustus":
@@ -1239,7 +1235,7 @@ func _update_hint() -> void:
 			t = "%s tähtää   %s hitaasti   %s pidätä hengitystä   %s laukaise   %s   %s" % [Settings.pair("forward", "back") + Settings.pair("left", "right"),
 				Settings.cap("sprint"), Settings.cap("jump"), Settings.cap("interact"), muff, quit]
 		"taulu", "ruotu", "loppuruotu":
-			t = "%s / Esc ohita" % Settings.cap("interact")
+			t = "%s ohita" % Settings.cap("interact")
 		"tulos", "rike":
 			t = "%s %s" % [Settings.cap("interact"), "uusi harjoitus" if alone else "takaisin ampumaradalle"]
 	_keys.set_text(t)

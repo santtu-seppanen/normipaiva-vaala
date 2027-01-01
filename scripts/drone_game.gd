@@ -299,7 +299,7 @@ func _crash(msg: String) -> void:
 	_model.rotation = Vector3(0.9, 0.3, 1.8)
 	body.global_position.y = ground.call(body.global_position.x, body.global_position.z) + 0.1
 	_say(msg + "\nKOPTERI RIKKI", 3.0)
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 	finished.emit("crashed")
 
 
@@ -307,7 +307,7 @@ func _finish(result: String) -> void:
 	_mode = "done"
 	_buzz.stop()
 	_say("Kopteri alustalla.", 1.5)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	finished.emit(result)
 
 

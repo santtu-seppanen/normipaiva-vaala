@@ -10,7 +10,7 @@ extends Node3D
 ## Kakkonen: hahmo istuu ja ponnistaa. Pidä [E] pohjassa: paine nousee; päästä irti vihreällä (kolme kertaa). Liian aikaisin
 ## ei tule mitään, punaiselle asti puskeminen sattuu. Olemus kertoo tilanteen: nojaus, tärinä ja ilme. Sitten paperia:
 ## [E] vetää arkin rullasta, [välilyönti] repäisee ja pyyhkii. Liian vähän on säästeliäs, liika tukkii pöntön (huussi ei
-## tukkeudu). F / Esc lopettaa kesken.
+## tukkeudu). F pohjassa lopettaa kesken.
 
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -180,7 +180,7 @@ var _kasi_kohde := Vector3.ZERO
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
+	add_to_group("minipeli")
 	if kaluste == null:
 		kaluste = get_parent() as Node3D
 	_d = kaluste.get_meta("wc")
@@ -860,7 +860,7 @@ func _karki() -> Array:
 
 func _ykkonen(delta: float) -> void:
 	_keys.set_text("[%s/%s] suunta   [%s/%s] kaari (tai hiiri)   %s lopeta" % [Settings.action_key("left"), Settings.action_key("right"),
-		Settings.action_key("forward"), Settings.action_key("back"), Settings.cap("mount")])
+		Settings.action_key("forward"), Settings.action_key("back"), Lopetus.cap()])
 	var virtaa := _phase == "virta"
 	if virtaa:
 		_virta_t += delta
@@ -1150,7 +1150,7 @@ func _karsimaton(delta: float) -> void:
 
 
 func _ponnistus(delta: float) -> void:
-	_keys.set_text("[%s] pidä pohjassa: ponnista, päästä vihreällä   %s lopeta" % [Settings.action_key("interact"), Settings.cap("mount")])
+	_keys.set_text("[%s] pidä pohjassa: ponnista, päästä vihreällä   %s lopeta" % [Settings.action_key("interact"), Lopetus.cap()])
 	_tauko = maxf(0.0, _tauko - delta)
 	_karsimaton(delta)
 	var pohjassa := Input.is_action_pressed("interact") or Input.is_action_pressed("brake")
@@ -1267,7 +1267,7 @@ func _lisaa_tuotos(laji: String) -> void:
 
 
 func _paperi(delta: float) -> void:
-	_keys.set_text("%s vedä arkki   %s repäise ja pyyhi   %s lopeta" % [Settings.cap("interact"), Settings.cap("brake"), Settings.cap("mount")])
+	_keys.set_text("%s vedä arkki   %s repäise ja pyyhi   %s lopeta" % [Settings.cap("interact"), Settings.cap("brake"), Lopetus.cap()])
 	_veto = maxf(0.0, _veto - delta * 4.0)
 	_karsimaton(delta)
 	var veda := Input.is_action_just_pressed("interact")
@@ -1395,7 +1395,7 @@ func _process(delta: float) -> void:
 	_say_t = maxf(0.0, _say_t - delta)
 	_huutelu.askel(delta)
 	_hud_c.queue_redraw()
-	if _phase != "loppu" and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
+	if _phase != "loppu" and Lopetus.pyydetty():
 		_valmis()
 		return
 	_paivita_housut()

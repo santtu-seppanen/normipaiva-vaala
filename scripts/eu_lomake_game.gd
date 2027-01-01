@@ -930,8 +930,12 @@ func _tilanne() -> String:
 	return "EU-tukihakemus: %d/%d lohkoa valmiina" % [n, rivit.size()]
 
 
+func _peli_kesken() -> bool:
+	return _vaihe != "loppu"
+
+
 func _ohjeteksti() -> String:
-	var pois := "%s keskeytä" % Settings.cap("mount")
+	var pois := "%s keskeytä" % Lopetus.cap()
 	match _vaihe:
 		"alku":
 			return "%s aloita   %s" % [Settings.cap("interact"), pois]

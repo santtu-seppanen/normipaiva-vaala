@@ -134,7 +134,7 @@ var _brass_mat: StandardMaterial3D
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	K = get_parent()
 	if rng.seed == 0:
 		rng.seed = 1990
@@ -675,8 +675,8 @@ func _process(delta: float) -> void:
 	_hit_r += delta
 	_fb_t -= delta
 	_narr_t -= delta
-	if not bot and not auto and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and not auto and Lopetus.pyydetty(_phase != "loppu"):
+		_end(_phase != "loppu")
 		return
 	match _phase:
 		"alku":
@@ -1012,7 +1012,7 @@ func _update_keys() -> void:
 		_keys.set_text("%s jatka" % Settings.cap("interact"))
 		return
 	_keys.set_text("%s rumpukapulat   %s %s   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"),
-		"pysäytä" if _armed else "merkkilyönti", Settings.cap("mount")])
+		"pysäytä" if _armed else "merkkilyönti", Lopetus.cap()])
 
 
 # --- Käyttöliittymä ---------------------------------------------------------------------------------------------------

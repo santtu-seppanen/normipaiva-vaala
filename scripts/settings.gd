@@ -31,7 +31,7 @@ const KEY_ROWS := [
 	[["hop"], "Hyppy (jalan)", [KEY_SPACE, 0, 0]],
 	[["jump", "brake"], "Jarru, minipelien lisätoiminto", [KEY_SPACE, 0, MOUSE_BASE + MOUSE_BUTTON_RIGHT]],
 	[["interact"], "Toiminto", [KEY_E, 0, MOUSE_BASE + MOUSE_BUTTON_LEFT]],
-	[["mount"], "Pyörän selkään / pois", [KEY_F, 0, MOUSE_BASE + MOUSE_BUTTON_MIDDLE]],
+	[["mount"], "Kyytiin / pois, minipelin lopetus", [KEY_F, 0, MOUSE_BASE + MOUSE_BUTTON_MIDDLE]],
 	[["eat"], "Syö", [KEY_T, 0, 0]],
 	[["bell"], "Soittokello / kello", [KEY_Q, 0, 0]],
 	[["map"], "Kartta", [KEY_M, 0, MOUSE_BASE + MOUSE_BUTTON_XBUTTON1]],

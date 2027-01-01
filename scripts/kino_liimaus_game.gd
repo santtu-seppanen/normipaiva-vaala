@@ -10,7 +10,7 @@ extends "res://scripts/kasipeli.gd"
 ##   "kaanto"          – filmi nurin, ja teippi ja puristus toiselle puolelle.
 ##   "tarkistus"       – sauma valkoista kangasta vasten, kerholaisen tuomio. E: filmi projektoriin.
 ##   "pieleen"         – yli MAX_MISSES hukkaa: filmi ruttuun, ilta peruttu.
-## Humalassa (drunk) filmi ja teippi vaeltavat käsissä. F / Esc keskeyttää. Tulos: ok ja tulos() {"misses", "quality"}.
+## Humalassa (drunk) filmi ja teippi vaeltavat käsissä. F pohjassa keskeyttää. Tulos: ok ja tulos() {"misses", "quality"}.
 
 const F := preload("res://scripts/filmipuristin.gd")
 
@@ -918,9 +918,13 @@ func _aanitaulu() -> Dictionary:
 
 # --- Käyttöliittymä ----------------------------------------------------------------------------------------------------------------
 
+func _peli_kesken() -> bool:
+	return _vaihe != "tarkistus"
+
+
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var f := "   %s lopeta" % Settings.cap("mount")
+	var f := "   %s lopeta" % Lopetus.cap()
 	var ad := Settings.pair("left", "right")
 	match _vaihe:
 		"vasen", "oikea":

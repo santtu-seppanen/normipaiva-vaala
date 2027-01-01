@@ -6,7 +6,7 @@ extends "res://scripts/kota_minigame.gd"
 ## 1 johdot – neljä irrallista tulpanjohtoa jakajan navoista oikeisiin tulppiin. Järjestys 1-3-4-2 myötäpäivään ykkösestä; jakajan kantta voi
 ##            katsoa läheltä. Väärä tulppa = moottori yskii ja moka.
 ## 2 hihna  – laturi väännetään kangella ulos (hiirellä vetäen) ja kiristyspultti kierretään kiinni, kun kireys on vihreällä. Liian kireä = moka.
-## Kolmas moka aloittaa vaiheen alusta. Lopuksi Make starttaa ja kone käy. F / Esc keskeyttää: valmiit vaiheet jäävät (aloitus).
+## Kolmas moka aloittaa vaiheen alusta. Lopuksi Make starttaa ja kone käy. F pohjassa keskeyttää: valmiit vaiheet jäävät (aloitus).
 ## Solmu on auton lapsi origossa: pelin koordinaatit = auton koordinaatit (keula -Z), pelaaja katsoo keulan edestä +Z:aan, joten ruudun oikea = -X.
 ## Amikset (amikset: nimi -> hahmo) ovat auton ympärillä ja huutelevat ohjeita (huutelu.gd).
 
@@ -153,6 +153,10 @@ func _init() -> void:
 	pitch_max = 0.5
 
 
+func _peli_kesken() -> bool:
+	return _loppu_t < 0.0
+
+
 func _start() -> void:
 	d = get_parent().get_meta("moottoritila")
 	M.vaihda_uusi(d, akku_laji)
@@ -247,7 +251,7 @@ func _aloita_vaihe(n: int, siirry := true) -> void:
 	_huuda("alusta" if uudelleen else ["a_alku", "b_alku", "c_alku"][n], 1.0, true)
 	_vihje_t = 16.0
 	var ote := Settings.cap("interact", "Hiiri vasen")
-	var pois := Settings.cap("mount")
+	var pois := Lopetus.cap()
 	match n:
 		0:
 			set_help("%s tartu, pidä pohjassa   %s lopeta" % [ote, pois])

@@ -8,7 +8,7 @@ extends CanvasLayer
 ##      liian aikaisin kohtauksen loppu jää näkemättä. Jos vaihtoa ei tule GIVE_UP sekunnissa, filmi loppuu, kangas
 ##      valkoinen ja yleisö viheltää: isäntä juoksee vaihtamaan (huti).
 ## Kolme vaihtoa (REELS), kelan pituus ja merkkien paikka arvotaan, joten merkkiä pitää katsoa, ei laskea. Humalassa
-## (drunk) käsi on hidas: painallus rekisteröityy viiveellä. F / Esc lopettaa.
+## (drunk) käsi on hidas: painallus rekisteröityy viiveellä. F pohjassa lopettaa.
 ## finished(ok: bool, result: Dictionary {"perfect", "errors", "misses", "quit"}). ok = ei huteja ja korkeintaan yksi virhe.
 
 signal finished(ok: bool, result: Dictionary)
@@ -47,7 +47,7 @@ var _cue_seen := 0.0  # merkin välähdys myös käyttöliittymän reunassa (kop
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 6
 	_hud = Control.new()
 	_hud.anchor_right = 1.0
@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	# Tulosvaiheessa lopetus ohittaa odotuksen: valmis suoritus ei muutu keskeytykseksi.
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_phase != "loppu"):
 		_finish(_phase == "loppu")
 		return
 	match _phase:
@@ -240,11 +240,11 @@ func _finish(completed: bool) -> void:
 
 func _update_keys() -> void:
 	if _phase != "kela":
-		_keys.set_text("%s lopeta" % Settings.cap("mount"))
+		_keys.set_text("%s lopeta" % Lopetus.cap())
 	elif _motor_t < 0.0:
-		_keys.set_text("%s käynnistä kone %s (1. merkki)   %s lopeta" % [Settings.cap("interact"), ["A", "B"][_other()], Settings.cap("mount")])
+		_keys.set_text("%s käynnistä kone %s (1. merkki)   %s lopeta" % [Settings.cap("interact"), ["A", "B"][_other()], Lopetus.cap()])
 	else:
-		_keys.set_text("%s vaihda kuva koneelle %s (2. merkki)   %s lopeta" % [Settings.cap("interact"), ["A", "B"][_other()], Settings.cap("mount")])
+		_keys.set_text("%s vaihda kuva koneelle %s (2. merkki)   %s lopeta" % [Settings.cap("interact"), ["A", "B"][_other()], Lopetus.cap()])
 
 
 ## Ruudun päällä: otsikko ja tilanne, koneiden tila, vaihtojen tulokset ja kerronta. Ei mitään kankaan päälle.

@@ -3722,11 +3722,12 @@ const VAPAAT_SISATILAT := ["in_shop", "in_siitari", "in_apteekki", "in_urheiluta
 	"in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa", "in_talo"]
 
 
-## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (minipeli lopettaa itse, ks. esc_lopettaa) ja sisätiloissa ja
+## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (tauolla on "Lopeta minipeli", lopetus.gd) ja sisätiloissa ja
 ## Kajaanissa, kun hahmo on vapaana (ei keskustelua, valikkoa eikä välianimaatiota; sisätilan minipeli pitää tilan, mutta
 ## ottaa hahmolta ohjauksen). Ennen vain ulkona, kaupassa ja mökissä: Kajaanissa ja muissa sisätiloissa Esc ei tehnyt mitään.
 func esc_valikko_ok() -> bool:
-	if state in ["ulkona", "in_shop", "in_mokki", "minigame"]:
+	if state in ["ulkona", "in_shop", "in_mokki", "minigame"] or Lopetus.kaynnissa() \
+			or not get_tree().get_nodes_in_group("minipeli").is_empty():
 		return true
 	if not state in VAPAAT_SISATILAT or cutscene.busy or _talk_box.is_open() or _item_menu.is_open():
 		return false
@@ -4225,7 +4226,7 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 
 ## Rynnäkkökivääriammunnan kertausharjoitus (rk_ammunta_game.gd): Hoikankankaan varuskunnan ampumarata KASARMI 1:n takana
 ## (kohde "ammunta", retki_varuskunta.gd _build_rata) arkisin klo 8–16, kerran päivässä, ei humalassa. Harjoitus vie
-## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), Esc ei anna palkintoa.
+## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), kesken lopetus ei anna palkintoa.
 const RkAmmuntaGame := preload("res://scripts/rk_ammunta_game.gd")
 var _ammunta_day := -1
 var _varuskunta_kajaanista := true  # varuskunnassa taksilla Kajaanista (paluu Kajaaniin); false = jatko tallennuksesta (Kajaani rakennetaan paluussa)
@@ -4950,7 +4951,7 @@ func _on_lotto_drawn(r: Dictionary, had_coupon: bool) -> void:
 
 
 ## Sotilaskotisisaren apuna (#111 idea 19, sotku_game.gd): sotilaskodin sivuovelta vuoro linjastolle klo 10–20, kerran
-## päivässä. Vapaaehtoistyö: palkkana munkkikahvit, ja hyvä vuoro tuo mainetta. Esc = vuoro jää kesken.
+## päivässä. Vapaaehtoistyö: palkkana munkkikahvit, ja hyvä vuoro tuo mainetta. Lopetus = vuoro jää kesken.
 const SotkuGame := preload("res://scripts/sotku_game.gd")
 var _sotku_game: CanvasLayer
 var _sotku_day := -1
@@ -5617,7 +5618,7 @@ func _on_bingo_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
-## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); Esc = vuoro jää väliin.
+## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); lopetus = vuoro jää väliin.
 var _kipina_game: CanvasLayer
 
 
@@ -9297,12 +9298,13 @@ func _vinkki_keys() -> void:
 
 
 ## Valintapyörän (valintapyora.gd) saa auki, kun hahmo on vapaana jalan tai ajossa: samat ehdot kuin Walkmanilla ja puhelimella,
-## eikä maailmassa pelattava minipeli (ryhmä esc_lopettaa) ole kesken. Muualla Tab avaa repun heti kuten ennen.
+## eikä maailmassa pelattava minipeli (ryhmä minipeli) ole kesken. Muualla Tab avaa repun heti kuten ennen.
 func pyora_ok() -> bool:
 	return state in NIGHT_STATES and _hud.visible and not get_tree().paused and not cutscene.busy and not _talk_box.is_open() \
 		and not _item_menu.is_open() and not _paper.visible and not _journal.visible and not _matkaopas.visible and not menu.visible \
 		and not CamCtl.typing and not CamCtl.need_mouse and not CamCtl.free_mouse and not CamCtl.loading and not Touch.active \
-		and get_tree().get_nodes_in_group("esc_lopettaa").is_empty()
+		and not Lopetus.kaynnissa() and get_tree().get_nodes_in_group("minipeli").is_empty() \
+		and get_tree().get_nodes_in_group("esc_oma").is_empty()
 
 
 func _headphones_keys() -> void:
@@ -17776,7 +17778,7 @@ func _start_pingis() -> void:
 		player.activate_camera()
 		player.controls_enabled = true
 		_hud.visible = true
-		if game.luovutti:  # Esc kesken (V-345): ei tuloksen tiloja eikä ensikertaa
+		if game.luovutti:  # lopetus kesken (V-345): ei tuloksen tiloja eikä ensikertaa
 			mokki.say("Joko loppu puhti? Mailat jää kannolle.")
 			_show_message("Lopetit pihapingiksen kesken (%d–%d)." % [me, him], 3.0)
 			return
@@ -24065,6 +24067,17 @@ func _maybe_screenshot() -> void:
 				await vpt.run()
 			get_tree().quit()
 			return
+		"mokkilopetus", "lopetus_vaala":
+			# Minipelien yhteinen lopetus: F pohjassa, Esc taukoon (tools/testit/lopetus.gd).
+			var lop: Node = load("res://tools/testit/lopetus.gd").new()
+			lop.main = self
+			lop.shot_dir = path.get_base_dir()
+			add_child(lop)
+			if scene == "mokkilopetus":
+				await lop.run()
+			else:
+				await lop.vaala()
+			get_tree().quit()
 		"mokkiliikkuminen", "mokkiliikkuminen_vene", "mokkiliikkuminen_ralli":
 			# Kävely, FPS-näkymä, mopo, muskelivene ja ralliauto oikeilla näppäimillä ja hiirellä (tools/testit/liikkuminen.gd).
 			var lkt: Node = load("res://tools/testit/liikkuminen.gd").new()
@@ -31278,7 +31291,7 @@ func _maybe_screenshot() -> void:
 					print("PINGIS t=%d phase=%s rounds=%s rally=%d" % [i / 60, pg._phase, pg._rounds, pg._rally])
 			print("PINGIS end state=", state, " msg=", _msg.text)
 		"mokkipingis_esc":
-			# V-345: Esc lopettaa pihapingiksen kesken: tila ja ohjaus palautuvat, ei tuloksen tiloja, taukovalikko ei aukea.
+			# V-345: pihapingis lopetetaan kesken (F pohjassa, lopetus.gd): tila ja ohjaus palautuvat, ei tuloksen tiloja.
 			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z - 1.1))
 			for i in 10:
 				await get_tree().physics_frame
@@ -31292,23 +31305,14 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5).timeout
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_peli.png"))
-			# --odota=N: peli seisoo N peliruutua ennen Esciä (seisovan pelin virheet, esim. kertyvä asennon kierto).
+			# --odota=N: peli seisoo N peliruutua ennen lopetusta (seisovan pelin virheet, esim. kertyvä asennon kierto).
 			for a in OS.get_cmdline_user_args():
 				if a.begins_with("--odota="):
 					for i in int(a.trim_prefix("--odota=")):
 						await get_tree().process_frame
 					print("PINGIS ESC odotettu %s ruutua" % a.trim_prefix("--odota="))
 			print("PINGIS ESC ohje: ", pg._help.get("_text") if is_instance_valid(pg) else "-")
-			var esc := InputEventKey.new()
-			esc.keycode = KEY_ESCAPE
-			esc.physical_keycode = KEY_ESCAPE
-			esc.pressed = true
-			Input.parse_input_event(esc)
-			for i in 5:
-				await get_tree().process_frame
-			var esc_up := esc.duplicate()
-			esc_up.pressed = false
-			Input.parse_input_event(esc_up)
+			await load("res://tools/testit/pida.gd").f(get_tree())
 			for i in 5:
 				await get_tree().process_frame
 			var auki: bool = get_children().any(func(c): return c is PingisGame)
@@ -31316,7 +31320,7 @@ func _maybe_screenshot() -> void:
 				st0, state, auki, player.controls_enabled, hud0, _hud.visible, menu.visible, f0, tilat.firsts.size(), _msg.text])
 			if auki or state != st0 or not player.controls_enabled or _hud.visible != hud0 or menu.visible \
 					or tilat.firsts.size() != f0 or not "kesken" in _msg.text:
-				print("TESTI VIKA pingiksen Esc-lopetus ei palauttanut tilaa")
+				print("TESTI VIKA pingiksen lopetus ei palauttanut tilaa")
 			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			get_tree().quit()
 		"mokkielukat", "mokkielukat2":
@@ -34407,9 +34411,7 @@ func _maybe_screenshot() -> void:
 			_testi_hud = true  # --nohud piilottaisi HUDin joka ruudulla: palautus tarkistetaan näkyvästä
 			var raijan_paikka: Vector3 = ki.raija.global_position
 			await wait.call(60)
-			Input.action_press("mount")
-			await wait.call(2)
-			Input.action_release("mount")
+			await load("res://tools/testit/pida.gd").f(get_tree())
 			await wait.call(4)
 			print("ATK keskeytys: peli kiinni %s, pelaaja näkyy %s, mittarit %s, Raija siirtyi %.2f m" % [_atk_game == null, ki.walker.visible,
 				_hud.visible, ki.raija.global_position.distance_to(raijan_paikka)])

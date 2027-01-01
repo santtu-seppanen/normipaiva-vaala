@@ -63,7 +63,7 @@ func _r() -> Vector3:
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	var f := _f()
 	var r := _r()
 	_prev_cam = get_viewport().get_camera_3d()
@@ -289,7 +289,7 @@ func _process(delta: float) -> void:
 	_pt += delta
 	_say_t -= delta
 	_shake = maxf(0.0, _shake - delta * 3.0)
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_phase != "done"):
 		_end(true)
 		return
 	match _phase:
@@ -323,9 +323,9 @@ func _process(delta: float) -> void:
 	_aim_cam()
 	if _turn == "me" and _phase in ["aim", "power"]:
 		_keys.set_text("%s [Hiiri] tähtää   %s %s   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump"),
-			"lyö nyt!" if _phase == "power" else "voima käyntiin", Settings.cap("mount")])
+			"lyö nyt!" if _phase == "power" else "voima käyntiin", Lopetus.cap()])
 	else:
-		_keys.set_text("%s lopeta" % Settings.cap("mount"))
+		_keys.set_text("%s lopeta" % Lopetus.cap())
 	_hud_c.queue_redraw()
 
 
@@ -400,7 +400,7 @@ func _next_turn() -> void:
 			_kpl(_won_me.size()), opp_name, _won_teen.size()]
 		_say_t = 99.0
 		Sfx.palaute("onnistuminen" if _won_me.size() >= _won_teen.size() else "havio")
-		get_tree().create_timer(2.6).timeout.connect(_end.bind(false))
+		get_tree().create_timer(2.6, false).timeout.connect(_end.bind(false))
 		return
 	_turn = "teini" if _turn == "me" else "me"
 	_phase = "aim"

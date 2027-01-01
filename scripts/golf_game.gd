@@ -96,7 +96,7 @@ var _uusinta := ""  # uusintaväylän voittaja (id)
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	if siemen != 0:
 		_rng.seed = siemen
 	else:
@@ -1173,7 +1173,7 @@ func _pilvi(p: Vector3, maara: int, vari: Color, koko: float, suunta: Vector3, v
 	add_child(c)
 	c.position = p
 	c.emitting = true
-	get_tree().create_timer(kesto + 0.5).timeout.connect(c.queue_free)
+	get_tree().create_timer(kesto + 0.5, false).timeout.connect(c.queue_free)
 
 
 ## Turve lentää raudalla: nurmenkorsia ja multaa lyönnin suuntaan.
@@ -1228,7 +1228,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _ohi:
 		return
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_vaihe != "kortti"):
 		_lopeta(true)
 		return
 	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact"):
@@ -1259,7 +1259,7 @@ func _nappaimet() -> void:
 	match _vaihe:
 		"tahtays":
 			_keys.set_text("%s tähtää   %s maila   %s heilahdus käyntiin   %s lopeta" % [Settings.pair("left", "right"),
-				Settings.pair("forward", "back"), Settings.cap("jump"), Settings.cap("mount")])
+				Settings.pair("forward", "back"), Settings.cap("jump"), Lopetus.cap()])
 		"voima":
 			_keys.set_text("%s voima lukkoon" % Settings.cap("jump"))
 		"osuma":
@@ -1267,7 +1267,7 @@ func _nappaimet() -> void:
 		"taulu", "kortti":
 			_keys.set_text("%s jatka" % Settings.cap("jump"))
 		_:
-			_keys.set_text("%s nopeammin   %s lopeta" % [Settings.cap("jump"), Settings.cap("mount")])
+			_keys.set_text("%s nopeammin   %s lopeta" % [Settings.cap("jump"), Lopetus.cap()])
 
 
 # --- Käyttöliittymä ---------------------------------------------------------------------------------------------------

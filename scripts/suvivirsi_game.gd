@@ -122,7 +122,7 @@ func _play_voice(midi: int) -> void:
 # --- Rakennus -----------------------------------------------------------------------------------------------------
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	var svc := SubViewportContainer.new()
 	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -420,11 +420,11 @@ func _say(who: Node3D, t: String, secs := 4.0) -> void:
 func _update_keys() -> void:
 	match _phase:
 		"nuotit":
-			_keys.set_text("%s valitse vihko   %s vie urkurille   %s poistu" % [Settings.pair("left", "right"), Settings.cap("interact"), Settings.cap("mount")])
+			_keys.set_text("%s valitse vihko   %s vie urkurille   %s poistu" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
 		"savel":
-			_keys.set_text("%s valitse sävel   %s puhalla   %s poistu" % [Settings.pair("left", "right"), Settings.cap("interact"), Settings.cap("mount")])
+			_keys.set_text("%s valitse sävel   %s puhalla   %s poistu" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
 		"virsi":
-			_keys.set_text("%s laula ylemmäs / alemmas   %s poistu" % [Settings.pair("forward", "back"), Settings.cap("mount")])
+			_keys.set_text("%s laula ylemmäs / alemmas   %s poistu" % [Settings.pair("forward", "back"), Lopetus.cap()])
 		_:
 			_keys.set_text("%s ulos kirkosta" % Settings.cap("interact"))
 
@@ -433,8 +433,8 @@ func _process(delta: float) -> void:
 	_bubble_t -= delta
 	if _done:
 		return
-	if not bot and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and Lopetus.pyydetty(_phase != "loppu"):
+		_end(_phase != "loppu")
 		return
 	if bot:
 		delta = 1.0 / 60.0

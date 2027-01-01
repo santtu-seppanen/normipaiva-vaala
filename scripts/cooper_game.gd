@@ -157,8 +157,8 @@ func _process(delta: float) -> void:
 	_say_t -= delta
 	if _say_t <= 0.0:
 		_bubble.text = ""
-	if not bot and Input.is_action_just_pressed("mount") or bot and bot_quit:
-		_finish(true)
+	if not bot and Lopetus.pyydetty(_phase != "loppu") or bot and bot_quit:
+		_finish(_phase != "loppu")
 		return
 	match _phase:
 		"lahto":
@@ -196,7 +196,7 @@ func _process(delta: float) -> void:
 				return
 	_update_cam(delta)
 	_ui.queue_redraw()
-	_keys.set_text("%s kiristä / hellitä   %s lopeta" % [Settings.pair("forward", "back"), Settings.cap("mount")])
+	_keys.set_text("%s kiristä / hellitä   %s lopeta" % [Settings.pair("forward", "back"), Lopetus.cap()])
 
 
 ## Pillin jälkeen kamera leikkaa juoksijan eteen, ja muut kävelevät hänen viereensä omilta radoiltaan.

@@ -108,7 +108,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_vl = get_parent()
 	transform = _vl.ponkkari_tf
 	_rng.randomize()
@@ -386,14 +386,8 @@ func _lopeta() -> void:
 	queue_free()
 
 
-func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE:
-		_lopeta()
-		get_viewport().set_input_as_handled()
-
-
 func _nappaimet() -> void:
-	if Input.is_action_just_pressed("mount") and _t > 0.4:
+	if Lopetus.pyydetty(malli.vaihe != "loppu"):
 		_lopeta()
 		return
 	var toiminto := Input.is_action_just_pressed("interact")
@@ -603,13 +597,13 @@ func _ohjeet() -> void:
 	var t := ""
 	match String(malli.u[0].vaihe):
 		"lauta":
-			t = "%s pohjaan: jännitä jalat   Päästä irti, kun kuuluu HEP!   [Esc] Lopeta" % Settings.cap("jump")
+			t = "%s pohjaan: jännitä jalat   Päästä irti, kun kuuluu HEP!   %s lopeta" % [Settings.cap("jump"), Lopetus.cap()]
 		"ilma":
-			t = "[Esc] Lopeta"
+			t = "%s lopeta" % Lopetus.cap()
 		"liuku":
-			t = "%s tai %s Ensimmäinen veto, kun vauhti hiipuu   [Esc] Lopeta" % [Settings.cap("left"), Settings.cap("right")]
+			t = "%s tai %s Ensimmäinen veto, kun vauhti hiipuu   %s lopeta" % [Settings.cap("left"), Settings.cap("right"), Lopetus.cap()]
 		"uinti":
-			t = "%s ja %s vuorotellen vetää   %s Henkeä   [Esc] Lopeta" % [Settings.cap("left"), Settings.cap("right"), Settings.cap("jump")]
+			t = "%s ja %s vuorotellen vetää   %s Henkeä   %s lopeta" % [Settings.cap("left"), Settings.cap("right"), Settings.cap("jump"), Lopetus.cap()]
 		"maali":
 			t = "%s Valmis" % Settings.cap("interact") if _tulos_t > 1.6 else ""
 	_keys.set_text(t)

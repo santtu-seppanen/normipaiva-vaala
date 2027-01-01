@@ -98,7 +98,7 @@ var _cam_fix: Array[Vector3] = []  # testin lähikuvakamera [paikka, kohde]
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	var svc := SubViewportContainer.new()
 	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -537,7 +537,7 @@ func _update_keys() -> void:
 		var nimi := "ylä" if g == 0 else "ala"
 		osat.append("%s %s %sportti" % [Settings.cap("interact"), "sulje" if _gate[g] > 0.5 else "avaa", nimi])
 		osat.append("%s %s %sluukku" % [Settings.cap("jump"), "sulje" if _sl[g] > 0.5 else "avaa", nimi])
-	osat.append("%s poistu" % Settings.cap("mount"))
+	osat.append("%s poistu" % Lopetus.cap())
 	_keys.set_text("   ".join(osat))
 
 
@@ -549,8 +549,8 @@ func _process(delta: float) -> void:
 		_vahti.play("Idle", 0.3)
 	if _done:
 		return
-	if not bot and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and Lopetus.pyydetty(not _lopussa):
+		_end(not _lopussa)
 		return
 	if bot:
 		delta = 1.0 / 60.0

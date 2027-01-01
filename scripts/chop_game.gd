@@ -100,7 +100,7 @@ func _init() -> void:
 	watcher_spots = {"raimo": Vector3(1.75, 0, 2.2), "veikko": Vector3(0.95, 0, 3.05)}
 	watch_at = Vector3(0, 0, 0.1)
 	help_text = "%s nosta, aseta, iske   %s käännä pölkky (myös rulla)   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"),
-		Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
+		Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()]
 
 
 func _start() -> void:
@@ -510,7 +510,7 @@ func _split(perfect: bool, after_stuck: bool) -> void:
 		_wait("pick", 1.1)
 	else:
 		_wait("end", 3.2)
-		get_tree().create_timer(1.2).timeout.connect(func() -> void:
+		get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 			if is_instance_valid(self):
 				_say_kind("done"))
 

@@ -70,7 +70,7 @@ heinäketju loppuun pelkällä niitetyllä heinällä ja lisäpellon palkka ja m
 `tools/testit/aja.sh scene saunakorjaus`: korjauksen vaiheet nopeasti ja kuvat valmiista savusaunasta. `_hehku_terassi`, `_hehku_takaa` ja `_hehku_sisalla`
 näyttävät kiukaan tulen klo 23.30: valo jää hirsien sisään, eikä paista terassin raoista eikä nurmelle (V-839).
 
-`tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
+`tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen lopetus kesken (F pohjassa, V-345): tila, ohjaus ja HUD palautuvat eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
 `tools/testit/aja.sh --kiintea scene pingis_piha [-- --ruutuja=2400 --kello=13 --loppu]`: pihapingisottelu mökin oikealla kentällä kahden tietokoneen välillä: jalat, pallo ja lapa rinteessä, läpimenot, pihan Santun, kävelijän ja kannon mailojen piilotus ja paluu, kameran esteetön näkymä; kuvat vaiheista. Ilman näyttöä vain mittaukset.
 `tools/testit/aja.sh tscn tools/testit/mallikuvat.tscn [--malli=puimuri,paalain]`: esinemallit yksinään ([esinemallit.md](esinemallit.md)): kuvat kyljestä, vinosta, takaa ja päältä sekä lähikuvat, ja lokiin koko, kolmiot ja rakennusaika (`MALLI`-rivit). Samalla tavalla kuvataan esineet käsissä: `haulikko_kuvat.tscn` (tähtäys, taitto, lataus), `rantaonki_kuvat.tscn` (vapa, koho ja uistin), `soittajat_kuvat.tscn` (jokainen soittaja ja ote) ja `kiikari_kuvat.tscn` (sormien etäisyys putken pinnasta).
@@ -340,7 +340,7 @@ korjaavalla kuskilla (suunnan heitto, nykäykset, eteneminen).
 
 `aja.sh --kiintea tscn tools/testit/kipina_peli.tscn`: kipinävuoron vahdin kädet (`kipina_vahti.gd`): tikku, pilke, halko, kansi,
 venttiili ja jono; mittaa, että käsi on kosketuksissa paikallaan (alle 12 mm), ei hyppää eikä mene kaminan sisään. Osat:
-`--osa=lapi` (läpimenot), `--osa=loppu` (Esc kesken ja palanut teltta), `--osa=ruudut` (varoitus ja puhekupla eri ruutukooilla),
+`--osa=lapi` (läpimenot), `--osa=loppu` (lopetus kesken ja palanut teltta), `--osa=ruudut` (varoitus ja puhekupla eri ruutukooilla),
 `--osa=vuoro --tapa=huolellinen|torkku|hosuja` (koko vuoro näppäimillä; nopeammin `AJO_KIINTEA_FPS=20`), `--jalki=halko_r` (yhden
 käden kulku ruutu ruudulta) ja asentojen hakuun `--osa=haku|reitti|polvi`.
 `aja.sh scene korkkilapsy` (`tools/testit/korkkilapsy.gd`): korkkiläpsy Vaalan lavan pihalla (`korkki_game.gd`): valinta
@@ -871,6 +871,15 @@ hiiri lukitaan oikeasti: silloin testataan myös hiirellä ohjaaminen (X, *Hiiri
 `mokkiliikkuminen_ralli`: muskeliveneen ja ralliauton kamera. Rivit `LIIKE`. Uusi ajoneuvo: `CamCtl.ajossa = true` ennen `update_camera`-kutsua, näppäinkääntö `CamCtl.pehmea`:lla, hiiriohjaus `vehicle_steer` ja `turned`; oman
 kameran ajoneuvo käyttää `CamCtl.kierra`:a tai `ajokatse`:tta. Lukitun hiiren liike luetaan aina `CamCtl.liike(event)`:llä, ei `event.relative`:sta. Jos testi kääntää kävelijää A:lla
 ja D:llä, aseta ensin `Settings.values["walk_mode"] = 1`.
+
+`tools/testit/aja.sh [--headless] scene mokkilopetus [--osa=saannot|pelit]` (`tools/testit/lopetus.gd`, alle minuutti osaa kohden): minipelien yhteinen lopetus oikeilla näppäimillä: pito, kesken päästetty
+pito, tulosruutu, oma näppäin, kirjoittaminen, Esc ja *Lopeta minipeli*; peleinä halonhakkuu, pihapingis, tikka ja huussi. Käy läpi myös koodin: yksikään peli ei saa lukea Esciä tai
+lopetusnäppäintä itse (poikkeukset perusteluineen listassa `SAA_LUKEA`). Ilman `--headless` kuvat ohjerivistä, mittarista ja tauosta (`--nopea`). `scene lopetus_vaala`: uintikilpailu ja lavatanssit. `--osa=mokki|kajaani|varuskunta|vaala`: lähes kaikki minipelit vuorollaan (lista `KAIKKI`; uusi peli lisätään siihen). Rivit `LOPETUS`.
+
+**Uuden minipelin lopetus** (`scripts/lopetus.gd`, autoload `Lopetus`): peli kysyy `_process`:ssa joka ruutu `if Lopetus.pyydetty(kesken): ...lopeta`. `kesken` on `true`, kun peliä pelataan (F pidetään
+pohjassa 0,5 s), ja `false` ennen alkua ja tulosruudussa (painallus riittää). `kota_minigame.gd`:n perilliset vastaavat `_peli_kesken()`:llä, ja `_lopetusnappain()` on `false`, kun näppäimillä kirjoitetaan.
+Peli lisätään ryhmään `minipeli` (Esc avaa tauon). Lista tai kuva, jonka Esc sulkee, on ryhmässä `esc_oma`. Ohjeriville tulee `Lopetus.cap()`, josta `hint_bar.gd` piirtää näppäimen ja mittarin. Ajastin
+pelissä on `create_timer(x, false)`, jotta se seisoo tauolla. Testissä lopetus: `await load("res://tools/testit/pida.gd").f(get_tree())`.
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
 paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Mitataan myös
 kaivonrenkaan törmäys neljästä suunnasta ja sorakehän korkeus hiekkaan nähden. Kuvat `_paiva`, `_lahi`, `_ilta`, `_sammunut`,

@@ -236,8 +236,8 @@ func _process(delta: float) -> void:
 	match _state:
 		"idle":
 			var bait := gear != "onki" or worms > 0
-			_hint.set_text("%s heitä (pidä pohjassa)   %s lopeta" % [Settings.cap("interact"), Settings.cap("mount")] if bait
-				else "Madot loppu.   %s lopeta" % Settings.cap("mount"))
+			_hint.set_text("%s heitä (pidä pohjassa)   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()] if bait
+				else "Madot loppu.   %s lopeta" % Lopetus.cap())
 			if Input.is_action_just_pressed("interact") and bait:  # aloittava E (pohjassa) ei heitä heti
 				_state = "charge"
 				_charge = 0.0
@@ -281,12 +281,14 @@ func _process(delta: float) -> void:
 				return
 	if gear == "perho" and _state == "bite":
 		_bob += current * delta  # nousu virrassa
-	if _state in ["idle", "wait", "retrieve", "drift"] and Input.is_action_just_pressed("mount"):
-		if _state == "idle":
+	if _state in ["idle", "wait", "retrieve", "drift"]:
+		# Vavan nosto on painallus, kalastuksen lopetus pito (lopetus.gd); tauolta lopetetaan myös heitto vedessä.
+		if Lopetus.pyydetty(true, _state == "idle"):
+			_reset("")
 			_state = "end"
 			_end_t = 1.0
 			_say("Kalat kassiin, vapa olalle." if not catch.is_empty() else "Tänään ei syöny.", 1.5)
-		else:
+		elif _state != "idle" and Input.is_action_just_pressed("mount"):
 			_reset("Nostit %s ylös." % ("kohon" if gear == "onki" else ("perhon" if gear == "perho" else "uistimen")))
 	if _state != "charge":
 		_power.size.x = 0.0

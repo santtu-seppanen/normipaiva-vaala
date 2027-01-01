@@ -279,10 +279,7 @@ func _hiiri() -> void:
 	await _odota(0.4)
 	await _kuva("h1_repesi")
 	# Keskeytys (F): peli loppuu, tulos ei ok, luukku ja kamera ennallaan.
-	Input.action_press("mount")
-	await get_tree().process_frame
-	await get_tree().process_frame
-	Input.action_release("mount")
+	await load("res://tools/testit/pida.gd").f(get_tree())
 	await _kunnes(func() -> bool: return not _tulos.is_empty(), 5.0)
 	_ok(not _tulos.get("ok", true), "keskeytys päättyi onnistumisena")
 	await _odota(0.3)

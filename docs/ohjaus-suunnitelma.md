@@ -62,7 +62,7 @@ Yhteiset korjaukset, tärkein ensin:
 1. **Hiiri on yhtä herkkä kaikilla ikkunan ko'oilla** (tehty).
 2. **Kävely kulkee kameran suuntaan myös ulkona** (tehty). Vanha tapa ja FPS-tyyli ovat asetuksissa.
 3. **Mopo ja autot kääntyvät pehmeästi** (tehty): täysi kääntö noin 0,4 sekunnissa, lyhyt painallus kääntää vähän. Hiljaa ajetaan W:tä napauttamalla kuten nyt.
-4. **Minipelit loppuvat samoin** (V-1002): kesken pelin F:ää pidetään pohjassa puoli sekuntia ja ohjerivin mittari täyttyy. Ennen alkua ja tulosruudussa riittää
+4. **Minipelit loppuvat samoin** (tehty): kesken pelin F:ää pidetään pohjassa puoli sekuntia ja ohjerivin mittari täyttyy. Ennen alkua ja tulosruudussa riittää
    painallus. Esc avaa tauon eikä lopeta maksettua peliä.
 5. **Hiiren oikea nappi ei enää hyppää** (tehty). Hyppy on Välilyönti, ja sillä on oma rivi näppäinasetuksissa. Minipeleissä oikea nappi toimii kuten ennen.
 6. **Valintapyörä ja C katso taakse** (tehty).
@@ -84,8 +84,6 @@ Pelikohtaiset korjaukset (nykyiset näppäimet jäävät rinnalle):
 | Oikea nappi tarkentaa | karhun kuvaus, lintubongaus, kuvakirkko, ammunta (hengitys) |
 | Oikea nappi on toinen teko | yövahti (halko), salainen maalaus ja rotko (ravista), räkäleima (kostuta), pajatso (peukalo), kipinävuoro (vaihda halko), keittokoju (perkaa), vaalihuone (käännytä), torimyynti (hylkää), lotto (loput), Mega Manta (juo) |
 | Vasen nappi ja E toimivat Välilyönnin rinnalla | golf, korkkiläpsy, Mega Manta, uinti, laulu, kiihdytyskisa, laiturihyppy, patsaan hatutus, rullalautailu |
-| F lopettaa kuten muualla | lavatanssit (diskopuolelle Q:sta), pihapingis, uinti |
-| E jatkaa tulosruudusta (nyt F) | lennokintorjunta, tynnyrisaunan korjaus |
 
 ## Mitä esikuvista ei kopioida
 
@@ -98,7 +96,7 @@ Ennallaan pysyvät hiirellä tehtävät työt (sahaus, kaulinta, maalaus, hankau
 
 ## Järjestys
 
-1. **Liikkuminen ja hiiri:** korjaukset 1–3, 5, 6 ja 8 on tehty 1.1.2027. Jäljellä ovat 4 (minipelin lopetus) ja 7 (hiiri ohjeisiin ensin).
+1. **Liikkuminen ja hiiri:** korjaukset 1–6 ja 8 on tehty 1.1.2027. Jäljellä on 7 (hiiri ohjeisiin ensin).
 2. **Asetukset:** korjaukset 9–11.
 3. **Pelikohtaiset korjaukset** taulukon mukaan. Jokainen peli ajetaan näppäimistöllä, hiirellä ja vaihdetuilla näppäimillä.
 4. **Peliohjain** samoilla säännöillä: A pääteko, X toinen teko, LT tarkenna, LB valintapyörä, Y kyytiin ja pois, B takaisin (minipelissä pito lopettaa) ja

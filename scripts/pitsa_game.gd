@@ -348,7 +348,7 @@ func _process(delta: float) -> void:
 		_bubble_t -= delta
 		if _bubble_t <= 0.0:
 			_bubble = ""
-	if Input.is_action_just_pressed("mount") and _phase in ["alku", "haaste"]:
+	if _phase in ["alku", "haaste"] and Lopetus.pyydetty():
 		_end(false, true)
 		return
 	match _phase:
@@ -487,7 +487,7 @@ func _burst(at: Vector3, col: Color, n: int, speed := 0.8) -> void:
 	room.add_child(p)
 	p.global_position = at
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 
 ## Siivu s vuoalta käteen: sen kolme palaa siirtyvät _siivun lapsiksi niin, että kärki on -Z:aan ja reuna sormissa.
@@ -608,11 +608,11 @@ func _update_keys() -> void:
 	match _phase:
 		"haaste":
 			_keys.set_text("%s haukkaa   %s kulaus kokista (%d)   %s luovuta" % [Settings.cap("interact"), Settings.cap("jump"),
-				_sips, Settings.cap("mount")])
+				_sips, Lopetus.cap()])
 		"loppu":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))
 		_:
-			_keys.set_text("%s luovuta" % Settings.cap("mount"))
+			_keys.set_text("%s luovuta" % Lopetus.cap())
 
 
 func _draw_ui() -> void:

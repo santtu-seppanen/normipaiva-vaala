@@ -105,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif game != null and game.esc_valikko_ok() and not game._paper.visible \
 				and not game._inventory.visible and not game._journal.visible and not game._matkaopas.visible \
-				and get_tree().get_nodes_in_group("esc_lopettaa").is_empty():  # minipelin Esc lopettaa pelin
+				and get_tree().get_nodes_in_group("esc_oma").is_empty():  # valintalista tai kuva ruudulla sulkeutuu itse Escillä
 			open_pause()
 			get_viewport().set_input_as_handled()
 
@@ -232,6 +232,11 @@ func open_pause(saved := false) -> void:
 	_title("TAUKO", "Peli tallennettu · päivä %d" % game.day if saved
 		else "Päivä %d · rahaa %s mk" % [game.day, game._eur(game.money)])  # kotijemmat jäivät poistettuun kylään
 	_button("Jatka", close)
+	if Lopetus.kaynnissa():  # minipeli kesken: sama kuin lopetusnäppäimen pito (lopetus.gd)
+		Sfx.music_tauko(true)
+		_button("Lopeta minipeli", func() -> void:
+			close()
+			Lopetus.lopeta())
 	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen. Paikka ja tilanne tallentuvat (main.gd _jatko_tallenna):
 	# jatko on kuin tauolta, kesken oleva toiminta alkaa alusta.
 	_button("Tallenna peli", func() -> void: _slots("save", "sub_pause"))
@@ -258,6 +263,7 @@ func _lopeta() -> void:
 func close() -> void:
 	visible = false
 	get_tree().paused = false
+	Sfx.music_tauko(false)
 	if _mode == "main" or _mode == "sub_main":
 		Sfx.music_stop()
 		game._hud.visible = true

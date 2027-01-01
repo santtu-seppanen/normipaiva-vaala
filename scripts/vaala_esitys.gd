@@ -924,8 +924,12 @@ func _huuda(laji: String, tod := 1.0, tarkea := false, vain_isanta := false) -> 
 	super(laji, tod, tarkea, vain_isanta)
 
 
+func _peli_kesken() -> bool:
+	return _vaihe != "loppu"
+
+
 func _ohjeteksti() -> String:
-	var pois := "%s poistu salista" % Settings.cap("mount", "Esc")
+	var pois := "%s poistu salista" % Lopetus.cap()
 	match _vaihe:
 		"odotus":
 			return pois

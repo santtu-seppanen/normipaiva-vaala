@@ -3,7 +3,7 @@ extends Node3D
 ## tuulenpuuskat (ääni, lehdet, tähtäyksen heitto), HUD (tähtäin, tehtävä, tuuli, tekstitys) sekä kodan
 ## vakiovieraat Raimo ja Veikko, jotka tulevat ulos katsomaan ja kommentoivat.
 ## Aliluokka asettaa _init():ssä eye, watcher_spots, watch_at, help_text ja lines ja toteuttaa koukut
-## _start, _tick, _action, _alt_action, _mouse_moved, _can_quit, _gust_comment_ok ja _cleanup.
+## _start, _tick, _action, _alt_action, _mouse_moved, _can_quit, _peli_kesken, _gust_comment_ok ja _cleanup.
 ## Isännän (mökki tai laavu; vanha kota.gd on poistettu) lapsi: kaikki koordinaatit ovat tämän solmun paikallisia.
 ## Mökillä (mokki.gd) katsojana on Santtu: isäntä tarjoaa watcher_node(), watcher_bubble() ja watcher_say().
 
@@ -73,7 +73,7 @@ var _last_line := ""
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")  # Esc lopettaa pelin kuten F: taukovalikko ei aukea (menu.gd)
+	add_to_group("minipeli")
 	_cam = Camera3D.new()
 	_cam.fov = 68.0
 	_cam.near = 0.05
@@ -122,6 +122,16 @@ func _can_quit() -> bool:
 	return true
 
 
+## Onko peli kesken (lopetus pitämällä) vai valmis (painallus riittää)? Ks. lopetus.gd.
+func _peli_kesken() -> bool:
+	return true
+
+
+## Lopettaako näppäin juuri nyt (atk_game.gd: kirjoittaessa F on kirjain)?
+func _lopetusnappain() -> bool:
+	return true
+
+
 func _gust_comment_ok() -> bool:
 	return true
 
@@ -157,14 +167,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_alt_action()
 
 
-var _esc_held := false
-
-
 func _process(delta: float) -> void:
 	_t += delta
-	var esc := Input.is_key_pressed(KEY_ESCAPE) and not _esc_held
-	_esc_held = Input.is_key_pressed(KEY_ESCAPE)
-	if (Input.is_action_just_pressed("mount") or esc) and _can_quit():
+	if Lopetus.pyydetty(_peli_kesken(), _lopetusnappain()) and _can_quit():
 		_quit()
 		return
 	if Input.is_action_just_pressed("interact"):

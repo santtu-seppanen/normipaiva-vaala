@@ -143,7 +143,7 @@ var _me_x := ME_POS.x
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	if rng.seed == 0:
 		rng.randomize()
@@ -446,8 +446,8 @@ func _process(delta: float) -> void:
 		_pj.play("Idle", 0.3)
 	if _done:
 		return
-	if not bot and not auto and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and not auto and Lopetus.pyydetty(not _lopussa):
+		_end(not _lopussa)
 		return
 	if _lopussa:
 		_loppu_t += delta
@@ -720,7 +720,7 @@ func _update_keys() -> void:
 	var osat: Array[String] = ["%s anna lippu" % Settings.cap("interact"), "%s käännytä" % Settings.cap("back")]
 	if not _at_stamp().is_empty():
 		osat.append("%s leimaa" % Settings.cap("jump"))
-	osat.append("%s poistu" % Settings.cap("mount"))
+	osat.append("%s poistu" % Lopetus.cap())
 	_keys.set_text("   ".join(osat))
 
 

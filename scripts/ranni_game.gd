@@ -76,7 +76,7 @@ func _init() -> void:
 	watch_at = Vector3(SECTIONS[0], 2.8, GUTTER_Z)
 	help_text = "%s kouraise lehdet, harjaa sammal   %s pidä tasapaino   %s siirrä tikkaat   %s alas" % [
 		Settings.cap("interact", "Hiiri vasen"), Settings.pair("left", "right"), Settings.cap("bell", "Hiiri oikea"),
-		Settings.cap("mount")]
+		Lopetus.cap()]
 
 
 static func new_state(base_off: float, gutter_up: float) -> Array:
@@ -341,6 +341,10 @@ func _can_quit() -> bool:
 	return _fall_t < 0.0
 
 
+func _peli_kesken() -> bool:
+	return not all_done
+
+
 func _gust_comment_ok() -> bool:
 	return not all_done
 
@@ -419,7 +423,7 @@ func _fall() -> void:
 	fell_off = true
 	_fall_t = 0.0
 	Sfx.play("bike_fall", -3.0)
-	get_tree().create_timer(0.8).timeout.connect(func() -> void: Sfx.play("body_fall", -2.0))
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void: Sfx.play("body_fall", -2.0))
 	_task.text = "TIKKAAT KAATUU!"
 	_say_kind("fall")
 	fell.emit()

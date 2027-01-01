@@ -187,7 +187,7 @@ func _ohjeteksti() -> String:
 	if _zoom > 0.5:
 		return "%s merkitse löytö   %s kävele   %s kysy suntiolta" % [Settings.cap("interact"), Settings.pair("forward", "back"), Settings.cap("bell")]
 	return "%s %s kävele   %s pidä pohjassa: kiikari   %s kysy suntiolta   %s lopeta" % [Settings.pair("forward", "back"), Settings.pair("left", "right"),
-		Settings.cap("jump"), Settings.cap("bell"), Settings.cap("mount")]
+		Settings.cap("jump"), Settings.cap("bell"), Lopetus.cap()]
 
 
 func _tilanne() -> String:
