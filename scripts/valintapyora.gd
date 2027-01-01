@@ -390,7 +390,7 @@ func _teksti() -> void:
 	var y := _keskita(f, KOHDAT[valittu][1], -60.0, 25, Tyyli.MUSTE, 48.0)
 	_keskita(f, _tieto(valittu), y, 16, Tyyli.TEKSTI if saatavilla(valittu) else Tyyli.PUNAKYNA, 58.0 - y)
 	var nappi := Settings.action_key(KOHDAT[valittu][0])
-	if nappi != "—":
+	if nappi != "—" and not Syote.ohjain:  # ohjaimella useimmilla kohdilla ei ole omaa nappia
 		var w := maxf(f.get_string_size(nappi, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14.0, 24.0)
 		var r := Rect2(-w / 2.0, 62.0, w, 22.0)
 		var sb := StyleBoxFlat.new()

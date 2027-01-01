@@ -187,11 +187,11 @@ func _process(delta: float) -> void:
 					_valitse_siirto(-1)
 				elif Input.is_action_just_pressed("right") or Syote.rulla() < 0:
 					_valitse_siirto(1)
-				elif Input.is_action_just_pressed("interact"):
+				elif Syote.painettu("interact"):
 					valitse(_valittu)
 		"loppu":
 			_zoom = move_toward(_zoom, 0.0, delta * 4.0)
-			if _t > 0.0 and (bot or Input.is_action_just_pressed("interact")):
+			if _t > 0.0 and (bot or Syote.painettu("interact")):
 				_lopeta()
 	_update_cam(delta)
 	_paivita_ui()
@@ -713,7 +713,7 @@ func _build_ui() -> void:
 	for i in 3:
 		_kirja_lajit.append(_kirja_label(28, Color(0.12, 0.14, 0.28)))
 	_hint = preload("res://scripts/hint_bar.gd").new()
-	_hint.oma_hiiri = {"jump": "Hiiri oikea"}
+	_hint.oma_hiiri = {"interact": "Hiiri vasen", "jump": "Hiiri oikea"}
 	_hint.compact = true
 	_hint.centered = true
 	_ui.add_child(_hint)

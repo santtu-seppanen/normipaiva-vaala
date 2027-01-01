@@ -50,6 +50,7 @@ const RULLAVETO := 0.1  # s
 
 var ohjain := false  # pelaaja käyttää ohjainta: ohjeissa ohjaimen napit
 var merkki := "xbox"  # "xbox", "ps" tai "nintendo": nappien kuvat
+var nappipeli := false  # peli, jossa hiiri vain painaa nappeja (kursori_peliin, hiiri_peliin): ohjeissa A, X ja Y eikä liipaisimia
 var testi_fokus := false  # testi: ikkunan vaihto pysäyttää pelin myös testiajossa
 
 var odottaa := Callable()  # asetukset odottavat uutta nappia: seuraava painallus menee tälle (koodi) eikä peliin
@@ -240,14 +241,21 @@ func rullan_veto() -> float:
 # --- Klikkaukset ja kursori ------------------------------------------------------------------------------------------------------
 
 ## Peli osoittaa näkyvällä kursorilla (kohteita klikataan) tai lukee hiiren napit itse; palautuu, kun solmu poistuu.
-func kursori_peliin(n: Node) -> void:
+## tahtaa = oikea tatti tähtää: ohjaimen ohjeissa näkyvät silloin liipaisimet, muuten A, X ja Y.
+func kursori_peliin(n: Node, tahtaa := false) -> void:
 	CamCtl.free_mouse = true
-	n.tree_exiting.connect(func() -> void: CamCtl.free_mouse = false)
+	nappipeli = not tahtaa
+	n.tree_exiting.connect(func() -> void:
+		CamCtl.free_mouse = false
+		nappipeli = false)
 
 
-func hiiri_peliin(n: Node) -> void:
+func hiiri_peliin(n: Node, tahtaa := false) -> void:
 	CamCtl.need_mouse = true
-	n.tree_exiting.connect(func() -> void: CamCtl.need_mouse = false)
+	nappipeli = not tahtaa
+	n.tree_exiting.connect(func() -> void:
+		CamCtl.need_mouse = false
+		nappipeli = false)
 
 
 ## Liikkuiko kursori tässä ruudussa? Kohteen voi vaihtaa osoittamalla, mutta paikallaan oleva kursori ei vie näppäinvalintaa.
@@ -275,6 +283,15 @@ func osoitettu(cam: Camera3D, pisteet: Array, sade: float) -> int:
 ## Painettiinko toiminnon hiiren nappi (asetuksista, interact = vasen, jump = oikea) tässä ruudussa?
 func klikattu(action := "interact") -> bool:
 	return _klikit.has(int(Settings.hiiren(action)))
+
+
+## Näppäin tai sen hiiren nappi pelissä, jossa hiiri on varattu pelille (need_mouse tai free_mouse): interact = vasen, jump = oikea.
+func painettu(action: String) -> bool:
+	return Input.is_action_just_pressed(action) or klikattu(action)
+
+
+func pohjassa(action: String) -> bool:
+	return Input.is_action_pressed(action) or Settings.hiiri_alhaalla(action)
 
 
 ## Klikkauksen tai kursorin paikka (px, näkymän koordinaatit).
@@ -886,7 +903,7 @@ func toiminnon_nappi(toiminto: String) -> String:
 		"inventory":
 			return _nimi("pyora")
 		"hop":
-			return _nimi("hyppy")
+			return "" if pelissa else _nimi("hyppy")  # minipelissä sama näppäin on jump
 	if toiminto == "mount" and pelissa:
 		return _nimi("takaisin")
 	if toiminto in ["pause", "bell"] and _tila == "lista" or toiminto == "pause" and _tila in ["kartta", "vihko", "pyora"]:

@@ -68,7 +68,7 @@ static func ohjaimen_napit(spec: String, oma: Variant = null) -> PackedStringArr
 	var osat := spec.replace(Lopetus.MERKKI, "").split(" / ")
 	if osat[0].begins_with("("):
 		return osat[0].split(" ")
-	var tahtaa: bool = CamCtl.need_mouse or CamCtl.free_mouse
+	var tahtaa: bool = (CamCtl.need_mouse or CamCtl.free_mouse) and not Syote.nappipeli
 	if tahtaa and not osat[0] in HIIRET and Settings.hiiri_napille(osat[0], oma) != "":
 		osat = PackedStringArray([Settings.hiiri_napille(osat[0], oma)]) + osat
 	elif not tahtaa and osat.size() > 1 and osat[0] in HIIRET:

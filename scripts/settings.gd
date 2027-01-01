@@ -497,6 +497,11 @@ func napin_nimi(action: String) -> String:
 	return action_key(action)
 
 
+## Sama hakasissa puheeseen ja ruudulle piirrettyyn tekstiin: "[E]" tai ohjaimella "(A)".
+func teksti(action: String) -> String:
+	return napin_nimi(action) if Syote.ohjain else cap(action)
+
+
 ## Vaihtaa ohjetekstin oletusnäppäimet ([E]) valittuihin.
 func key_hint(s: String) -> String:
 	if values.keys.is_empty() or not "[" in s:

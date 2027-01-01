@@ -163,7 +163,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_mouse_moved(rel)
 	elif event is InputEventMouseButton and event.pressed:
-		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not CamCtl.free_mouse:
 			return  # hiiri ei vielä lukittu (CamCtl lukitsee sen seuraavalla framella)
 		if event.button_index == Settings.hiiren("interact"):
 			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not _klikkaa(event.position):

@@ -72,6 +72,7 @@ func _ready() -> void:
 	add_to_group("ohjain")
 	_prev_cam = get_viewport().get_camera_3d()
 	_hiiri0 = Input.mouse_mode
+	Syote.kursori_peliin(self, true)  # muuten kamera lukitsee kursorin ja hiiren vasen painaisi myös Valmis
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if tex == null:
 		tex = ImageTexture.create_from_image(img)

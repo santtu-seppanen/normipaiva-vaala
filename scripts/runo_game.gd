@@ -141,6 +141,7 @@ func _build_hud() -> void:
 	_c.gui_input.connect(_gui)
 	_hud.add_child(_c)
 	_keys = preload("res://scripts/hint_bar.gd").new()
+	_keys.ikkuna = true
 	_keys.oma_hiiri = {"interact": "Hiiri vasen"}  # kortin klikkaus
 	_keys.compact = true
 	_keys.centered = true

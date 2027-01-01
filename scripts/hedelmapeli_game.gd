@@ -97,6 +97,7 @@ var _kouruvalo: OmniLight3D
 
 func _start() -> void:
 	super()
+	kursori(true)  # koneen nappeja painetaan hiirellä
 	_kouru = _uusi_kasa(Kone.KOURU, Kone.KOURU_Y, KOURU_ENINT)
 	_lisavalo(Vector3(-0.1, 1.95, 1.25), 0.35)
 	_kouruvalo = OmniLight3D.new()

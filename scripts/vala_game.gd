@@ -1010,7 +1010,7 @@ func _draw_ui() -> void:
 			var nw := 380.0 * k
 			var nr := Rect2(cx - nw * 0.5, s.y - 262 * k, nw, 66 * k)
 			MG.box(_ui, nr, Color(0.25, 0.18, 0.05, 0.92), int(10 * k), int(3 * k), Color(1.0, 0.85, 0.3), 2)
-			_ui.draw_string(font, nr.position + Vector2(0, 28 * k), "PIDÄTÄ NAURU: %s" % Settings.cap("back"), HORIZONTAL_ALIGNMENT_CENTER, nw, int(20 * k), Color(1.0, 0.9, 0.5))
+			_ui.draw_string(font, nr.position + Vector2(0, 28 * k), "PIDÄTÄ NAURU: %s" % Settings.teksti("back"), HORIZONTAL_ALIGNMENT_CENTER, nw, int(20 * k), Color(1.0, 0.9, 0.5))
 			_ui.draw_rect(Rect2(nr.position.x + 20 * k, nr.position.y + 42 * k, (nw - 40 * k) * clampf(float(_giggle.t) / NAURU_S, 0.0, 1.0), 10 * k), Color(1.0, 0.85, 0.3))
 	elif phase == "vala" and not _segs.is_empty():
 		# Aikajana: harmaa = esilukija lukee (ole hiljaa), kulta = joukko toistaa (huuda). Soittoviiva 30 % kohdalla.

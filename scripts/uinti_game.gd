@@ -135,6 +135,7 @@ func _ready() -> void:
 	_keys = HintBar.new()
 	_keys.compact = true
 	_keys.centered = true
+	_keys.oma_hiiri = {"interact": "Hiiri vasen", "jump": "Hiiri oikea"}
 	_ui.add_child(_keys)
 	_huutelu.rivit = HUUDOT
 	_huutelu.yla_raja = 92.0
@@ -390,13 +391,13 @@ func _nappaimet() -> void:
 	if Lopetus.pyydetty(malli.vaihe != "loppu"):
 		_lopeta()
 		return
-	var toiminto := Input.is_action_just_pressed("interact")
-	var hyppy := Input.is_action_just_pressed("jump")
+	var toiminto := Syote.painettu("interact")
+	var hyppy := Syote.painettu("jump")
 	match String(malli.u[0].vaihe):
 		"lauta":
 			if (hyppy or toiminto) and _t > 0.3:
 				malli.jannita(true)
-			elif not Input.is_action_pressed("jump") and not Input.is_action_pressed("interact"):
+			elif not Syote.pohjassa("jump") and not Syote.pohjassa("interact"):
 				malli.jannita(false)
 		"liuku", "uinti":
 			if hyppy:

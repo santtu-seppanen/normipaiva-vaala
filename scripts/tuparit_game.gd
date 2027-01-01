@@ -830,4 +830,4 @@ func _piirra_loppu(s: Vector2) -> void:
 	var c := Color(0.3, 0.14, 0.06, a)
 	_hud_c.draw_string(f, r.position + Vector2(0, 46), ots, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 30, c)
 	_hud_c.draw_string(f, r.position + Vector2(0, 84), "Tunnelma %d %%   Huomautuksia %d   Rikki %d" % [roundi(tunnelma * 100.0), varoitukset, rikki], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 20, c)
-	_hud_c.draw_string(f, r.position + Vector2(0, 124), Settings.cap("interact") + " Siitariin", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, Color(0.45, 0.3, 0.16, a))
+	_hud_c.draw_string(f, r.position + Vector2(0, 124), Settings.teksti("interact") + " Siitariin", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, Color(0.45, 0.3, 0.16, a))

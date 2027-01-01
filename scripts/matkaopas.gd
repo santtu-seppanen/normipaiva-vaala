@@ -52,6 +52,7 @@ func _ready() -> void:
 	_hand.font_names = PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
 		"Noteworthy", "sans-serif"])
 	_keys = preload("res://scripts/hint_bar.gd").new()
+	_keys.ikkuna = true
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)

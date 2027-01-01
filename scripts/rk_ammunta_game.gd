@@ -130,6 +130,8 @@ var _mitali := ""
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	CamCtl.free_mouse = false
+	Syote.hiiri_peliin(self, true)  # hiiri tähtää, vasen laukaisee ja oikea pidättää hengitystä
 	layer = 7
 	if rng.seed == 0:
 		rng.randomize()
@@ -154,6 +156,7 @@ func _ready() -> void:
 	_keys = HintBar.new()
 	_keys.compact = true
 	_keys.centered = true
+	_keys.oma_hiiri = {"interact": "Hiiri vasen", "jump": "Hiiri oikea"}
 	add_child(_keys)
 	_build_world()
 	_line = Node3D.new()
@@ -608,12 +611,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 			and not Touch.active:
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 		_hiiri += CamCtl.liike(ev) * Vector2(1.0, inv) * float(Settings.get_v("mouse_sens_fps")) \
-			* (0.5 if Input.is_action_pressed("jump") or Input.is_action_pressed("sprint") else 1.0)
+			* (0.5 if Syote.pohjassa("jump") or Input.is_action_pressed("sprint") else 1.0)
 
 
 func _read_input(delta: float) -> void:
 	if phase in ["taulu", "ruotu", "loppuruotu"]:  # E ohittaa, ei lopeta harjoitusta
-		if Input.is_action_just_pressed("interact"):
+		if Syote.painettu("interact"):
 			advance()
 		return
 	if Lopetus.pyydetty(not phase in ["varustus", "tulos", "rike"]):
@@ -623,10 +626,10 @@ func _read_input(delta: float) -> void:
 		toggle_muffs()
 	match phase:
 		"varustus", "lataa", "tulos", "rike":
-			if Input.is_action_just_pressed("interact"):
+			if Syote.painettu("interact"):
 				advance()
 		"valmis", "lopeta":
-			if Input.is_action_just_pressed("interact"):
+			if Syote.painettu("interact"):
 				shoot()  # ennen TULTA tai LOPETA TULI -komennon jälkeen: rike
 		"ammunta":
 			if _hiiri != Vector2.ZERO:
@@ -638,8 +641,8 @@ func _read_input(delta: float) -> void:
 			if mv.length() > 0.01:
 				_jerk_t = 0.0
 			aim += mv * 2.2 * fine * delta * (1.0 + float(TEHTAVAT[tehtava].huoj) * 0.3)
-			set_hold(Input.is_action_pressed("jump"))
-			if Input.is_action_just_pressed("interact"):
+			set_hold(Syote.pohjassa("jump"))
+			if Syote.painettu("interact"):
 				shoot()
 
 

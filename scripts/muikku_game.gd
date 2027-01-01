@@ -492,7 +492,7 @@ func start_lift(i: int) -> void:
 	_me.play("Crouch_Idle", 0.15)
 	_net_strip.visible = true
 	_frame_lift()
-	_say("Verkko nousee. %s ja %s vuorotellen: vedä käsi kerrallaan." % [Settings.cap("left"), Settings.cap("right")], 3.0)
+	_say("Verkko nousee. %s ja %s vuorotellen: vedä käsi kerrallaan." % [Settings.teksti("left"), Settings.teksti("right")], 3.0)
 
 
 func _lift_pos() -> Vector3:
@@ -578,7 +578,7 @@ func pull(hand: int) -> void:
 		if _tension >= 1.0:
 			_tear()
 		else:
-			_say("Kiinni pohjassa! Anna löysää (%s)." % Settings.cap("back"), 1.4)
+			_say("Kiinni pohjassa! Anna löysää (%s)." % Settings.teksti("back"), 1.4)
 		return
 	if hand == _last_hand:
 		_say("Sama käsi: verkko lipsahti.", 1.0)

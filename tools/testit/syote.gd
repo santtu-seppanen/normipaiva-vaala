@@ -299,7 +299,13 @@ func _peliohjain() -> void:
 	await _ohjain_painallus(JOY_BUTTON_B)
 	_ok(not main._paper.visible and not main.menu.visible, "B sulkee kartan")
 	# Valintapyörä: napautus = reppu, pito ja tatti = valinta
-	await _ohjain_painallus(JOY_BUTTON_LEFT_SHOULDER)
+	if Engine.get_frames_per_second() < 15.0:  # kuva-ajo ilman näytönohjainta: kaksi ruutua on jo pidempi kuin napautus (0,18 s)
+		print("SY ohitettu: LB napautus (%d kuvaa/s)" % Engine.get_frames_per_second())
+		Input.action_press("inventory")
+		await _ruudut(2)
+		Input.action_release("inventory")
+	else:
+		await _ohjain_painallus(JOY_BUTTON_LEFT_SHOULDER)
 	await _ruudut(4)
 	_ok(main._journal.visible, "LB napautus avaa repun")
 	var valilehti: int = main._journal._tab_index()

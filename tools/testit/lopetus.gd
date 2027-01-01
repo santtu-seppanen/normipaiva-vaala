@@ -361,6 +361,51 @@ const KAIKKI := {
 }
 
 
+## Peli: [teko, mitta, näppäin tai hiiren nappi (rulla), Shift mukana]. Pelin muuttujan pitää muuttua (V-1006, V-1008): pelit, joita
+## pelisyote.tscn ei voi avata ilman paikkaansa. Muut: pelisyote.gd.
+const TEOT := {
+	"terva": [["W tähtää", "_pitch", KEY_W, false], ["Shift + D tähtää", "_yaw", KEY_D, true]],
+	"lauteet": [["D tähtää", "_yaw", KEY_D, false], ["W tähtää", "_pitch", KEY_W, false]],
+	"laituri": [["D tähtää", "_yaw", KEY_D, false]], "kivet": [["D tähtää", "_yaw", KEY_D, false]], "kiuas": [["D tähtää", "_yaw", KEY_D, false]],
+	"ovi": [["D tähtää", "_yaw", KEY_D, false]], "rappana": [["D tähtää", "_yaw", KEY_D, false]], "ampiaiset": [["D tähtää", "_yaw", KEY_D, false]],
+	"pa": [["W tähtää", "_pitch", KEY_W, false]], "tervahauta": [["Shift + D tähtää", "_yaw", KEY_D, true]], "ranni": [["W tähtää", "_pitch", KEY_W, false]],
+	"keitto": [["rulla säätää liekkiä", "_flame", MOUSE_BUTTON_WHEEL_UP, false], ["hiiren oikea perkaa", "_gut_step", MOUSE_BUTTON_RIGHT, false]],
+	"cooper": [["rulla säätää vauhtia", "_pace", MOUSE_BUTTON_WHEEL_UP, false]],
+}
+
+
+func _teot(nimi: String) -> void:
+	for t: Array in TEOT.get(nimi, []):
+		var g: Variant = main._cooper_game if nimi == "cooper" else _ryhmasta()
+		if g == null:
+			_ok(false, "%s: %s: peliä ei löydy" % [nimi, t[0]])
+			return
+		var n := 0
+		if nimi == "cooper":
+			while g._phase != "juoksu" and n < 1200:  # lähtökäskyt ensin
+				await get_tree().process_frame
+				n += 1
+		var ennen: Variant = g.get(t[1])
+		if t[3]:
+			_nappain(KEY_SHIFT, true)
+		if t[2] < 10:
+			for alas: bool in [true, false]:
+				var ev := InputEventMouseButton.new()
+				ev.button_index = t[2] as MouseButton
+				ev.pressed = alas
+				Input.parse_input_event(ev)
+				await _ruudut(1)
+			await _s(0.2)
+		else:
+			_nappain(t[2], true)
+			await _s(0.25)
+			_nappain(t[2], false)
+		if t[3]:
+			_nappain(KEY_SHIFT, false)
+		await _ruudut(2)
+		_ok(g.get(t[1]) != ennen, "%s: %s (%s -> %s)" % [nimi, t[0], ennen, g.get(t[1])])
+
+
 ## Kuva pelkästä käyttöliittymästä valinnalla --rivikuvat (--nopea pitää 3D:n pois). Ensimmäinen piirto vie ohjelmallisella piirrolla minuutteja ja
 ## gigatavuja, koska koko maailma viedään silloin näytönohjaimelle (varuskunta yli 7 Gt).
 func _rivikuva(nimi: String) -> void:
@@ -452,6 +497,7 @@ func _kaikki(paikka: String) -> void:
 			eivat.append("%s (tila %s, '%s')" % [nimi, main.state, main._msg.text.left(60)])
 			continue
 		await _ohjerivi(nimi)
+		await _teot(nimi)
 		var kesken: bool = Lopetus.kesken()
 		await _napauta(KEY_F)
 		await _s(0.4)

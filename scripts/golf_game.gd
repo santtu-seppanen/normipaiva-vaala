@@ -153,11 +153,8 @@ func _build_hud() -> void:
 	add_child(_hud)
 	_hud_c = Control.new()
 	_hud_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_hud_c.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hud_c.mouse_filter = Control.MOUSE_FILTER_IGNORE  # hiiren liike tähtää (_unhandled_input), klikkaus luetaan _process:ssa
 	_hud_c.draw.connect(_draw_hud)
-	_hud_c.gui_input.connect(func(e: InputEvent) -> void:
-		if Settings.klikkaus(e):
-			paina())
 	_hud.add_child(_hud_c)
 	_keys = preload("res://scripts/hint_bar.gd").new()
 	_keys.oma_hiiri = {"jump": "Hiiri vasen"}  # paina
@@ -1235,7 +1232,7 @@ func _process(delta: float) -> void:
 	if Lopetus.pyydetty(_vaihe != "kortti"):
 		_lopeta(true)
 		return
-	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact"):
+	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact") or Syote.klikattu():
 		paina()
 	_teksti_t -= delta
 	_iso_t -= delta
@@ -1264,6 +1261,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseMotion and _vaihe == "tahtays" and not _ohi and _hiiri_tahtaa and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
 			and not get_tree().paused and not Touch.active:
 		suuntaa(CamCtl.liike(ev).x * HIIRI * float(Settings.get_v("mouse_sens_fps")) * (0.5 if _maila == "putti" else 1.0))
+		get_viewport().set_input_as_handled()
 
 
 func _nappaimet() -> void:

@@ -252,13 +252,12 @@ func _hud_esteet(s: Vector2) -> Array:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		match event.button_index:
-			MOUSE_BUTTON_RIGHT:
-				return  # oikea nappi pohjassa: silmä etsimeen (_process)
-			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-				if _zoom > 0.5:
-					_tarkenna(0.0035 * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0))
-				return
+		if event.button_index == Settings.hiiren("jump"):
+			return  # oikea nappi pohjassa: silmä etsimeen (_process)
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if _zoom > 0.5:
+				_tarkenna(0.0035 * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0))
+			return
 	super(event)
 
 

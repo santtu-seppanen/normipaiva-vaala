@@ -1,6 +1,6 @@
 # Ohjauksen suunnitelma
 
-**Lopullinen suunnitelma 1.1.2027. Valintapyörä ja liikkuminen on tehty, muu odottaa.** Esikuvina ovat GTA V ja Red Dead Redemption 2 tietokoneella. Peliä pelataan Windowsilla,
+**Suunnitelma 1.1.2027, kokonaan toteutettu. Tuntuma säädetään vielä kädessä kokeilun mukaan (V-1013, V-1015, V-1028).** Esikuvina ovat GTA V ja Red Dead Redemption 2 tietokoneella. Peliä pelataan Windowsilla,
 Macilla ja Linuxilla, vasen käsi näppäimistöllä ja oikea hiirellä. Peliohjain tulee rinnalle. Mitään ei poisteta, ja omat näppäimet säilyvät.
 Nykyinen ohjaus: [ohjaus.md](ohjaus.md).
 
@@ -68,11 +68,11 @@ Yhteiset korjaukset, tärkein ensin:
 6. **Valintapyörä ja C katso taakse** (tehty).
 7. **Ohjeissa näkyy hiiren nappi ensin** (tehty) ja E toisena, koska E ja W painetaan samalla sormella.
 8. **Juoksun lukitus asetuksiin** (tehty): yksi Shiftin painallus pitää juoksun päällä. Oletuksena Shiftiä pidetään pohjassa kuten nyt.
-9. **Kaiken, minkä saa rullalla, saa myös näppäimillä,** ja vieritys toimii kannettavan ohjauslevyllä (V-1011).
-10. **Peli menee tauolle, kun ikkuna vaihtuu** (V-1012). Tämän saa asetuksista pois.
-11. **Kaikki näppäimet saa vaihtaa,** myös Esc ja nyt kiinteät (V-1003). Pelaajan jo vaihtamiin näppäimiin ei kosketa.
+9. **Kaiken, minkä saa rullalla, saa myös näppäimillä** (tehty: X ja Z), ja vieritys toimii kannettavan ohjauslevyllä (V-1011: Macilla kokeilematta).
+10. **Peli menee tauolle, kun ikkuna vaihtuu** (tehty). Tämän saa asetuksista pois.
+11. **Kaikki näppäimet saa vaihtaa,** myös Esc ja ennen kiinteät (tehty). Pelaajan jo vaihtamiin näppäimiin ei kosketa.
 
-Pelikohtaiset korjaukset (nykyiset näppäimet jäävät rinnalle):
+Pelikohtaiset korjaukset (tehty 1.1.2027, entiset näppäimet toimivat rinnalla):
 
 | Korjaus | Pelit |
 |---|---|
@@ -82,7 +82,7 @@ Pelikohtaiset korjaukset (nykyiset näppäimet jäävät rinnalle):
 | Myös näppäimillä voi tähdätä | tikanheitto, metsästys, ampiaispesä, halonhakkuu, laituri, savusaunan lauteet, ovi, räppänä ja kivet, tynnyrisaunan ja Horizonin korjaus, Horizonin maalaus, rönttöset, rotko |
 | Myös hiirellä voi tähdätä | golf, kertausharjoituksen ammunta, penkkarit, Pappa-Tunturi-turnajaiset |
 | Oikea nappi tarkentaa | karhun kuvaus, lintubongaus, kuvakirkko, ammunta (hengitys) |
-| Oikea nappi on toinen teko | yövahti (halko), salainen maalaus ja rotko (ravista), räkäleima (kostuta), pajatso (peukalo), kipinävuoro (vaihda halko), keittokoju (perkaa), vaalihuone (käännytä), torimyynti (hylkää), lotto (loput), Mega Manta (juo) |
+| Oikea nappi on toinen teko | yövahti (halko), salainen maalaus ja rotko (ravista), räkäleima (kostuta), pajatso (peukalo), kipinävuoro (pilke; halon vaihto on Q), keittokoju (perkaa), vaalihuone (käännytä), torimyynti (hylkää), lotto (loput), Mega Manta (juo) |
 | Vasen nappi ja E toimivat Välilyönnin rinnalla | golf, korkkiläpsy, Mega Manta, uinti, laulu, kiihdytyskisa, laiturihyppy, patsaan hatutus, rullalautailu |
 
 ## Mitä esikuvista ei kopioida
@@ -97,9 +97,9 @@ Ennallaan pysyvät hiirellä tehtävät työt (sahaus, kaulinta, maalaus, hankau
 ## Järjestys
 
 1. **Liikkuminen ja hiiri:** korjaukset 1–8 on tehty 1.1.2027.
-2. **Asetukset:** korjaukset 9–11.
-3. **Pelikohtaiset korjaukset** taulukon mukaan. Jokainen peli ajetaan näppäimistöllä, hiirellä ja vaihdetuilla näppäimillä.
-4. **Peliohjain** samoilla säännöillä: A pääteko, X toinen teko, LT tarkenna, LB valintapyörä, Y kyytiin ja pois, B takaisin (minipelissä pito lopettaa) ja
+2. **Asetukset:** korjaukset 9–11 on tehty 1.1.2027.
+3. **Pelikohtaiset korjaukset** taulukon mukaan on tehty 1.1.2027. Testit painavat oikeat klikkaukset, rullan ja näppäimet (`pelisyote`, `mokkilopetus`).
+4. **Peliohjain** on tehty 1.1.2027 samoilla säännöillä ([ohjaus.md](ohjaus.md)): A pääteko, X toinen teko, LT tarkenna, LB valintapyörä, Y kyytiin ja pois, B takaisin (minipelissä pito lopettaa) ja
    Menu tauko; ajossa RT kaasu, LT jarru ja RB käsijarru. Ohjeet näyttävät näppäimet, kunnes ohjaimen nappia painetaan.
 
 Vikalistan rivi poistetaan vasta, kun korjaus on todennettu. Tuntuma (kääntönopeus, F:n pidon pituus, pyörän herkkyys) säädetään kädessä kokeilun mukaan.

@@ -885,6 +885,19 @@ ja puhevihje. Ilman `--headless` (`--nopea`) myös oikea klikkaus ja kuvat kaiki
 vertaa ikkunassa (`--ei-kuvia ... --nopea`) ohjeen hiiren nappia hiiren oikeaan lukkoon (`Settings.hiiri_nyt`). Kaksi ikkuna-ajoa samalla X-näytöllä kilpailee hiiren lukosta: aja ne eri näytöillä tai peräkkäin.
 `tscn tools/testit/kuvakirkko_kuvat.tscn --osa=oikea` ja `karhukatko_kuvat.tscn --osa=oikea`: hiiren oikea nappi nostaa kiikarin ja etsimen (`Ohjerivi.oikea_nostaa`).
 
+`tools/testit/aja.sh [--headless] scene mokkisyote [--osa=asetukset|ohjain]` (`tools/testit/syote.gd`, noin minuutti): yhteinen syötekerros `scripts/syote.gd` oikeilla tapahtumilla: omat näppäimet,
+rulla näppäimillä ja ohjauslevyllä, tauko ikkunan vaihtuessa ja synteettinen peliohjain (kävely, ajo, valikot, kartta, vihko, pyörä, minipeli, napin vaihto). Ilman `--headless` kuvat asetuksista ja ohjaimen ohjeista.
+`tscn tools/testit/pelisyote.tscn [--peli=sotku,golf]` (`pelisyote.gd`): 22 minipeliä ilman maailmaa: klikkaukset, rulla, näppäintähtäys, oikea nappi ja ohjain, ja pelin oman muuttujan pitää muuttua.
+Hiirellä tähtääminen vaatii ikkunan (kaapattu hiiri): ilman näytönohjainta aja Godot suoraan `--rendering-method gl_compatibility` ja testille `--nopea`. Pelit, jotka tarvitsevat paikkansa, testaa
+`mokkilopetus --osa=...` (lista `TEOT`), joka tulostaa myös jokaisen pelin ohjaimen ohjerivin (`OHJAINRIVI`) ja hylkää rivin, jossa on näppäimistön nimiä.
+
+**Uuden minipelin syöte** (`scripts/syote.gd`): peli lukee toimintoja (`interact`, `jump`, `bell`, liikenäppäimet), ja ohjain toimii silloin itsestään. Muu kerrotaan `Syote`:lle:
+- **Hiiri pelille:** `Syote.hiiri_peliin(self)` (lukittu hiiri) tai `Syote.kursori_peliin(self)` (näkyvä kursori); toinen parametri `true`, jos hiirellä tähdätään (ohjaimen ohjeissa RT ja LT). Silloin asetusten hiiren napit eivät paina toimintoja, joten lue teko
+  `Syote.painettu("interact")` ja `Syote.pohjassa("jump")`. Älä lue klikkausta erikseen `gui_input`:sta: se painaisi toisen kerran. Koko ruudun `Control` on `MOUSE_FILTER_IGNORE`, muuten se syö hiiren liikkeen.
+- **Kohteet:** `Syote.osoitettu(kamera, pisteet, säde)` palauttaa kursorin alla olevan kohteen. **Rulla:** `Syote.rulla()` (pykälä) tai `Syote.rullan_veto()` (säätö -1..1).
+- **Näppäintähtäys:** `Syote.tahtays(delta)` antaa liikkeen kuten hiiri, `Syote.nappaimet_hiirena(delta)` siirtää kursoria.
+- **Ohjain:** poikkeukset vakiolla `OHJAIN` (rooli: toiminto, `"analogi"`, `"ajo"`, `"ristikko": "rulla"`), periytyvissä metodilla `ohjaimen_asettelu()`. Jos peli ei ole ryhmässä `minipeli`, lisää se ryhmään `ohjain`.
+
 **Ohjerivin teksti:** kirjoita `Settings.cap("interact")`; `hint_bar.gd` lisää hiiren napin kuvan eteen (`scripts/nappain.gd`), jos nappi tekee saman asetusten mukaan (`Settings.hiiri_napille`). Jos peli
 lukee klikkaukset itse, kerro se: `Settings.cap("interact", "Hiiri vasen")` yhdelle napille tai `_keys.oma_hiiri = {"interact": "Hiiri vasen"}` koko riville; `{}` = klikkaus tekee muuta kuin näppäimet
 (esim. kortin valinta). `kota_minigame.gd`:n perilliset vastaavat `_hiiren_napit()`:llä. Hiiren liike on `[Hiiri]`, `[Hiiri sivulle]` tai `[Hiiri pystyyn]` ja rulla `[Rulla]`; ne tulevat ennen näppäimiä:

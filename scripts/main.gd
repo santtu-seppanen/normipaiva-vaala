@@ -4256,7 +4256,6 @@ func _start_ammunta(force := false) -> bool:
 		w.controls_enabled = false
 	_hud.visible = false
 	_hint.text = ""
-	CamCtl.free_mouse = true
 	var g := RkAmmuntaGame.new()
 	g.drunk = _hand_shake()
 	g.finished.connect(_on_ammunta_finished)

@@ -63,6 +63,7 @@ func _ready() -> void:
 	_draw_node.draw.connect(_draw_menu)
 	add_child(_draw_node)
 	_keys = preload("res://scripts/hint_bar.gd").new()  # näppäinohjeet hattuina, näppäimet asetuksista
+	_keys.ikkuna = true
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)
