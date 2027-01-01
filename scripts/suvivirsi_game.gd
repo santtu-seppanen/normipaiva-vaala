@@ -221,7 +221,9 @@ func _build_stage() -> void:
 	_stage.add_child(we)
 	var sun := DirectionalLight3D.new()  # aamun valo vasemman seinän kattoikkunanauhasta (kirkkosali.gd _auringon_rajaus)
 	sun.rotation_degrees = Vector3(-33, -49, 0)
-	sun.light_energy = 0.95
+	sun.light_energy = 0.55  # valkoinen tiiliseinä on jo päivänvalossa kirkas: voimakkaampi laikku palaa puhki (V-815)
+	sun.light_angular_distance = 1.2  # laikkujen reunat pehmenevät (ikkuna on 6 m seinästä)
+	sun.shadow_blur = 2.2
 	sun.light_color = Color(1.0, 0.84, 0.56)
 	sun.directional_shadow_max_distance = 34.0
 	sun.shadow_enabled = true
