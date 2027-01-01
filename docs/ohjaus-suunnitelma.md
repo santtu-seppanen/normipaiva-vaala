@@ -1,6 +1,6 @@
 # Ohjauksen suunnitelma
 
-**Suunnitelma 1.1.2027, kokonaan toteutettu. Tuntuma säädetään vielä kädessä kokeilun mukaan (V-1013, V-1015, V-1028).** Esikuvina ovat GTA V ja Red Dead Redemption 2 tietokoneella. Peliä pelataan Windowsilla,
+**Suunnitelma 1.1.2027, kokonaan toteutettu. Tuntuma säädetään vielä kädessä kokeilun mukaan (V-1013, V-1015, V-1031).** Esikuvina ovat GTA V ja Red Dead Redemption 2 tietokoneella. Peliä pelataan Windowsilla,
 Macilla ja Linuxilla, vasen käsi näppäimistöllä ja oikea hiirellä. Peliohjain tulee rinnalle. Mitään ei poisteta, ja omat näppäimet säilyvät.
 Nykyinen ohjaus: [ohjaus.md](ohjaus.md).
 
