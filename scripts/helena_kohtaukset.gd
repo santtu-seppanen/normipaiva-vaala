@@ -1,7 +1,7 @@
 extends RefCounted
 ## Helenan ja pelaajan läheiset hetket cutscene.gd:n kameralla (cs): halaus lupauksen jälkeen Siitarissa, ensisuudelma linnan
 ## raunioilla (cutscene.gd helena_linna kutsuu suudelma()) ja kotiaamun kahvit Kajaanin kämpässä. Kylpyhuone ja suihkun vesi
-## ovat yhteisiä suihkupelille (suihku_kaksin_game.gd): kaakeloitu väliseinä on rinnan korkeudella.
+## ovat yhteisiä suihkupelille (suihku_kaksin_game.gd): suihkuverhon alaosa on maitomaista muovia, yläosa kirkasta.
 ## Testikohdat (cs.test_pysayta): "halaus", "linna_lippis", "linna_suukko", "aamukahvi".
 
 const B := preload("res://scripts/build.gd")
@@ -16,7 +16,8 @@ const LIPPIS := "Ota se lippis pois."
 const SUUKON_JALKEEN := "No niin. Ny se on sovittu."
 const SUUKKO := {"suu_torvi": 0.75, "silma_v": 1.0, "silma_o": 1.0, "kulmat_ylos": 0.12}
 const KAHVI := [["helena", "Helena", "Sulla on vielä samppoota korvassa."], ["pelaaja", "Sankari", "Ihan normipäivää."]]
-const SEINA := 1.41  # väliseinän yläreuna: hartioiden alapuolella
+const VERHO_H := 1.72
+const VERHO_RAJA := 1.41  # verhon maitomaisen osan yläreuna lattiasta: hartioiden alapuolella
 const MARKA := 0.5  # märkien hiusten tummuus
 
 var cs: Node
@@ -183,7 +184,7 @@ static func _pala(p: Node3D, koko: Vector3, paikka: Vector3, mat: Material) -> M
 	return mi
 
 
-## 60-luvun kerrostalon kylpyhuone: kaakelit, suihku väliseinän takana, peilikaappi ja lamppu. Origo väliseinän juuressa, +Z = kamera.
+## 60-luvun kerrostalon kylpyhuone: kaakelit, amme ja suihkuverho. Origo verhon kohdalla, +Z = kamera.
 static func kylpyhuone(p: Node3D) -> void:
 	var kaakeli := K.tapetti(Color(0.86, 0.9, 0.88), Color(0.8, 0.86, 0.84), Color(0.6, 0.66, 0.65), 7, 0.15, 0.05)
 	var raita := K.emali(Color(0.25, 0.45, 0.5))
@@ -195,12 +196,39 @@ static func kylpyhuone(p: Node3D) -> void:
 	for sx: float in [-1.0, 1.0]:
 		_pala(p, Vector3(0.1, 2.5, 3.4), Vector3(sx * 1.2, 1.2, 0.6), kaakeli)
 	_pala(p, Vector3(2.3, 0.06, 0.012), Vector3(0, 1.72, -0.945), raita)
-	_pala(p, Vector3(2.3, SEINA, 0.1), Vector3(0, SEINA / 2.0, 0), kaakeli)  # väliseinä
-	_pala(p, Vector3(2.3, 0.025, 0.13), Vector3(0, SEINA + 0.0125, 0), vaalea)
-	# Shampoopullo ja saippua väliseinän päällä, pyyhkeet koukuissa.
-	B.mesh(p, B.cyl(0.032, 0.036, 0.17, 18), Vector3(0.86, SEINA + 0.11, 0.0), Color(0.2, 0.6, 0.35))
-	B.mesh(p, B.cyl(0.016, 0.016, 0.03, 14), Vector3(0.86, SEINA + 0.21, 0.0), Color(0.95, 0.95, 0.95))
-	_pala(p, Vector3(0.08, 0.025, 0.05), Vector3(0.68, SEINA + 0.038, 0.01), K.emali(Color(0.95, 0.85, 0.72)))
+	# Amme ja suihkuverho tangossa: verhon yläosa on kirkas, alaosa maitomainen (suihkuverho.gdshader).
+	_pala(p, Vector3(2.3, 0.56, 0.05), Vector3(0, 0.28, 0.16), vaalea)
+	_pala(p, Vector3(2.3, 0.05, 0.12), Vector3(0, 0.58, 0.14), vaalea)
+	K.putki(p, Vector3(-1.15, 2.06, 0.06), Vector3(1.15, 2.06, 0.06), 0.012, K.kromi())
+	var verho := MeshInstance3D.new()
+	var taso := PlaneMesh.new()
+	taso.size = Vector2(2.24, VERHO_H)
+	taso.orientation = PlaneMesh.FACE_Z
+	taso.subdivide_width = 240
+	taso.center_offset = Vector3(0, VERHO_H / 2.0, 0)
+	verho.mesh = taso
+	verho.name = "Suihkuverho"
+	verho.position = Vector3(0, 2.03 - VERHO_H, 0.06)
+	var vm := B.shader_mat("res://shaders/suihkuverho.gdshader").duplicate() as ShaderMaterial
+	vm.set_shader_parameter("raja", VERHO_RAJA - verho.position.y)
+	verho.material_override = vm
+	verho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(verho)
+	for i in 12:  # renkaat
+		var rengas := TorusMesh.new()
+		rengas.inner_radius = 0.016
+		rengas.outer_radius = 0.021
+		var mi := MeshInstance3D.new()
+		mi.mesh = rengas
+		mi.material_override = vaalea
+		mi.rotation.z = PI / 2.0
+		mi.position = Vector3(-1.05 + i * 0.191, 2.048, 0.06)
+		p.add_child(mi)
+	# Shampoopullo ja saippua hyllyllä takaseinällä, pyyhkeet koukuissa.
+	_pala(p, Vector3(0.34, 0.02, 0.1), Vector3(0.9, 1.5, -0.89), vaalea)
+	B.mesh(p, B.cyl(0.032, 0.036, 0.17, 18), Vector3(0.98, 1.6, -0.89), Color(0.2, 0.6, 0.35))
+	B.mesh(p, B.cyl(0.016, 0.016, 0.03, 14), Vector3(0.98, 1.7, -0.89), Color(0.95, 0.95, 0.95))
+	_pala(p, Vector3(0.08, 0.025, 0.05), Vector3(0.82, 1.525, -0.88), K.emali(Color(0.95, 0.85, 0.72)))
 	for i in 2:
 		_pala(p, Vector3(0.03, 0.62, 0.3), Vector3(-1.13, 1.55, 0.45 + i * 0.4), K.kangas([Color(0.75, 0.25, 0.2), Color(0.2, 0.35, 0.6)][i], 0, Color(0.9, 0.88, 0.82), Color(0.5, 0.3, 0.3), 0.05))
 	# Suihku: seinäputki ja pää.
@@ -221,6 +249,31 @@ static func kylpyhuone(p: Node3D) -> void:
 	tayte.omni_range = 4.0
 	tayte.position = Vector3(-0.7, 1.7, 1.6)
 	p.add_child(tayte)
+
+
+## Kämpän suihkunurkka yhden hengen suihkupelille (suihku_game.gd): hana mökin mallista. Palauttaa hanan solmun (+Z = hanasta poispäin).
+static func suihkunurkka(p: Node3D) -> Node3D:
+	var kaakeli := K.tapetti(Color(0.86, 0.9, 0.88), Color(0.8, 0.86, 0.84), Color(0.6, 0.66, 0.65), 7, 0.15, 0.05)
+	_pala(p, Vector3(2.2, 0.1, 3.4), Vector3(0.45, -0.05, 1.4), K.lattia(4, Color(0.55, 0.58, 0.56), Color(0.66, 0.68, 0.66), 0.1))
+	_pala(p, Vector3(2.2, 0.1, 3.4), Vector3(0.45, 2.45, 1.4), K.emali(Color(0.93, 0.92, 0.88)))
+	_pala(p, Vector3(2.2, 2.5, 0.1), Vector3(0.45, 1.2, -0.05), kaakeli)
+	_pala(p, Vector3(2.2, 2.5, 0.1), Vector3(0.45, 1.2, 3.1), kaakeli)
+	_pala(p, Vector3(0.1, 2.5, 3.4), Vector3(-0.53, 1.2, 1.4), kaakeli)
+	_pala(p, Vector3(0.1, 2.5, 3.4), Vector3(1.5, 1.2, 1.4), kaakeli)
+	_pala(p, Vector3(2.1, 0.06, 0.012), Vector3(0.48, 1.72, 0.006), K.emali(Color(0.25, 0.45, 0.5)))
+	_pala(p, Vector3(0.012, 0.06, 3.1), Vector3(-0.474, 1.72, 1.5), K.emali(Color(0.25, 0.45, 0.5)))
+	var valo := OmniLight3D.new()
+	valo.light_color = Color(1.0, 0.94, 0.85)
+	valo.light_energy = 0.8
+	valo.omni_range = 4.5
+	valo.position = Vector3(0.6, 2.25, 1.5)
+	valo.shadow_enabled = true
+	p.add_child(valo)
+	var mokki: Node3D = (load("res://scripts/mokki_interior.gd") as GDScript).new()
+	var hana: Node3D = mokki._suihku()
+	mokki.free()
+	p.add_child(hana)
+	return hana
 
 
 ## Suihkun vesi päästä alas ja höyry.

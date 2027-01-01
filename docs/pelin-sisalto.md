@@ -2355,8 +2355,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   taas; loppujen 4–6 jälkeen jatketaan kämpän ovelta, ja kämppä on koti: ovesta ("Kotiin") kerrostaloyksiöön, jossa on
   Vaalan kämpän kalusteet, televisio ja purkamattomat muuttolaatikot (`kamppa_interior.gd` versio "kerrostalo"). Keskustan
   kämpässä on myös makuuhuoneen ovi (kaks huonetta ja keittiö), ja lopun 6 jälkeen Helena on kotona ikkunan ääressä. Kylpyhuoneen
-  ovesta pääsee suihkuun: yksin nopeasti, ja kun Helena on kotona, kerran päivässä **suihku kaksin** (`suihku_kaksin_game.gd`): vesi riittää
-  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (oma tai Helenan tukka ja hartiat) ja suihkun alla huuhdellaan. Helena tykkää
+  ovesta pääsee suihkuun: yksin sama suihkupeli kuin mökillä (`suihku_game.gd`), ja kun Helena on kotona, kerran päivässä **suihku kaksin** (`suihku_kaksin_game.gd`): vesi riittää
+  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (oma tukka, hartiat, selkä ja jalat sekä Helenan tukka ja hartiat; suihkuverhon alaosa on maitomaista muovia) ja suihkun alla huuhdellaan. Helena tykkää
   kuumemmasta vedestä kuin sankari, ja naapurin hana kylmentää veden. Sen jälkeen aamukahvit ikkunan luona. Sängyllä
   päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
   alkavat talosta. Omakotitalo ei muuta loppua, mutta jatko Paapelista (loput 1–3 ja 7) vie sen: 1 pankille,

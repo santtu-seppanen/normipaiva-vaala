@@ -91,6 +91,26 @@ func _lahi(nimi: String, c: Node3D, mista: Vector3) -> void:
 	cam.queue_free()
 
 
+## Toisella kerralla samana päivänä suihku yksin: mökin suihkupeli kämpän suihkunurkassa.
+func _yksin() -> void:
+	var nurkka: Node3D = main.talo_int.get_node_or_null("Suihkunurkka")
+	var g: Node3D = null
+	if nurkka != null:
+		for c in nurkka.get_child(nurkka.get_child_count() - 1).get_children():
+			if c.get_script() == main.SuihkuGame:
+				g = c
+	_ok(g != null and main._minigame_open(), "suihku yksin auki")
+	if g == null:
+		return
+	g.autopilot = true
+	await get_tree().create_timer(4.0).timeout
+	await _kuva("yksin")
+	g._lopetus()
+	await get_tree().create_timer(3.0).timeout
+	_ok(not is_instance_valid(g) and main.talo_int.get_node_or_null("Suihkunurkka") == null and main.talo_int.walker.visible and not main.talo_int.busy,
+		"suihkun jälkeen kotona")
+
+
 ## Suihkupeli: jokainen kohta ja vuoro kuvana, lämmön rajat ja naapuri, sitten botti pelaa loppuun.
 func _suihku() -> void:
 	var g: Node3D = null
@@ -101,7 +121,7 @@ func _suihku() -> void:
 	g.testi_ohjaus = true
 	while g._phase == "alku":
 		await get_tree().process_frame
-	for i in 4:
+	for i in g.KOHDAT.size():
 		var he_pestaan: bool = g.KOHDAT[i].kuka == "he"
 		g._valittu = i
 		g._vuoro_kohde = 0.0 if he_pestaan else 1.0
@@ -153,4 +173,4 @@ func _aamu() -> void:
 	await _loppuun()
 	_ok(main.state == "in_talo" and main.talo_int.walker.visible and main.talo_int.guest_at("ikkuna").visible and main.clock_min - c0 >= 35.0 and main.clock_min - c0 < 60.0, "takaisin kotona (kello %+.0f min)" % (main.clock_min - c0))
 	main._on_talo_acted("suihku")
-	_ok(main.state == "in_talo" and not cs.busy, "toisella kerralla samana päivänä nopea suihku yksin")
+	await _yksin()

@@ -320,6 +320,7 @@ const MWINE_WAKE := {
 const WcGame := preload("res://scripts/wc_game.gd")
 const SuihkuGame := preload("res://scripts/suihku_game.gd")
 const SuihkuKaksin := preload("res://scripts/suihku_kaksin_game.gd")
+const HelenaKohtaukset := preload("res://scripts/helena_kohtaukset.gd")
 const ShopChaser := preload("res://scripts/shop_chaser.gd")
 ## Pöntöllä kysytään: ykkönen vai kakkonen.
 const WC_ASK := ["No nii. Onko pikkunen vai isompi hätä?", "Mitäs sää, ykköstä vai kakkosta?",
@@ -16382,21 +16383,28 @@ func _on_talo_acted(kind: String) -> void:
 
 
 ## Kajaanin kämpän suihku. Kun Helena on kotona (loppu 6), kerran päivässä yhdessä ja sen jälkeen aamukahvit (cutscene.gd
-## helena_aamu); muuten nopea suihku yksin.
+## helena_aamu); muuten suihku yksin.
 func _talo_suihku() -> void:
 	var yhdessa: bool = rikos_osa("muutto_kajaani").helena_kotona() and _once_today("helena_suihku")
 	_advance_clock(35.0 if yhdessa else 12.0)
-	tilat.add("vireys", 0.15 if yhdessa else 0.1)
 	tilat.add("humala", -0.05)
-	if not yhdessa:
-		Sfx.play("hana_vesi", -10.0)
-		_show_message("Kuuma suihku omassa kylpyhuoneessa. Peilistä kattoo ihan kelpo tyyppi.", 3.0)
-		return
-	state = "cutscene"
 	talo_int.busy = true
 	talo_int.walker.controls_enabled = false
 	_hud.visible = false
 	_hint.text = ""
+	if not yhdessa:  # sama peli kuin mökin suihkussa (suihku_game.gd) kämpän suihkunurkassa
+		talo_int.walker.visible = false
+		var nurkka := Node3D.new()
+		nurkka.name = "Suihkunurkka"
+		talo_int.add_child(nurkka)
+		nurkka.position = Vector3(0, 0, -40.0)
+		var y := SuihkuGame.new()
+		y.drunk = _hand_shake()
+		y.finished.connect(_talo_suihku_yksin_ohi.bind(nurkka))
+		HelenaKohtaukset.suihkunurkka(nurkka).add_child(y)
+		return
+	tilat.add("vireys", 0.15)
+	state = "cutscene"
 	var piiloon: Array = [talo_int.walker]
 	var vieras: Node3D = talo_int.guest_at("ikkuna")
 	if vieras != null:
@@ -16406,6 +16414,23 @@ func _talo_suihku() -> void:
 	g.position = Vector3(0, 0, -40.0)
 	g.finished.connect(_talo_aamukahvit.bind(piiloon))
 	talo_int.add_child(g)
+
+
+func _talo_suihku_yksin_ohi(r: Dictionary, nurkka: Node3D) -> void:
+	nurkka.queue_free()
+	talo_int.busy = false
+	talo_int.walker.visible = true
+	talo_int.walker.controls_enabled = true
+	talo_int.walker.activate()
+	talo_int.block_interact(0.5)
+	_hud.visible = true
+	if not r.done:
+		_show_message("Hana kiinni ennen kuin ehdit pestä mitään.", 2.0)
+		return
+	if _once_today("suihku"):
+		tilat.add("vireys", lerpf(0.05, 0.15, r.puhtaus))
+		tilat.add("stressi", 0.05)
+	_show_message("Puhdas joka paikasta. Peilistä kattoo ihan kelpo tyyppi." if r.kaikki else "Suihku virkistää. Pestyä %d/5." % r.pesty, 3.0)
 
 
 ## Suihkun jälkeen aamukahvit ikkunan luona (cutscene.gd helena_aamu) ja päivän hyödyt.

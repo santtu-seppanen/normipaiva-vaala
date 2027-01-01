@@ -1,8 +1,8 @@
 extends Node3D
 ## Suihku kaksin Kajaanin kämpän kylpyhuoneessa (main.gd _talo_suihku, loppu 6): samat säännöt kuin mökin suihkussa (suihku_game.gd),
-## mutta vesi riittää kerralla vain yhdelle. Väliseinä on rinnan korkeudella, joten näkyvissä ovat hartiat, kädet ja tukat.
+## mutta vesi riittää kerralla vain yhdelle. Suihkuverhon yläosa on kirkas (kasvot, hartiat ja kädet) ja alaosa maitomainen: läpi erottuu vain epätarkka varjo.
 ##
-## Neljä kohtaa: oma ja Helenan tukka, omat ja Helenan hartiat. Valitse [W/S] ja saippuoi pitämällä [E] pohjassa; saippua ei tartu
+## Kohdat: sankarin koko keho (tukka, hartiat, selkä ja jalat: jaloille kyykistytään ammeeseen) ja Helenan tukka ja hartiat. Valitse [W/S] ja saippuoi pitämällä [E] pohjassa; saippua ei tartu
 ## siihen, joka on suihkun alla. [Välilyönti] vaihtaa vuoroa. Kohta on pesty, kun se on ollut vaahdossa ja huuhdeltu.
 ## Lämpö [A/D]: Helena tykkää kuumasta ja sankari haaleasta, ja molemmat viihtyvät vain kapealla alueella (YHTEINEN). Naapurin
 ## hana vie välillä lämpimän veden. F / Esc lopettaa.
@@ -20,6 +20,8 @@ const KOHDAT := [
 	{"id": "oma_tukka", "nimi": "oma tukka", "kuka": "me", "osa": "tukka"},
 	{"id": "helenan_tukka", "nimi": "Helenan tukka", "kuka": "he", "osa": "tukka"},
 	{"id": "omat_hartiat", "nimi": "omat hartiat", "kuka": "me", "osa": "hartiat"},
+	{"id": "oma_selka", "nimi": "oma selkä", "kuka": "me", "osa": "selka"},
+	{"id": "omat_jalat", "nimi": "omat jalat", "kuka": "me", "osa": "jalat"},  # kyykkyyn ammeeseen
 	{"id": "helenan_hartiat", "nimi": "Helenan hartiat", "kuka": "he", "osa": "hartiat"},
 ]
 const ALLA_X := 0.05
@@ -46,6 +48,8 @@ const LINES := {
 	"helenan_hartiat": [["he", "Ahh. Koko viikko seisty kampaamossa."]],
 	"oma_tukka": [["he", "Sun tukka haisee vieläki savusaunalta. Hyvällä tavalla."]],
 	"omat_hartiat": [["he", "Korvantaustat kans."]],
+	"oma_selka": [["he", "Kurota vähän. Melekein."], ["me", "Ei ihmisen käsiä oo tähän tehty."]],
+	"omat_jalat": [["he", "Mihin sää katosit?"], ["me", "Varpaanväleihin."]],
 	"saippua": [["he", "Ei se vaaho suihkun alla. Vaiheta ensin vuoroa."]],
 	"valmis": [["he", "Puhtaita ollaan. Kuka keittää kahvit?"]],
 }
@@ -77,9 +81,10 @@ var _olo := {"me": 0.5, "he": 0.5}  # 0 jäässä .. 1 palaa, mukava keskellä
 var _naapuri := 0.0
 var _naapuri_t := 12.0
 var _valittu := 0
-var _vaahto := [0.0, 0.0, 0.0, 0.0]
-var _max := [0.0, 0.0, 0.0, 0.0]
-var _pesty := [false, false, false, false]
+var _vaahto: Array = []
+var _max: Array = []
+var _pesty: Array = []
+var _kyykky := 0.0
 var _vuoro := 0.0  # 0 = sankari suihkun alla, 1 = Helena
 var _vuoro_kohde := 0.0
 var _hankaa := false
@@ -104,15 +109,18 @@ func _ready() -> void:
 		c.play("Idle", 0.0)
 		_h[k] = c
 	for o: Dictionary in KOHDAT:
+		_vaahto.append(0.0)
+		_max.append(0.0)
+		_pesty.append(false)
 		_vaahdot.append(_vaahtoa(_h[o.kuka], o.osa))
 	var v: Dictionary = Kylpyhuone.vesi(self)
 	_virta = v.virta
 	_hoyryt = v.hoyryt
 	_cam = Camera3D.new()
 	_cam.near = 0.05
-	_cam.fov = 31.0
+	_cam.fov = 38.0
 	add_child(_cam)
-	_cam.look_at_from_position(to_global(Vector3(-0.1, 1.72, 1.75)), to_global(Vector3(-0.13, 1.74, -0.5)), Vector3.UP)
+	_cam.look_at_from_position(to_global(Vector3(-0.12, 1.66, 2.05)), to_global(Vector3(-0.15, 1.58, -0.5)), Vector3.UP)
 	_cam.current = true
 	_kupla = B.bubble(self, Vector3.ZERO, Color.WHITE, 0.55, false)
 	_kupla.no_depth_test = true
@@ -134,7 +142,10 @@ func _vaahtoa(c: Node3D, osa: String) -> Array:
 	mat.roughness = 0.35
 	mat.rim_enabled = true
 	mat.rim = 0.4
-	for p: Array in ([["Head", Vector3(0, 0.2, 0.02)]] if osa == "tukka" else [["clavicle_l", Vector3(-0.11, 0.035, 0.0)], ["clavicle_r", Vector3(0.11, 0.035, 0.0)]]):
+	if osa == "jalat":  # verhon takana: ei näy
+		return out
+	for p: Array in {"tukka": [["Head", Vector3(0, 0.2, 0.02)]], "selka": [["spine_03", Vector3(0, 0.12, 0.13)]],
+			"hartiat": [["clavicle_l", Vector3(-0.11, 0.035, 0.0)], ["clavicle_r", Vector3(0.11, 0.035, 0.0)]]}[osa]:
 		var n := Node3D.new()
 		for i in (70 if osa == "tukka" else 30):
 			var a := rng.randf() * TAU
@@ -180,7 +191,7 @@ func _draw_hud() -> void:
 	var ci := _hud_c
 	var f := ThemeDB.fallback_font
 	var vaalea := Color(1, 0.97, 0.9)
-	var r := Rect2(16, 14, 270, 246)
+	var r := Rect2(16, 14, 270, 134 + KOHDAT.size() * 28)
 	MG.box(ci, r, Color(0.08, 0.07, 0.06, 0.82), 8)
 	ci.draw_string(f, r.position + Vector2(14, 26), "SUIHKU KAKSIN", HORIZONTAL_ALIGNMENT_LEFT, 220, 18, vaalea)
 	var bar := Rect2(r.position.x + 14, r.position.y + 40, r.size.x - 28, 14)
@@ -241,7 +252,7 @@ func _puhe(delta: float) -> void:
 			Sfx.speak("helena" if r[0] == "he" else "pelaaja", r[1], _h[r[0]])
 	if _kupla.text != "":
 		var c: Node3D = _h[_kupla.get_meta("kuka")]
-		_kupla.position = c.position + Vector3(0, c.bone_position("Head").y + 0.27, 0)
+		_kupla.position = Vector3(c.position.x + 0.04, c.bone_position("Head").y + 0.27, c.position.z)  # kyykyssäkin samalla korkeudella
 
 
 # --- Peli ---------------------------------------------------------------------------------------------------------------
@@ -360,7 +371,7 @@ func _pesu(delta: float) -> void:
 			_vaahto[_valittu] = minf(float(_vaahto[_valittu]) + SAIPPUA * delta, 1.0)
 			_max[_valittu] = maxf(float(_max[_valittu]), float(_vaahto[_valittu]))
 			if _hankaa_t > 0.6:
-				_puhu(o.id, false, 14.0)
+				_puhu(o.id, o.osa in ["selka", "jalat"], 14.0)
 		else:
 			_saippua_t += delta
 			if _saippua_t > 1.0:
@@ -380,11 +391,15 @@ func _pesu(delta: float) -> void:
 # --- Hahmot -------------------------------------------------------------------------------------------------------------
 
 ## Sankari oikealla, Helena vasemmalla, kasvokkain. Suihkun alla oleva seisoo keskellä ja toinen sivussa.
-func _asento(_delta: float) -> void:
+func _asento(delta: float) -> void:
 	var me: Node3D = _h.me
 	var he: Node3D = _h.he
 	me.position = Vector3(lerpf(ALLA_X + 0.02, ALLA_X + SIVU, _vuoro), 0, SYV)
 	he.position = Vector3(lerpf(ALLA_X - SIVU, ALLA_X - 0.02, _vuoro), 0, SYV + 0.02)
+	var jalat: bool = _hankaa and _phase == "pesu" and KOHDAT[_valittu].id == "omat_jalat"
+	_kyykky = move_toward(_kyykky, 1.0 if jalat else 0.0, delta * 2.2)
+	me.position.y = -0.52 * smoothstep(0.0, 1.0, _kyykky)
+	me.set_override("spine_01", Vector3.RIGHT, -0.5 * _kyykky)
 	me.rotation.y = PI - KULMA
 	he.rotation.y = PI + KULMA
 	for k: String in ["me", "he"]:
@@ -421,6 +436,15 @@ func _kadet() -> void:
 		return
 	var o: Dictionary = KOHDAT[_valittu]
 	var c: Node3D = _h[o.kuka]
+	if o.osa == "jalat":
+		for lr: String in ["_l", "_r"]:
+			me.clear_ik_chain("arm" + lr)
+		return
+	if o.osa == "selka":  # oikea käsi hartian yli lapojen väliin, vasen alhaalla
+		var k: Vector3 = me.bone_position("upperarm_r") + Vector3(-0.07, 0.03, 0.1) + Vector3(sin(_hankaa_t * 8.0), cos(_hankaa_t * 8.0), 0) * 0.014
+		me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k, me.bone_position("upperarm_r") + Vector3(0.25, 0.4, -0.35))
+		me.clear_ik_chain("arm_l")
+		return
 	var tf := me.transform.affine_inverse() * c.transform
 	for lr: String in ["_l", "_r"]:
 		var sx := -1.0 if lr == "_l" else 1.0
