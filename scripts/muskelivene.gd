@@ -30,6 +30,8 @@ var docked := -1                     # finished-hetkellä laiturin indeksi berth
 var _parts := {}
 var _boat: Node3D
 var _cam: Camera3D
+var _cam_p := Vector3.ZERO  # kameran paikka veneen takana ilman hiiren kiertoa
+var _fps_ennen := false  # CamCtl.fps ennen venettä
 var _pos := Vector3.ZERO
 var _yaw := 0.0
 var _speed := 0.0
@@ -77,7 +79,10 @@ func _ready() -> void:
 	create_tween().tween_property(_engine, "volume_db", -4.0, 1.2).set_delay(0.8)
 	_build_ui()
 	_apply_pose(0.0)
-	_cam.position = _cam_target()
+	_cam_p = _cam_target()
+	_cam.position = _cam_p
+	_fps_ennen = CamCtl.fps
+	CamCtl.nollaa()
 	_say("Muskelivene. %s kaasu, %s ohjaus. Laiturille palaat %s." % [
 		Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.action_key("interact")], 4.0)
 
@@ -203,7 +208,7 @@ func _drive(delta: float) -> void:
 		_hist.append([_pos, _yaw])
 		return
 	var fwd_in := Input.get_axis("back", "forward")
-	var turn_in := Input.get_axis("right", "left")
+	var turn_in := clampf(Input.get_axis("right", "left") + CamCtl.vehicle_steer(_speed), -1.0, 1.0)
 	# Humala: ohjaus vaeltaa (kaksi aaltoa) ja välillä ratti nykäisee, kuten mopolla (mopo.gd _drunk_steer). Haitta kasvaa
 	# täyteen humalaan asti: 1,0:ssa nykäys on hetken vahvempi kuin ratti.
 	var dd := clampf(drunk, 0.0, 1.0) * 1.3
@@ -228,6 +233,7 @@ func _drive(delta: float) -> void:
 	var f := Vector3(-sin(new_yaw), 0, -cos(new_yaw))
 	var new_pos := _pos + f * _speed * delta
 	if _free(new_pos, new_yaw):
+		CamCtl.turned(new_yaw - _yaw)
 		_yaw = new_yaw
 		_pos = new_pos
 		_blocked_t = maxf(_blocked_t - delta * 0.5, 0.0)  # pomppiminen rantaa vasten ei nollaa jumia
@@ -315,6 +321,7 @@ func _dock_out() -> void:
 		_yaw = lerp_angle(from_yaw, to_yaw, k), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	_engine.stop()
+	CamCtl.nollaa(_fps_ennen)
 	finished.emit(berth.origin)
 
 
@@ -330,13 +337,15 @@ func _apply_pose(delta: float) -> void:
 	Malli.ohjaa(_parts, _ratti, _kaasu, absf(_speed) * 3.6 / 80.0)
 	# Kamera veneen takaa, kauempana vauhdissa; tärähdys törmäyksestä.
 	var want := _cam_target()
-	_cam.position = _cam.position.lerp(want, 1.0 - exp(-4.0 * maxf(delta, 0.001))) if _t > 0.1 else want
+	_cam_p = _cam_p.lerp(want, 1.0 - exp(-4.0 * maxf(delta, 0.001))) if _t > 0.1 else want
 	_shake = maxf(0.0, _shake - delta * 2.5)
 	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.25
-	_cam.position += sh
+	_cam.position = _cam_p + sh
 	_cam.fov = 66.0 + 12.0 * clampf(absf(_speed) / MAX_SPEED, 0.0, 1.0)
 	var fwd := _fwd()
 	_cam.look_at(to_global(_pos + fwd * 6.0 + Vector3(0, 0.8, 0)), Vector3.UP)
+	# Hiiri kiertää kameraa veneen ympäri ja C katsoo taakse kuten muissa ajoneuvoissa.
+	CamCtl.kierra(_cam, to_global(_pos + Vector3(0, 1.0, 0)), absf(_speed) > 1.0, delta, to_global(Vector3(0, _pos.y + 0.7, 0)).y)
 
 
 func _cam_target() -> Vector3:

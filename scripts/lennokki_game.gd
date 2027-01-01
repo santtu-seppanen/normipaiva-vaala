@@ -168,8 +168,9 @@ func _input(ev: InputEvent) -> void:
 	if get_tree().paused or _phase == "loppu" or Touch.active:
 		return
 	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var s: float = 0.0022 * Settings.get_v("mouse_sens")
-		_tahtaa(-ev.relative.x * s, -ev.relative.y * s * (-1.0 if Settings.get_v("invert_y") else 1.0))
+		var s: float = 0.0022 * Settings.get_v("mouse_sens_fps")
+		var liike := CamCtl.liike(ev)
+		_tahtaa(-liike.x * s, -liike.y * s * (-1.0 if Settings.get_v("invert_y") else 1.0))
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_ammu()

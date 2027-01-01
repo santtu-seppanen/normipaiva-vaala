@@ -150,9 +150,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		quit()
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _state == "katse":
-		var sens: float = SENS * Settings.get_v("mouse_sens") * lerpf(1.0, 0.15, _zoom)
+		var sens: float = SENS * Settings.get_v("mouse_sens_fps") * lerpf(1.0, 0.15, _zoom)
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
-		_katso(-event.relative.x * sens, -event.relative.y * inv * sens)
+		var liike := CamCtl.liike(event)
+		_katso(-liike.x * sens, -liike.y * inv * sens)
 
 
 func _katso(dy: float, dp: float) -> void:

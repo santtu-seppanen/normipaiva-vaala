@@ -165,7 +165,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_kulauta()
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_move_aim(event.relative)
+		_move_aim(CamCtl.liike(event))
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_throw()
 
@@ -173,7 +173,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _move_aim(rel: Vector2) -> void:
 	if get_tree().paused or _phase == "end":
 		return
-	var sens: float = SENS * Settings.get_v("mouse_sens")
+	var sens: float = SENS * Settings.get_v("mouse_sens_fps")
 	var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 	_aim += Vector2(rel.x, -rel.y * inv) * sens
 	_aim = _aim.limit_length(R_BOARD + 0.1)
