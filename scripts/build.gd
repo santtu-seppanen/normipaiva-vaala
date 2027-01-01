@@ -107,6 +107,7 @@ const PINTA_HUOPA := 1.64
 const PINTA_LASI := 1.72
 const PINTA_PAANU := 1.88  # suomupaanu: 20 cm rivit, pyöristetyt alareunat (Kajaanin asema)
 const PINTA_PUU := 1.80  # paljas harmaantunut lauta: syyt pystyyn, laudat omina kappaleinaan
+const PINTA_LANKKU := 1.96  # sama puu, syysuunta UV:stä metreinä (x = leveyteen, y = pituuteen): terassin kansi, kaiteen juoksut
 
 
 static func pinta(c: Color, laji: float) -> Color:
@@ -461,6 +462,14 @@ static func kivi_mesh(k: int, r: float) -> ArrayMesh:
 	return st.commit()
 
 
+## Yksittäinen luonnonkivi (kivi_mesh, graniittipinta): k = muoto, r = säde, mitat = venytys, harmaa = sävy.
+static func kivi(parent: Node3D, k: int, r: float, paikka: Vector3, mitat := Vector3.ONE, harmaa := 0.46, sammal := 0.15) -> MeshInstance3D:
+	var m := mesh(parent, kivi_mesh(k, r), paikka, Color.WHITE)
+	m.material_override = shader_mat("res://shaders/kallio.gdshader", {"savy": Color(harmaa, harmaa * 0.98, harmaa * 0.94), "sammal": sammal})
+	m.basis = Basis(Vector3.UP, k * 1.7).scaled(mitat)
+	return m
+
+
 ## Nuotion kivikehä: epäsäännölliset luonnonkivet (pallo, jota painellaan aalloilla) hieman eri kokoisina, tummemmat noesta, ja
 ## tuhka keskellä. Lähikuvaan (makkaranpaisto) riittävän sileät.
 static func nuotiokivet(parent: Node3D, keskus: Vector3, sade: float, maara := 10) -> void:
@@ -469,7 +478,7 @@ static func nuotiokivet(parent: Node3D, keskus: Vector3, sade: float, maara := 1
 		var r := 0.145 + 0.03 * sin(k * 1.9 + 0.6)
 		var harmaa := 0.5 - 0.055 * (k % 4)
 		var kivi := mesh(parent, kivi_mesh(k, r), keskus + Vector3(cos(a) * sade, r * 0.55, sin(a) * sade), Color.WHITE)
-		kivi.material_override = shader_mat("res://shaders/kallio.gdshader", {"savy": Color(harmaa, harmaa * 0.97, harmaa * 0.93), "sammal": 0.0})
+		kivi.material_override = shader_mat("res://shaders/kallio.gdshader", {"savy": Color(harmaa, harmaa * 0.97, harmaa * 0.93), "sammal": -3.0})  # tulen vieressä ei kasva sammal
 		kivi.rotation = Vector3(0.12 * sin(k * 3.1), -a + PI / 2.0 + 0.4 * sin(k * 1.4), 0.1 * cos(k * 2.0))
 	mesh(parent, cyl(sade * 0.8, sade * 0.86, 0.03, 24), keskus + Vector3(0, 0.012, 0), Color(0.17, 0.16, 0.155))
 

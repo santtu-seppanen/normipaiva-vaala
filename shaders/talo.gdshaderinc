@@ -42,11 +42,17 @@ void seinapinta(float kind, vec3 base, float u, float v, vec2 fuv, out vec3 col,
 		vec2 w = fuv / vec2(0.26, 0.075);
 		q.x += mod(floor(q.y), 2.0) * 0.5;
 		float joint = clamp(pinta_rako(q.x, 0.05, w.x) + pinta_rako(q.y, 0.15, w.y), 0.0, 1.0);
-		float detail = 1.0 - smoothstep(0.25, 0.8, max(w.x, w.y));
-		float tone = (pinta_haja(floor(q)) * 0.34 - 0.15) * detail;
+		float detail = 1.0 - smoothstep(0.2, 0.5, max(w.x, w.y));  // 0,5 = rivi kahden pikselin korkuinen: sitä pienempi kuvio väreilee
+		bool maalattu = kind > 0.53;  // 0,56 = maalattu tiili (Vaalan kirkko): saumat samaa maalia, tiilet tasavärisiä
+		// Kaukaa saumat eivät erotu, mutta tiilien sävyerot näkyvät: neljän rivin laikut, kunnes nekin ovat alle kaksi pikseliä.
+		float kauko = (1.0 - detail) * (1.0 - smoothstep(0.2, 0.5, max(w.x, w.y * 0.25)));
+		float tone = ((pinta_haja(floor(q)) * 0.34 - 0.15) * detail + (pinta_haja(floor(vec2(q.x, q.y * 0.25))) * 0.24 - 0.1) * kauko) * (maalattu ? 0.25 : 1.0);
 		vec3 mortar = kind < 0.46 ? vec3(0.13, 0.125, 0.12) : vec3(0.72, 0.7, 0.66);  // 0,42 = tumma sauma (terveyskeskus)
 		if (!OUTPUT_IS_SRGB) {
 			mortar = pow(mortar, vec3(1.6));
+		}
+		if (maalattu) {
+			mortar = base * 0.80;
 		}
 		float rae = texture(pinta_tex, vec2(u, v) * 1.1).g;
 		col = mix(base * (1.0 + tone), mortar, mix(0.18, joint, detail)) * pinta_kerroin(rae, 0.9);

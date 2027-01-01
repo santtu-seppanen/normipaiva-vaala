@@ -303,12 +303,11 @@ func _tf(n: int) -> void:
 
 func _tshot(suffix: String) -> void:
 	await _tf(3)
-	await RenderingServer.frame_post_draw
 	var path := "user://riskit_valeostaja" + suffix + ".png"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			path = a.substr(7).replace(".png", "_valeostaja" + suffix + ".png")
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("VALEOSTAJA kuva " + path)
 
 
@@ -493,7 +492,6 @@ func testi(_arg: String) -> void:
 		f += 1
 		await game.get_tree().process_frame
 	var title: String = game.cutscene._title.text
-	await RenderingServer.frame_post_draw
 	await _tshot("_pidatetty")
 	_tilanne("pidätys (otsikko '%s' %d ruutua)" % [title, f])
 	if title != "PIDÄTETTY" or not game.laake.is_empty() or game.money != 150.0 or game.maine != 40.0 or pidatyksia != 1:

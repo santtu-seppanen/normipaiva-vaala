@@ -6,6 +6,7 @@ extends Node
 ## mokki.gd:n lapsi; paikat mökin kehyksessä.
 
 const B := preload("res://scripts/build.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Halkopino := preload("res://scripts/halkopino.gd")
 const SanttuTyo := preload("res://scripts/santtu_tyo.gd")
@@ -87,7 +88,7 @@ func _build_spots() -> void:
 			"lines": ["Pitkät vedot, ei hätäilyä.", "Saha on terävä. Mää teroitin sen ite.", "Reilu kolmekymmentä senttiä on hyvä pölkky."]},
 		{"id": "syli", "use": [halko, 1.4], "weight": 0.8,
 			"steps": [{"at": halko + Vector3(0, 0, -0.3), "look": halko + Vector3(0, 0, 1.0), "anim": "Idle", "once": "PickUp_Table", "dur": 2.4,
-				"sound": "cloth", "prop": "tyhja", "prop_after": "halot"},
+				"sound": "cloth", "fx": "pinosta", "prop": "tyhja", "prop_after": "halot"},
 				{"at": Vector3(5.2, 0, 16.9), "look": Vector3(5.2, 0, 18.0), "anim": "Idle", "once": "PickUp_Table", "dur": 2.4,
 				"sound": "cloth", "fx": "pino", "prop": "halot", "prop_after": ""}],
 			"lines": ["Syli halkoja saunan seinälle. Talvella kiittää.", "Puita ei oo koskaan liikaa."]},
@@ -463,6 +464,9 @@ func _effect(kind: String, st: Dictionary) -> void:
 					_fx.append([kala, 1.5])  # takaisin järveen, kun koho laskee
 				if _near_player(st.at, 30.0):
 					mokki.say(["Ahven! Takasin järveen, pieni oli.", "Särki. Kissalle.", "Pertti? Ei, joku Pertin serkku."].pick_random(), 3.5)
+		"pinosta":
+			if M.halot_pinossa > M.HALOT_AAMULLA:  # ei vie pelaajan viimeisiä
+				M.halkoja(-M.HALKOSYLI)
 		"pino":
 			if _woodpile == null:
 				_woodpile = Node3D.new()
@@ -497,11 +501,7 @@ func _puff(at: Vector3, col: Color, size: float) -> void:
 	fx.initial_velocity_max = 0.8
 	fx.scale_amount_min = 0.8
 	fx.scale_amount_max = 1.8
-	var m := SphereMesh.new()
-	m.radius = size
-	m.height = size * 2.0
-	m.material = B.unshaded(col)
-	fx.mesh = m
+	Tupru.pue(fx, size * 3.2, col)
 	M.add_child(fx)
 	fx.emitting = true
 	_fx.append([fx, 2.5])

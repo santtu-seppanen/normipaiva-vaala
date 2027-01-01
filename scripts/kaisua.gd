@@ -210,8 +210,8 @@ func build_vaiheittain() -> void:
 		n += 1
 		await Taustarakennus.ruutu(get_tree())
 		Ajastus.osa("ruutu")
-		if built:
-			return  # build() rakensi loput
+		if built or not is_inside_tree():
+			return  # build() rakensi loput, tai kenttä ladattiin uudelleen (uusi peli): vanhan pelin tilaa ei rakenneta loppuun
 	built = true
 	build_ms = Time.get_ticks_msec() - t0
 

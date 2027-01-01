@@ -988,7 +988,7 @@ func _build_kitchen() -> void:
 	_build_stove(zw, zf, (stove.x + stove.y) / 2.0)
 	_puu(Vector3(0.36, 0.28, 0.02), Vector3(x0 + 0.3, 1.06, zw + 0.05), Color(0.75, 0.58, 0.36), Vector3(-12, 0, 0))  # leikkuulauta
 	_dish_pile = Node3D.new()
-	_dish_pile.position = Vector3(sink_x + 0.45, 0.937, BACK + 0.5)
+	_dish_pile.position = Vector3(sink_x - 0.46, 0.937, BACK + 0.5)  # altaan vasemmalla kuten tiskipelissä
 	add_child(_dish_pile)
 	for k in 6:
 		var lautanen := B.mesh(_dish_pile, Koti.lautasverkko(0.13), Vector3(randf_range(-0.02, 0.02), k * 0.021, randf_range(-0.02, 0.02)),

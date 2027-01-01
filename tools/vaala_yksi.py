@@ -119,7 +119,7 @@ def place(tie, pts, extra=None):
 def kirkko(tie, pts):
     """Vaalan kirkko (Dag Englund 1961, laajennus 1988: seurakuntakeskus ja kellotapuli; fi.wikipedia, Commons
     "Vaala church.JPG"): tiilinen pitkäkirkko (346 m², tässä 27 x 13 m) OSM-pohjan keskellä pitkän akselin suuntaan, julkisivu
-    (+face) lähimmälle kadulle; muu pohja (pts) on matala seurakuntakeskus (vaala_kirkko.gd)."""
+    (+face) lähimmälle kadulle; muu pohja (pts) on matala seurakuntakeskus (scripts/vaala_talot.gd kirkko)."""
     c, u, L, D = obb(pts)
     _d, q = nearest_street(tie, c)
     if (q[0] - c[0]) * u[0] + (q[1] - c[1]) * u[1] < 0.0:

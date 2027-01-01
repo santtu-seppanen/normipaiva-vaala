@@ -223,6 +223,11 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
   laskeutuu lauteille, savusaunan hiilistä lentää kipinöitä, ikkunasta paistaa valokeila ja iho kiiltää hiestä
   löylyjen myötä.
+- **Kahluu:** jalan pääsee veteen vain vyötäröä myöten (`kahluu.gd`): kävely hidastuu syvemmällä, ja rajalla hahmo pysähtyy tai
+  liukuu rannan suuntaan. Laiturin reunalta ei kävellä veteen; syvään hypännyt kiipeää takaisin kuivalle. Kajaaninjoen virta
+  käännyttää jo rannassa.
+- **Tiskit** (`tiski_game.gd`): likaiset astiat ovat pinossa altaan vasemmalla puolella. Harjataan lautasen läiskät, mukin sisus ja
+  lasin tahrat yksi kerrallaan, huuhdellaan hanan alla ja nostetaan kuivauskaappiin.
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
   ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara (K-Marketin
@@ -617,8 +622,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   kirveellä hiirellä ja iske. Keskelle osunut isku halkaisee pölkyn neljäksi haloksi, vähän sivuun osunut jää kiinni ja
   reunaan osunut lennättää pölkyn pölliltä. Mökin halot kuluvat saunaan, pesään ja savustimeen.
 - **Halkopino** kesäkeittiön vieressä (`halkopino.gd`): halkaistuja koivuhalkoja (kiiloja, puolikkaita ja pyöreitä) tuohi ja
-  kuori näkyvissä, päädyt ristiin ladottuina, alla aluspuut ja päällä ruosteinen aaltopelti kivien alla. Santun halonhakkuun pino
-  kasvaa samoista haloista.
+  kuori näkyvissä, päädyt ristiin ladottuina, alla aluspuut ja päällä ruosteinen aaltopelti kivien alla. Pinon päässä on aloitettu osa, joka
+  vähenee, kun otat sylillisen (5 halkoa), ja kasvaa, kun palautat halot tai hakkaat lisää; savustin ja pesä syövät samaa pinoa.
+  Aamulla pinossa on vähintään 20 irtohalkoa (Santtu hakkaa), ja määrä tallentuu. Santun halonhakkuun pino kasvaa samoista haloista.
 
 ### Laavun porukka: Joni ja Esa
 
@@ -751,7 +757,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
     hatuttajasta (maine +1 kerran, `temput.gd lehti`), ja torin mummot puhuvat lehtijutusta. Portaat 1–3 (`askel`) ja
     sankkorallin legenda ovat ennallaan; porras 4 ei vaadi sankkorallia. Toimittajan käynti on keksitty.
 - **Siitari (Hotelli-Ravintola):** pääovi päädyssä harjakattoisen katoksen alla (tammiset lasipariovet, puoliverhot, lyhdyt,
-  ruokalista ja kukkatynnyrit, `vaala_liikkeet.gd siitari`), baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
+  ruokalista ja kukkatynnyrit, `vaala_liikkeet.gd siitari`), tien puolella lautakantinen kesäterassi muovituoleineen ja punaisine
+  aurinkovarjoineen (`terassi.gd`), hotellin ovelle asfalttipolku kuistin ohi, baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (`pajatso_game.gd`, RAY:n markan kone) pelataan pelimaailmassa koneen edessä: markka syötetään kaapin
   päältä, sormi jännittää kyljen tapin ja kolikko lentää rakoihin (peukalotuki, saatto, tönäisy tilt-riskillä). Voitto tulee
   rakojen kolikkoputkista maksuvivusta kouruun; tyhjä putki ei maksa. Vitonen vaihtuu markoiksi koneen omasta vaihtokoneesta
@@ -791,7 +798,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   amis-viritettyjä kuten Kajaanin pillurallissa (`Vehicles.tuunaa`): Lada 1600 (takaveto, kevyt), Volvo 240 Turbo (tehokas,
   raskas) ja Saab 900 (etuveto, vakaa). Automankassa soivat Timon biisit basso korostettuna (Q vaihtaa), ja Civicistä kuuluu ulos
   jumputus. Suorilla on heinäpaalihidasteita (nopea, tiukka ja kapeikko). Ajetaan ohjaamosta (V vaihtaa kameran), ja Santtu lukee
-  nuotit: nuoli ja luku 1 (jyrkin) … 6 (loivin). Hirvi voi ylittää tien. Voitosta 150 mk ja legendaarinen hetki "Jaalangan ihme";
+  nuotit: nuoli ja luku 1 (jyrkin) … 6 (loivin). Ohjaamossa on kunkin auton oma kojelauta, jonka mittarit näyttävät nopeuden ja kierrokset. Hirvi voi ylittää tien. Voitosta 150 mk ja legendaarinen hetki "Jaalangan ihme";
   oma ennätys tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta; paluu torille, kello +75 min.
   - **Ravintola Ihme** (Kajaanintie 1184, perustettu 1989–1990): pohja OSM:stä ja maastotietokannasta, ulkonäkö ravintolan
     kesäkuvasta: tummansiniharmaa pystylauta, valkoiset listat, IHME-katos, sininen ovi ja iso lasikota piippuineen. Kuva on
@@ -2242,7 +2249,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
   Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan.
-  Saunan jälkeen hän kuivattelee loppupäivän bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
+  Saunan jälkeen hän kuivattelee bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Kun hyvästit on sanottu ja
+  pelaaja lähtee laiturilta, tai viimeistään klo 22, hän kävelee laiturilta rantaan ja pois. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Kun pelaaja nousee kyydin aikana selästä, Helena seisoo
   mopon vieressä ja palaa kyytiin, kun pelaaja nousee selkään. Päiväkirjan sivutehtävä "Helena asemalaiturilla". Testi
   `--scene=helena_vaala`.
@@ -2437,7 +2445,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 
 ## Esineet ja asut
 
-- **Reppu (I tai Tab):** sama nahkakantinen kierrevihko kuin Normipäiväkirja. Oikealla sivulla on 4 × 4 taskua (16):
+- **Reppu (I tai Tabin napautus):** sama nahkakantinen kierrevihko kuin Normipäiväkirja. Oikealla sivulla on 4 × 4 taskua (16):
   tavarat, kaljat, ostokset, sienet, kalat, saaliit, eväät (T, klikkaus syö tai juo), lääkkeet, huumeet ja klaffipöytä
   pikselikuvakkeina ja pinoina. Täyden repun viimeisessä taskussa näkyy "+N"-lappu. Vasemmalla sivulla ovat rahat, päivän
   tilanne, tehtävät käsin kirjoitettuina sekä polaroid pelaajan 3D-hahmosta. Pitkä vasen sivu (esim. Santun hommat

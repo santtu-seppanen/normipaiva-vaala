@@ -99,6 +99,8 @@
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
   terveyskeskus). Terveyskeskuksen nykyinen ulkoasu: valokuva Vaalan keskustan asemakaavan muutoksen selostuksessa (Vaalan kunta / Sweco
   21.10.2020, vain katsottu), pohja OSM way 508411673 ja maastokartta 1996 (MML, CC BY 4.0). Kuvia ei ole repossa.
+- Siitarin kesäterassi (`scripts/terassi.gd`) on tehty itse; muovituolin esikuvana Commons A_plastic_chair.jpg (Africommunity, CC BY-SA 4.0,
+  vain katsottu, ei repossa).
 - Vaalan hautausmaan kappeli (`scripts/ralli_kappeli.gd`) on tehty itse; esikuvana Commons Vaala_cemetery_chapel.JPG (SeppVei 2011,
   CC0, ei repossa). Pohja OSM way 178199668 (ODbL), korkeudet MML:n laserkeilauksesta 2022 (R4334G1) ja hautarivit, piha ja parkkipaikka
   MML:n ortokuvasta 2010 (R4334G), CC BY 4.0.
@@ -417,3 +419,7 @@ pelissä): `RK62.jpg`, `Rk62_disassembled.jpg`, `RK_62_76.jpg` ja `RK_62.JPG`. M
 Autotallin kalusteet, avainnippu, uintikilpailun sekuntikello, rallin olkipaali, ampumaradan taustavalli ja Ahmalan kivijalka
 (`scripts/autotalli.gd`, `avainnippu.gd`, `sekuntikello.gd`, `ralli_game.gd`, `ampumarata.gd`, `vaala_ahmala.gd`) ovat omia malleja ilman
 tuotemerkkejä.
+
+Rallin ohjaamot (`scripts/ralli_ohjaamo.gd`, `assets/ralli/mittarit.png`) on mallinnettu ja piirretty itse, ilman merkkejä ja logoja. Esikuvina
+katsottu (ei käytetty pelissä) Wikimedia Commonsin kuvia `1993 Volvo 240 Classic dashboard (US).jpg`, `1982 Volvo 240 interior - Flickr - dave_7.jpg`,
+`SAAB 900 GL 1984a 03.jpg` ja `1987 Saab 900 interior.jpg` sekä VAZ-2105:n korjausoppaan mittaristokuvaa (vazbook.ru).

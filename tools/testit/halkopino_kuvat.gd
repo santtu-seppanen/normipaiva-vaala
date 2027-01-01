@@ -27,11 +27,21 @@ func _ready() -> void:
 	add_child(sun)
 	B.mesh(self, B.boxm(Vector3(20, 0.1, 20)), Vector3(0, -0.05, 0), Color(0.36, 0.4, 0.24))
 	var t0 := Time.get_ticks_usec()
-	var pino := Halkopino.pino(2.5, 1.25, {"siemen": 62})
+	var pino := Halkopino.pino(1.62, 1.25, {"siemen": 62})
+	pino.position.x = -0.44
 	print("HALKO pino rakennettu %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
 	add_child(pino)
 	var mi := pino.get_child(0) as MeshInstance3D
 	print("HALKO kolmioita %d, mitat %s" % [mi.mesh.surface_get_array_len(0) / 3, mi.mesh.get_aabb()])
+	var avoin := MeshInstance3D.new()  # aloitettu osa, josta otetaan (mokki.gd halkoja)
+	avoin.position.x = 0.39
+	avoin.material_override = B.vcol_srgb_mat()
+	add_child(avoin)
+	for z: float in [-0.12, 0.12]:
+		B.mesh(self, B.cyl(0.045, 0.045, 0.8, 8), Vector3(0.84, 0.045, z), Halkopino.KAARNA.darkened(0.2), Vector3(0, 0, 90))
+	t0 = Time.get_ticks_usec()
+	avoin.mesh = Halkopino.aloitettu(30)
+	print("HALKO aloitettu 30 kpl %.1f ms, tilaa %d" % [(Time.get_ticks_usec() - t0) / 1000.0, Halkopino.aloitettu_tilaa()])
 	for i in 23:  # Santun kasvava pino kesken
 		var lg := Halkopino.halko(i)
 		lg.position = Vector3(3.0 - 0.55 + (i % 10) * 0.122, 0.01 + (i / 10) * Halkopino.RIVI, 0)
@@ -47,5 +57,11 @@ func _ready() -> void:
 		for i in 4:
 			await load("res://tools/testit/ruutu.gd").piirra(self)
 		get_viewport().get_texture().get_image().save_png(out.path_join("halko_%s.png" % k[0]))
+	cam.look_at_from_position(Vector3(0.9, 1.3, 2.7), Vector3(0.45, 0.55, 0))
+	for n in [0, 5, 20, 30, 50]:
+		avoin.mesh = Halkopino.aloitettu(n)
+		for i in 4:
+			await load("res://tools/testit/ruutu.gd").piirra(self)
+		get_viewport().get_texture().get_image().save_png(out.path_join("halko_avoin_%02d.png" % n))
 	print("HALKO kuvat %s" % out)
 	get_tree().quit()

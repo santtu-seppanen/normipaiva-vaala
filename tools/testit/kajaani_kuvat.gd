@@ -53,6 +53,24 @@ func _run() -> void:
 	add_child(k)
 	k.ensure_built()
 	print("KAJAANI_KUVAT rakennus %d ms" % (Time.get_ticks_msec() - t0))
+	if OS.get_cmdline_user_args().has("--kierto"):  # talopintojen kiertosuunta (kiertosuunta.gd), ei kuvia
+		var vaarin: int = load("res://tools/testit/kiertosuunta.gd").raportti(k)
+		print("TESTI %s kiertosuunta" % ("VIKA" if vaarin > 0 else "OK"))
+		var varjot: Array = load("res://tools/testit/kiertosuunta.gd").varjottomat(k, k.data.buildings)
+		print("TESTI %s varjottomat talopinnat" % ("VIKA" if not varjot.is_empty() else "OK"))
+		get_tree().quit()
+		return
+	if OS.get_cmdline_user_args().has("--metsa"):  # aluskasvillisuus kolmessa metsässä silmän korkeudelta, ei muita kuvia
+		var pohja := load("res://tools/testit/metsanpohja.gd")
+		var paikat: Array[Vector3] = pohja.kohdat(k, Vector2.ZERO)
+		for i in paikat.size():
+			cam.global_position = k.to_global(paikat[i] + Vector3(0, 1.7, 0))
+			for _f in 60:  # ruudut täyttyvät kameran ympärille
+				await get_tree().process_frame
+			print("METSÄNPOHJA %d: varpuja, saniaisia, oksia %s" % [i, pohja.kasveja(k)])
+			await _shot("metsa_%d" % i, paikat[i] + Vector3(0, 1.7, 0), paikat[i] + Vector3(6, 0.5, 5), 60.0)
+		get_tree().quit()
+		return
 	for a in OS.get_cmdline_user_args():  # --katto=<id,id>: siipikatot yläviistosta ja maasta (raystaat.gd siivet), ei muita kuvia
 		if a.begins_with("--katto="):
 			for id: String in a.trim_prefix("--katto=").split(","):

@@ -23,7 +23,9 @@ const KUVAT := {
 	"ikkunat": [["ikkunat", Vector3(300, 1.7, 6.5), Vector3(300, 1.5, 0)], ["ikkunat_lahi", Vector3(296.4, 1.7, 2.6), Vector3(295.6, 1.5, 0)], ["ikkunat_viisto", Vector3(301.8, 1.7, 1.3), Vector3(299.4, 1.5, 0)]],
 	"talot": [["talo_k1", Vector3(391, 2.2, -13), Vector3(400, 2.4, 0)], ["talo_k2", Vector3(417, 2.0, -12), Vector3(426, 1.8, 0)], ["talo_k3_k4", Vector3(445, 2.0, -11), Vector3(453, 1.6, 0)],
 		["talo_k5", Vector3(471, 2.0, -12), Vector3(480, 2.0, 0)], ["talo_k6", Vector3(494, 2.2, -14), Vector3(508, 1.8, 0)], ["talo_k7", Vector3(526, 2.0, -20), Vector3(540, 4.4, 0)],
-		["talo_k8", Vector3(562, 2.2, -18), Vector3(574, 2.6, 0)], ["talo_lahi", Vector3(421.5, 1.7, -7.2), Vector3(424.5, 1.7, -4)], ["talo_kaukaa", Vector3(380, 9, -60), Vector3(440, 2, 0)]],
+		["talo_k8", Vector3(562, 2.2, -18), Vector3(574, 2.6, 0)],
+		["talo_k8_teollisuus", Vector3(634, 2.2, -19), Vector3(612, 2.8, 0)], ["talo_k8_liike", Vector3(640, 2.2, -19), Vector3(654, 2.6, 0)], ["talo_k8_suoja", Vector3(678, 2.2, -17), Vector3(690, 2.2, 0)],
+		["talo_k8_kaukaa", Vector3(560, 4.0, -72), Vector3(612, 2.0, 0)], ["talo_k8_lahi", Vector3(570.5, 1.7, -9.5), Vector3(572.5, 1.9, -6)], ["talo_lahi", Vector3(421.5, 1.7, -7.2), Vector3(424.5, 1.7, -4)], ["talo_kaukaa", Vector3(380, 9, -60), Vector3(440, 2, 0)]],
 	"puut": [["puut", Vector3(200, 1.7, 4.6), Vector3(200, 1.0, 0)], ["puut_lahi", Vector3(198.4, 1.3, 1.5), Vector3(198.2, 0.8, 0)]],
 }
 
@@ -103,7 +105,10 @@ func _talot() -> void:
 			["K5", 480.0, {"l": 12.0, "d": 7.0, "wall": Color(0.78, 0.60, 0.30), "roof": Color(0.24, 0.24, 0.25), "trim": v, "gate_gap": 4.0}],
 			["K6", 508.0, {"l": 24.0, "d": 8.5, "n": 3, "taka": 5.0, "wall": Color(0.60, 0.33, 0.24), "roof": Color(0.28, 0.20, 0.17), "trim": v}],
 			["K7", 540.0, {"l": 24.0, "d": 12.0, "n": 1, "krs": 3, "seed": 4, "wall": Color(0.80, 0.74, 0.60), "roof": Color(0.2, 0.2, 0.21), "trim": Color(0.36, 0.34, 0.31)}],
-			["K8", 574.0, {"l": 20.0, "d": 12.0, "v": "kone", "wall": Color(0.45, 0.16, 0.12), "roof": Color(0.33, 0.34, 0.35), "trim": v}]]:
+			["K8", 574.0, {"l": 20.0, "d": 12.0, "v": "kone", "wall": Color(0.45, 0.16, 0.12), "roof": Color(0.33, 0.34, 0.35), "trim": v}],
+			["K8", 610.0, {"l": 34.0, "d": 16.0, "v": "teollisuus", "wall": Color(0.62, 0.66, 0.68), "roof": Color(0.5, 0.52, 0.54), "trim": Color(0.24, 0.3, 0.38)}],
+			["K8", 654.0, {"l": 26.0, "d": 14.0, "v": "liike", "wall": Color(0.6, 0.36, 0.26), "roof": Color(0.25, 0.25, 0.26), "trim": Color(0.2, 0.3, 0.5)}],
+			["K8", 690.0, {"l": 24.0, "d": 9.0, "v": "suoja", "wall": Color(0.5, 0.53, 0.5), "roof": Color(0.4, 0.42, 0.43), "trim": Color(0.35, 0.33, 0.3)}]]:
 		var p: Dictionary = {"seed": 3, "drop": 0.3}
 		p.merge(t[2], true)
 		Rakennukset.build(t[0], p, runko, pienet, Transform3D(Basis(), Vector3(t[1], 0, 0)))
@@ -113,7 +118,7 @@ func _talot() -> void:
 		mi.material_override = B.talo_mat()
 		add_child(mi)
 		print("TALOT kolmioita %d" % (mi.mesh.get_faces().size() / 3))
-	B.mesh(self, B.boxm(Vector3(260, 0.1, 80)), Vector3(480, -0.05, 0), Color.WHITE).material_override = B.shader_mat("res://shaders/ground.gdshader", {})
+	B.mesh(self, B.boxm(Vector3(340, 0.1, 80)), Vector3(545, -0.05, 0), Color.WHITE).material_override = B.shader_mat("res://shaders/ground.gdshader", {})
 
 
 func _taso(p: Array, n: Vector3, pinta: Array, varjostin: String) -> void:

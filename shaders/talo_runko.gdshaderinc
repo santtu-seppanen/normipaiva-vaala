@@ -2,8 +2,8 @@
 // Yhdistetyt talot, ikkunat, räystäät ja kourut (B.Batch, scripts/ikkunat.gd, scripts/rakennukset.gd): yksi materiaali kaikille pinnoille,
 // joten koko talo on yksi piirtokutsu. COLOR.rgb = sävy (sRGB), COLOR.a = pinta 0,08:n välein ykkösestä alaspäin (build.gd PINTA_*,
 // jossa laji on yli yhden: 2 - alfa). Yksittäinen kappale (B.mesh, B.aine) antaa saman uniformilla oma.
-// 1.0 maalattu tasainen, 0.92 vaakapaneeli, 0.84 pystylaudoitus, 0.76 tiili, 0.68 rappaus, 0.60 betoni, 0.52 saumapelti, 0.44 betonitiili,
-// 0.36 huopa, 0.20 paljas harmaantunut lauta (syyt pystyyn, ei saumoja: laudat ovat omia kappaleitaan), 0.12 suomupaanu, 0.28 lasi (COLOR.r = ikkunan oma arpa, COLOR.g = 0 kodin verhot tai julkisen tilan lasin leveys / 20 m,
+// 1.0 maalattu tasainen, 0.92 vaakapaneeli, 0.84 pystylaudoitus, 0.76 tiili, 0.68 rappaus, 0.60 betoni, 0.52 saumapelti (pystypinnassa profiilipelti), 0.44 betonitiili,
+// 0.36 huopa, 0.20 paljas harmaantunut lauta (syyt pystyyn, ei saumoja: laudat ovat omia kappaleitaan), 0.12 suomupaanu, 0.04 lauta, jonka syysuunta tulee UV:stä metreinä (x leveyteen, y pituuteen), 0.28 lasi (COLOR.r = ikkunan oma arpa, COLOR.g = 0 kodin verhot tai julkisen tilan lasin leveys / 20 m,
 // UV = laatikon etutahkon kolmannes: ks. ikkunat.gd).
 
 #include "res://shaders/talo.gdshaderinc"
@@ -90,6 +90,21 @@ void fragment() {
 		seinapinta(kind, base, u, wpos.y, fwidth(vec2(u, wpos.y)), col, rough, kalt_u, kalt_v, lika_uv);
 		col *= likakerroin(texture(noise_tex, lika_uv).r, 0.90, 1.03);
 		k = vec3(t.x * kalt_u, kalt_v, t.y * kalt_u);
+	} else if (laji == 6 && pysty < 0.3) {
+		// Seinän profiilipelti (hallit): harjat 0,2 m välein, levyt metrin levyisiä. Kyljet ottavat valon, kaukana kuvio sulaa sävyyn.
+		vec2 t = normalize(vec2(-wnrm.z, wnrm.x) + vec2(1e-4, 0.0));
+		float u = dot(wpos.xz, t);
+		float q = u / 0.2;
+		float w = fwidth(u) / 0.2;
+		float f = fract(q);
+		float detail = 1.0 - smoothstep(0.2, 0.6, w);
+		float ura = smoothstep(0.50, 0.58, f) * (1.0 - smoothstep(0.92, 1.0, f));
+		float levy = pinta_haja(vec2(floor(u), 3.0)) * 0.06 - 0.03;
+		col = base * (1.0 + levy * detail) * mix(0.93, mix(1.0, 0.84, ura), detail);
+		col *= 1.0 - 0.35 * pinta_rako(u, 0.012, fwidth(u));
+		col *= likakerroin(texture(noise_tex, vec2(u * 0.16, wpos.y * 0.04)).r, 0.88, 1.03);
+		k.xz = t * (smoothstep(0.46, 0.52, f) * (1.0 - smoothstep(0.56, 0.62, f)) - smoothstep(0.88, 0.94, f)) * 0.45 * detail;
+		rough = 0.6;
 	} else if (laji >= 6 && laji <= 8 && wnrm.y > 0.3) {
 		vec2 down = length(wnrm.xz) > 0.05 ? normalize(wnrm.xz) : vec2(1.0, 0.0);
 		vec2 across = vec2(-down.y, down.x);
@@ -119,10 +134,15 @@ void fragment() {
 		col *= likakerroin(texture(noise_tex, vec2(u, wpos.y) * 0.05).r, 0.90, 1.03);
 		k = vec3(0.0, -varjo * 0.4 * detail, 0.0);
 		rough = 0.75;
-	} else if (laji == 10) {
+	} else if (laji == 10 || laji == 12) {
 		vec3 p = wpos;
-		float u = pysty > 0.7 ? p.x : dot(p.xz, normalize(vec2(-wnrm.z, wnrm.x) + vec2(1e-4, 0.0)));
-		vec4 puu = texture(pinta_tex, vec2(u * 1.1, (pysty > 0.7 ? p.z : p.y) * 0.45 + floor(u * 5.5) * 0.37));
+		vec2 q = UV;
+		if (laji == 10) {
+			q = vec2(pysty > 0.7 ? p.x : dot(p.xz, normalize(vec2(-wnrm.z, wnrm.x) + vec2(1e-4, 0.0))), pysty > 0.7 ? p.z : p.y);
+			q.y += floor(q.x * 5.5) * 0.822;
+		}
+		float u = q.x;
+		vec4 puu = texture(pinta_tex, vec2(u * 1.1, q.y * 0.45));
 		float laikku = texture(noise_tex, vec2(u * 0.5, p.y * 0.12)).r;
 		col = base * pinta_kerroin(puu.r, 0.8);
 		col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(1.04, 1.0, 0.93), 0.45 * smoothstep(0.35, 0.65, laikku));

@@ -42,12 +42,19 @@ static func tarkista() -> void:
 		_tehtava = WorkerThreadPool.add_task(func() -> void: _puuttuu = _etsi("res://assets"))
 
 
+## Haku kuitataan valmiiksi, myös kun peli suljetaan ennen valikkoa (main.gd _notification): kuittaamaton tehtävä jäi säiealtaaseen, joka
+## tuhotaan vasta GDScriptin jälkeen, ja sen lambda kaatoi Godotin sulkiessa (V-997).
+static func odota() -> void:
+	if _tehtava >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tehtava)
+		_tehtava = -1
+
+
 ## Ilmoitus pelaajalle tai tyhjä. Odottaa haun loppuun.
 static func viesti() -> String:
 	if _tehtava < 0:
 		return ""
-	WorkerThreadPool.wait_for_task_completion(_tehtava)
-	_tehtava = -1
+	odota()
 	if _puuttuu.is_empty():
 		return ""
 	push_warning("Tuomatta: %s" % ", ".join(_puuttuu))

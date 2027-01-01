@@ -5,6 +5,7 @@ extends Node3D
 
 const Vehicles := preload("res://scripts/vehicles.gd")
 const B := preload("res://scripts/build.gd")
+const Looks := preload("res://scripts/looks.gd")
 
 var out := "user://civic"
 var cam: Camera3D
@@ -75,8 +76,8 @@ func _measure() -> void:
 				if v.y < 0.85:
 					half_w = maxf(half_w, absf(v.x))
 	var size := Vector3(half_w * 2.0, hi.y - minf(lo.y, 0.0), hi.z - lo.z)
-	print("CIVIC mitat L×K×P %.2f × %.2f × %.2f (tavoite 1,666 × 1,331 × 3,965 ±5 %%), peileineen %.2f, korin pohja y %.3f" % [size.x, size.y, size.z, hi.x - lo.x, lo.y])
-	if absf(size.x - 1.666) > 0.083 or absf(size.y - 1.331) > 0.067 or absf(size.z - 3.965) > 0.2:
+	print("CIVIC mitat L×K×P %.2f × %.2f × %.2f (tavoite 1,666 × 1,331 × 3,965 ±5 %%, pituus ±1,5 %%), peileineen %.2f, korin pohja y %.3f" % [size.x, size.y, size.z, hi.x - lo.x, lo.y])
+	if absf(size.x - 1.666) > 0.083 or absf(size.y - 1.331) > 0.067 or absf(size.z - 3.965) > 0.06:
 		print("TESTI VIKA Civicin mitat yli 5 % tavoitteesta")
 	if lo.y < -0.001:
 		print("TESTI VIKA kori maan alla")
@@ -117,4 +118,10 @@ func _run() -> void:
 	await _shot("katto_c_kulma", Vector3(-2.5, 1.75, 1.5), Vector3(-1.85, 1.33, 1.0), 22.0)  # C-pilarin ja katon takakulman liitos
 	await _shot("katto_a_kulma", Vector3(-2.6, 1.7, -0.9), Vector3(-1.85, 1.33, -0.4), 22.0)  # A-pilarin ja katon etukulman liitos
 	await _shot("katto_sivu", Vector3(-3.6, 1.45, 0.3), Vector3(-1.2, 1.3, 0.3), 30.0)
+	# Timo ratissa ja Tero vieressä: kädet näkyvän ratin kehällä, ratti lasin alla, päät katon alla.
+	Vehicles.kuski(saab, "civic", Looks.SIVIKKI_TIMO)
+	Vehicles.istuta(Looks.make(saab, Looks.TAXI_DRIVER), "civic", "etu")
+	await _shot("kuski_sivu", Vector3(-3.4, 1.25, 0.0), Vector3(-1.5, 1.05, 0.0), 32.0)
+	await _shot("kuski_etu", Vector3(-1.5, 1.6, -2.4), Vector3(-1.3, 1.0, 0.0), 30.0)
+	await _shot("kuski_ylha", Vector3(-2.3, 2.3, -1.6), Vector3(-1.5, 1.0, -0.1), 26.0)
 	get_tree().quit()
