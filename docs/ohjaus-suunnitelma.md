@@ -10,7 +10,7 @@ tulee sen rinnalle. Mitään ei poisteta, ja omat näppäimet säilyvät. Nykyin
 | WASD tai nuolet | liiku |
 | Hiiri | katso tai tähtää |
 | Hiiren vasen tai E | pääteko, myös jatka tulosruudusta |
-| Hiiren oikea tai Q | tarkenna, jos pelissä tähdätään, muuten toinen teko; ajossa jarru |
+| Hiiren oikea tai Q | tarkenna, jos pelissä tähdätään, muuten toinen teko; ajossa hiiren oikea jarruttaa ja Q soittaa piipparia |
 | Rulla | vaihda tai säädä (sama onnistuu aina myös näppäimillä) |
 | Välilyönti | hyppy ja jarru, minipelissä pelin oma lisätoiminto |
 | F | pois: mopon selästä, koneesta ja minipelistä |
@@ -76,4 +76,5 @@ rinnalla. Tuntumaa ei voi testata koneellisesti, joten se pitää kokeilla käde
 1. **Yhteiset korjaukset 1–7.** Sen jälkeen kokeiltava versio, jolla kävely, hiiri ja mopo testataan kädessä.
 2. **Pelikohtaiset korjaukset** taulukon mukaan. Jokainen peli ajetaan näppäimistöllä, hiirellä ja vaihdetuilla näppäimillä.
 3. **Peliohjain** samoilla säännöillä: tatti liikkuu, toinen tatti katsoo, A pääteko, X toinen teko, LT tarkenna, LB ja RB vaihtavat, B pois ja
-   Menu tauko; ajossa RT kaasu ja LT jarru. Ohjeet näyttävät näppäimet, kunnes ohjaimen nappia painetaan.
+   Menu tauko; ajossa RT kaasu ja LT jarru. Kävellessä LB avaa pikavalikon, josta löytyvät Walkman, puhelin, matkaopas ja kello.
+   Ohjeet näyttävät näppäimet, kunnes ohjaimen nappia painetaan.
