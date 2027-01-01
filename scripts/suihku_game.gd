@@ -94,25 +94,25 @@ const PIIKKI_KESTO := 3.5
 
 ## Huudot: tilanne -> [[puhuja ("" = kuka tahansa kuulolla oleva), repliikki]]. Santtu tietää, mitä mökin suihkussa unohtuu.
 const HUUDOT := {
-	"alku": [["santtu", "Muista pestä pallien alta!"], ["santtu", "Ja pallien alta sitte! Muista pestä pallien alta!"],
+	"alku": [["helena", "Muista pestä kunnolla! Ja pallien alta kans."], ["helena", "Ootko siellä kauan? Muista sitte kaikki paikat!"], ["santtu", "Muista pestä pallien alta!"], ["santtu", "Ja pallien alta sitte! Muista pestä pallien alta!"],
 		["", "Muista pestä pallien alta! Siellä se haju asuu."]],
 	"lotraus": [["", "Varaaja on pieni, älä lotraa lämpimällä!"], ["santtu", "Lämmin vesi loppuu, jos sää lotraat!"]],
-	"pallit": [["santtu", "Pallien alta! Mää kuulen kyllä, jos et pese."], ["santtu", "Nostat vähän ja saippuaa alle. Pallien alta!"],
+	"pallit": [["helena", "Pallien alta! Santtu käski muistuttaa."], ["helena", "No pesitkö sieltä pallien alta?"], ["santtu", "Pallien alta! Mää kuulen kyllä, jos et pese."], ["santtu", "Nostat vähän ja saippuaa alle. Pallien alta!"],
 		["santtu", "Muistiko pestä pallien alta? Ei se ite lähe."], ["", "Muista ne pallien alustat!"]],
-	"kainalot": [["santtu", "Kainalot kans! Pelkkä vesi ei auta."], ["", "Kainaloihin saippuaa, ei vaan vettä!"]],
-	"jalat": [["santtu", "Varpaanvälit! Äiti aina sano, että varpaanvälit."], ["", "Jalat kans, ne on koko päivän kengissä!"]],
-	"selka": [["santtu", "Selkä! Ota se harja koukusta, kyllä sillä yletät."], ["", "Selkä jää aina pesemättä. Harjalla yltää!"]],
-	"hiukset": [["santtu", "Tukka kans. Se haisee vielä eilisiltä."], ["", "Tukka pestään ensimmäisenä!"]],
-	"saippua_vedessa": [["", "Ei se saippua tartu suihkun alla. Astu sivuun!"], ["santtu", "Sivuun saippuoimaan, huuhtelet vasta sitten!"]],
-	"kuuma": [["", "Älä keitä ittees! Kylmää sekaan!"], ["santtu", "Kuuluu tänne asti, että polttaa. Käännä viileemmälle!"]],
-	"kylma": [["", "Ähkii ku uimarannalla toukokuussa. Lämpöä!"], ["santtu", "Kylmä suihku karaisee! Mut käännä vähän lämpimämmälle."]],
+	"kainalot": [["helena", "Kainalot kans, mää nukun siinä vieressä!"], ["santtu", "Kainalot kans! Pelkkä vesi ei auta."], ["", "Kainaloihin saippuaa, ei vaan vettä!"]],
+	"jalat": [["helena", "Varpaanvälit! Ja kuivaa lattia sen jäläkeen."], ["santtu", "Varpaanvälit! Äiti aina sano, että varpaanvälit."], ["", "Jalat kans, ne on koko päivän kengissä!"]],
+	"selka": [["helena", "Selkä! Harjalla yletät."], ["santtu", "Selkä! Ota se harja koukusta, kyllä sillä yletät."], ["", "Selkä jää aina pesemättä. Harjalla yltää!"]],
+	"hiukset": [["helena", "Ota mun samppoota, se vihree pullo. Vähän!"], ["santtu", "Tukka kans. Se haisee vielä eilisiltä."], ["", "Tukka pestään ensimmäisenä!"]],
+	"saippua_vedessa": [["helena", "Sivuun saippuoimaan! Kampaajana mää tiiän nää."], ["", "Ei se saippua tartu suihkun alla. Astu sivuun!"], ["santtu", "Sivuun saippuoimaan, huuhtelet vasta sitten!"]],
+	"kuuma": [["helena", "Mitä sää huuat? Käännä kylmempää!"], ["", "Älä keitä ittees! Kylmää sekaan!"], ["santtu", "Kuuluu tänne asti, että polttaa. Käännä viileemmälle!"]],
+	"kylma": [["helena", "Lämpimämmälle! Mää en lämmitä sua sen jäläkeen."], ["", "Ähkii ku uimarannalla toukokuussa. Lämpöä!"], ["santtu", "Kylmä suihku karaisee! Mut käännä vähän lämpimämmälle."]],
 	"loppumassa": [["santtu", "Varaaja loppuu! Pidä kiirettä!"], ["", "Lämmin vesi loppuu kohta!"]],
 	"loppui": [["santtu", "No nyt se loppu. Karaisevaa!"], ["", "Kylmää tulee. Nopeesti loppuun!"]],
-	"piikki": [["santtu", "Mää lasken keittiössä kahvivettä, kohta suihku kuumenee!"], ["santtu", "Varo, avaan keittiön hanan!"]],
-	"piikki_ohi": [["", "Joku laski vettä! Varo kuumaa!"]],
-	"odotus": [["santtu", "Ootko nukahtanu sinne? Vesi maksaa!"], ["", "Pese, älä vaan seiso!"]],
-	"hyva": [["santtu", "No nyt tuoksuu ihmiseltä!"], ["", "Puhdasta tuli. Kuulu hyvältä."]],
-	"pallit_jai": [["santtu", "Pallien alta jäi! Mää haistan sen tänne asti."], ["", "Pallien alta jäi pesemättä, tiiän kyllä."]],
+	"piikki": [["helena", "Mää lasken kahvivettä, kohta se kuumenee!"], ["santtu", "Mää lasken keittiössä kahvivettä, kohta suihku kuumenee!"], ["santtu", "Varo, avaan keittiön hanan!"]],
+	"piikki_ohi": [["helena", "Anteeks! Se olin mää, tiskasin."], ["", "Joku laski vettä! Varo kuumaa!"]],
+	"odotus": [["helena", "Nukahitko sää sinne?"], ["santtu", "Ootko nukahtanu sinne? Vesi maksaa!"], ["", "Pese, älä vaan seiso!"]],
+	"hyva": [["helena", "Tuoksuu hyvältä tänne asti! Kahvi on valmista."], ["santtu", "No nyt tuoksuu ihmiseltä!"], ["", "Puhdasta tuli. Kuulu hyvältä."]],
+	"pallit_jai": [["helena", "Pallien alta jäi. Takasin!"], ["santtu", "Pallien alta jäi! Mää haistan sen tänne asti."], ["", "Pallien alta jäi pesemättä, tiiän kyllä."]],
 }
 const LINES := {
 	"alku": ["No niin, vettä niskaan.", "Suihkuun. Kunhan lämmin riittää."],
@@ -126,6 +126,7 @@ var huutelijat: Array = []
 var player_look: Dictionary = {}
 var nayta: Array = []  # solmut, jotka pelin kamera tarvitsee näkyviin (mökin portal_extras: täyskorkeat seinät)
 var drunk := 0.0
+var kerrostalo := false  # Kajaanin kämpässä ei ole pientä varaajaa: lämmin vesi ei lopu
 var autopilot := false  # testit: peli pelaa itsensä
 var autopilot_unohda := ""  # testit: tämä kohta jää pesemättä
 var testi_ohjaus := false  # testit: tila asetetaan suoraan (_valittu, _hankaa, _alla_kohde), syötettä ei lueta
@@ -1011,6 +1012,8 @@ func _draw_hud() -> void:
 		if _nuppi_kuva_w > 0.01:
 			MG.box(ci, NUPPIKUVA, Color(0.08, 0.07, 0.06, 0.82 * _nuppi_kuva_w), 8)
 		var r := PANEELI
+		if kerrostalo:
+			r.size.y -= 42
 		MG.box(ci, r, Color(0.08, 0.07, 0.06, 0.82), 8)
 		ci.draw_string(f, r.position + Vector2(14, 28), "SUIHKU", HORIZONTAL_ALIGNMENT_LEFT, 200, 18, vaalea)
 		# Veden lämpö: asteikko 10..60 °C, mukava alue vihreänä, nykyinen lämpö ja termostaatin asento.
@@ -1032,9 +1035,12 @@ func _draw_hud() -> void:
 		# Varaaja
 		y += 50
 		var vr := Rect2(r.position.x + 14, y, r.size.x - 28, 12)
-		ci.draw_rect(vr, Color(0.18, 0.18, 0.2))
-		ci.draw_rect(Rect2(vr.position, Vector2(vr.size.x * _varaaja, vr.size.y)), Color(0.95, 0.55, 0.2).lerp(Color(0.35, 0.5, 0.85), 1.0 - _varaaja))
-		ci.draw_string(f, Vector2(vr.position.x, y + 28), "lämmintä vettä %d %%" % roundi(_varaaja * 100.0), HORIZONTAL_ALIGNMENT_LEFT, 240, 15, vaalea)
+		if kerrostalo:
+			y -= 42
+		else:
+			ci.draw_rect(vr, Color(0.18, 0.18, 0.2))
+			ci.draw_rect(Rect2(vr.position, Vector2(vr.size.x * _varaaja, vr.size.y)), Color(0.95, 0.55, 0.2).lerp(Color(0.35, 0.5, 0.85), 1.0 - _varaaja))
+			ci.draw_string(f, Vector2(vr.position.x, y + 28), "lämmintä vettä %d %%" % roundi(_varaaja * 100.0), HORIZONTAL_ALIGNMENT_LEFT, 240, 15, vaalea)
 		# Kohdat: valittu korostettuna, vaahto palkkina, pesty merkattuna.
 		y += 42
 		for i in OSAT.size():
@@ -1173,7 +1179,8 @@ func _sekoitus() -> float:
 
 
 func _vesi(delta: float) -> void:
-	_varaaja = maxf(_varaaja - _saato * delta / VARAAJA_AIKA, 0.0)
+	if not kerrostalo:
+		_varaaja = maxf(_varaaja - _saato * delta / VARAAJA_AIKA, 0.0)
 	if _phase == "pesu":
 		_piikki_t -= delta
 		if _piikki_varoitus < 0.0 and _piikki_t <= 2.5:

@@ -2256,7 +2256,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (punainen tuubitoppi ja shortsit) matkalaukkunsa vieressä: kaveri ei tullut hakemaan Kajaaniin, ja puhelin on tyhjä. Hän pyytää kyydin
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
-  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan.
+  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan, ja lopuksi kiulupesu: kumpikin heittää
+  vettä toisen niskaan, alasti kuten saunassa muutenkin (`helena_kohtaukset.gd kiulupesu`, myös Paapelin vierailulla).
   Saunan jälkeen hän kuivattelee bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Kun hyvästit on sanottu ja
   pelaaja lähtee laiturilta, tai viimeistään klo 22, hän kävelee laiturilta rantaan ja pois. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Kun pelaaja nousee kyydin aikana selästä, Helena seisoo
@@ -2269,7 +2270,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   lavalla tanssiparisi) ja Paapelin vierailu +10 ("Tuu käymään Paapelissa": mopon takana mökille, Santtu tulee
   tynnyrisaunalle tarkastamaan, löylyt Helenan kanssa ja Santun sana kuistilla: "Tuo on liian hyvä sulle. Älä sössi.",
   luottamus +5). Kun vaiheet on tehty ja mittari on vähintään 45, Helena kertoo lähtevänsä Kajaaniin, ja pelaaja lupaa
-  tulla perästä ("Tuu sitte ku sulla on jotaki"): luku tehty, Helena odottaa Kajaanissa. Huumemyynti Vaalassa kantautuu
+  tulla perästä ("Tuu sitte ku sulla on jotaki") ja he halaavat Siitarin tanssilattialla (`helena_kohtaukset.gd`): luku tehty, Helena odottaa Kajaanissa. Huumemyynti Vaalassa kantautuu
   Helenalle kylän kautta: ensimmäisestä varoitus (−20, hän sanoo sen seuraavalla kerralla), toisesta hän lähtee
   aamujunalla. Takaisin vain velattomana ja kahden viikon jälkeen ilman huumekauppaa: kirje Kajaanista (lupaus kirjeitse).
 - **Luku 6 Oma kämppä (#169, `rikos/kamppa.gd`, sisätila `kamppa_interior.gd`, testit `aja.sh scene tarina_kamppa` ja
@@ -2344,7 +2345,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Helena** (`rikos/helena.gd`): lupauksen jälkeen Helena istuu iltaisin 18–23 Pitkän Tanelin visapöydässä. Kolme iltaa:
     pubivisa yhdessä (+10, alle kaksi oikein +5), Runoviikon lausunta Helenan kuullen (hän seisoo yleisössä, +10 tai +5) ja
     ilta linnan raunioilla kutsuiltana klo 20 jälkeen (välianimaatio `cutscene.gd helena_linna`): "Kato. Kaks huonetta ja
-    keittiö. Tämä vois olla meiän." (+10, vuokrailmoitus reppuun). Rikottu kutsu −10 ("Mää ootin tunnin."). Huumemyynti tai
+    keittiö. Tämä vois olla meiän.", lippis pois ja ensisuudelma (+10, vuokrailmoitus reppuun). Rikottu kutsu −10 ("Mää ootin tunnin."). Huumemyynti tai
     kuriirikeikka seurustelun aikana −10 kerran päivässä. Ilman Helenaa asunnon voi kysyä Hotelli Valjuksen vastaanotosta,
     kun toimeentulo on.
 - **Luku 8 Muutto ja loput (#170, `quests.gd luku_muutto`, `rikos/muutto_kajaani.gd`, testi `aja.sh scene
@@ -2362,7 +2363,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   LOPPU-merkintä. Loppujen 1–3 ja 7 jälkeen herätään Paapelin kuistilla (1–3: velka ja kuumuus nollassa) ja ovi kysyy
   taas; loppujen 4–6 jälkeen jatketaan kämpän ovelta, ja kämppä on koti: ovesta ("Kotiin") kerrostaloyksiöön, jossa on
   Vaalan kämpän kalusteet, televisio ja purkamattomat muuttolaatikot (`kamppa_interior.gd` versio "kerrostalo"). Keskustan
-  kämpässä on myös makuuhuoneen ovi (kaks huonetta ja keittiö), ja lopun 6 jälkeen Helena on kotona ikkunan ääressä. Sängyllä
+  kämpässä on myös makuuhuoneen ovi (kaks huonetta ja keittiö), ja lopun 6 jälkeen Helena on kotona ikkunan ääressä. Kylpyhuoneen
+  ovesta pääsee suihkuun: yksin sama suihkupeli kuin mökillä (`suihku_game.gd`, lämmin vesi ei lopu, ja kotona oleva Helena huutaa ohjeet oven takaa), ja kun Helena on kotona, kerran päivässä **suihku kaksin** (`suihku_kaksin_game.gd`): vesi riittää
+  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (toinen pesee aina toista: tukka, hartiat ja yläselkä; Helena tulee pyyhkeessä, vetää verhon eteen ja näyttää uuteen kohtaan ensin mallia sankarille; verhon alaosa on maitomaista muovia) ja suihkun alla huuhdellaan. Helena tykkää
+  kuumemmasta vedestä kuin sankari, ja naapurin hana kylmentää veden. Sen jälkeen aamukahvit ikkunan luona. Sängyllä
   päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
   alkavat talosta. Omakotitalo ei muuta loppua, mutta jatko Paapelista (loput 1–3 ja 7) vie sen: 1 pankille,
   2 mopopojille, 3 ja 7 myyntiin (aamun tekstissä). Lopuissa 4–6 talo jää ("Hakakatu 14 on yhä sun").

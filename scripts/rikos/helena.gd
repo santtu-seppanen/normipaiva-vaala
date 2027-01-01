@@ -915,7 +915,7 @@ func choose(id: String) -> bool:
 		"helena_lupaa":
 			lupaa()
 			game._talk_box.reply(LUPAUS_VASTAUS, [game._opt("lopeta", "Lopeta")], "Helena odottaa Kajaanissa.")
-			game._talk_box.closed.connect(func() -> void: game._queue_message(LUPAUS_LAHTO, 4.0), CONNECT_ONE_SHOT)
+			game._talk_box.closed.connect(_lupaus_halaus.call_deferred, CONNECT_ONE_SHOT)
 	return true
 
 
@@ -971,6 +971,34 @@ func sauna_ohi() -> void:
 		_t().aseta_lippu("helena_laituri")
 		_t().muuta("helena", H_LAITURI)
 	game._queue_message("Helena jäi Uiton laiturille kuivattelemaan: \"Kiitti kyydistä, komistus. Kaveri saa nyt ootella.\"", 4.5)
+
+
+## Lupauksen jälkeen Siitarin tanssilattialla: halaus (cutscene.gd helena_lupaus), sitten Helena lähtee pakkaamaan. Muualla
+## (kirje, huijauskoodi, jo ulkona) vain viesti.
+func _lupaus_halaus() -> void:
+	if game.state != "in_siitari" or game.cutscene.busy:
+		game._queue_message(LUPAUS_LAHTO, 4.0)
+		return
+	var si: Node3D = game.siitari_int
+	game.state = "cutscene"
+	si.busy = true
+	si.walker.controls_enabled = false
+	if si.helena != null:  # kohtauksessa on oma Helena: pöydässä istunut pois
+		si.helena.visible = false
+	game._hud.visible = false
+	game._hint.text = ""
+	if not si.walker in game.cutscene.hide_nodes:
+		game.cutscene.hide_nodes.append(si.walker)
+	game.cutscene.helena_lupaus(si.to_global(si.DANCE), si.global_basis * Vector3(0, 0, 1), Looks.player(), func() -> void:
+		game.cutscene.hide_nodes.erase(si.walker)
+		game.state = "in_siitari"
+		si.busy = false
+		si.walker.visible = true
+		si.walker.controls_enabled = true
+		si.walker.activate()
+		si.block_interact()
+		game._hud.visible = true
+		game._queue_message(LUPAUS_LAHTO, 4.0))
 
 
 ## Lupaus: seurustelu virallista, Helena lähtee Kajaaniin ja odottaa siellä (päiväkirja, Kajaanin avautuminen).

@@ -409,7 +409,7 @@ func run() -> void:
 	_ok(not h.tanelissa() and h.linna_auki(), "kutsuiltana klo 20.30 Helena linnalla, ei Tanelissa")
 	# Välianimaatio.
 	var cs = main.cutscene
-	var kohdat := ["linna_alku", "linna_messenius", "linna_ilmoitus", "linna_otsikko"]
+	var kohdat := ["linna_alku", "linna_messenius", "linna_ilmoitus", "linna_suukko", "linna_otsikko"]
 	for kk in kohdat:
 		cs.test_pysayta[kk] = true
 	var m4: float = _t().arvo("helena")
