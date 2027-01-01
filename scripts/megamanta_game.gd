@@ -17,6 +17,7 @@ extends Node3D
 signal finished(bites: int, reason: String)
 
 const MG := preload("res://scripts/mg_draw.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const Room := preload("res://scripts/ilta_room.gd")
 const Legenda := preload("res://scripts/megamanta_legenda.gd")
 const B := preload("res://scripts/build.gd")
@@ -463,19 +464,13 @@ func _particles(at: Vector3, n: int, life: float, dir: Vector3, grav: Vector3, c
 	p.initial_velocity_min = 0.3
 	p.initial_velocity_max = 0.8
 	p.gravity = grav
-	var m: PrimitiveMesh = SphereMesh.new() if col.a < 1.0 else BoxMesh.new()
-	if m is SphereMesh:
-		(m as SphereMesh).radius = size
-		(m as SphereMesh).height = size * 2.0
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = col
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.material = mat
+	if col.a < 1.0:
+		Tupru.pue(p, size * 3.2, col)
 	else:
-		(m as BoxMesh).size = Vector3.ONE * size
+		var m := BoxMesh.new()
+		m.size = Vector3.ONE * size
 		m.material = B.mat(col)
-	p.mesh = m
+		p.mesh = m
 	_cam.add_child(p)
 	return p
 

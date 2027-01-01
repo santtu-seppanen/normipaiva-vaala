@@ -141,7 +141,7 @@ static func pyyhkimet(parent: Node3D, ala: Vector3, yla: Vector3, musta: Materia
 		var mi := c as MeshInstance3D
 		if mi == null or mi.material_override != lasi:
 			continue
-		# Tuulilasi paikan mukaan, ei normaalien: kiertävässä lasissa (vehicles.gd _wrap_glass) on molemmat puolet samassa verkossa.
+		# Tuulilasi paikan mukaan, ei normaalien: kiertävän lasin (vehicles.gd _wrap_glass) normaalit kääntyvät kulmissa kylkeen.
 		var keski := mi.transform * mi.mesh.get_aabb().get_center()
 		if absf(keski.x - ala.x) > 0.1 or absf(keski.z - (ala.z + yla.z) / 2.0) > 0.5:
 			continue  # sivu- tai takalasi

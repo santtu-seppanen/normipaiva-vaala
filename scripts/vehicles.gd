@@ -305,6 +305,8 @@ static func _bevel(parent: Node3D, pts: PackedVector2Array, half_w: float, c: fl
 			_tri(st, a + Vector3(s * hx, 0, 0), b + Vector3(s * hx, 0, 0), bi + Vector3(s * half_w, 0, 0), bn)
 			_tri(st, a + Vector3(s * hx, 0, 0), bi + Vector3(s * half_w, 0, 0), ai + Vector3(s * half_w, 0, 0), bn)
 	var idx := Geometry2D.triangulate_polygon(inset)
+	if idx.is_empty():
+		push_error("_bevel: kylki jää auki, profiili leikkaa itsensä viisteen (%.3f) jälkeen" % c)
 	for s in [1.0, -1.0]:
 		for k in range(0, idx.size(), 3):
 			var t: Array[Vector3] = []
@@ -381,6 +383,7 @@ static func _pellin_prassi(parent: Node3D, korkeus: Callable, z0: float, z1: flo
 
 ## Laatikko, jonka kaikki 12 reunaa on viistetty c:n verran (ulkomitat = size).
 static func _bevel_box(parent: Node3D, size: Vector3, pos: Vector3, c: float, mat: Material) -> MeshInstance3D:
+	c = minf(c, minf(size.y, size.z) / 2.9)  # leveämpi viiste kääntäisi sisennetyn päädyn ympäri ja jättäisi sen auki
 	var hz := size.z / 2.0
 	var hy := size.y / 2.0
 	var pts := PackedVector2Array([Vector2(-hz + c, -hy), Vector2(hz - c, -hy), Vector2(hz, -hy + c), Vector2(hz, hy - c),
@@ -493,7 +496,7 @@ static func _round(parent: Node3D, pts: PackedVector2Array, rad: PackedFloat32Ar
 
 ## Kaareva lasi (kiertävä tuulilasi): alareuna ja yläreuna ovat tasokäyriä (x, z) korkeuksilla y0 ja y1: keskellä suora
 ## z = zc, ja kulmissa neljänneskaari säteellä r, joka kääntää lasin kyljen suuntaiseksi kohdassa x = ±half. Pinta on
-## viivotinpinta reunakäyrien välillä, näkyy molemmin puolin.
+## viivotinpinta reunakäyrien välillä ja näkyy vain ulkoa.
 static func _wrap_glass(parent: Node3D, half0: float, y0: float, zc0: float, r0: float, y1: float, zc1: float, r1: float,
 		mat: Material, half1 := -1.0) -> MeshInstance3D:
 	if half1 < 0.0:
@@ -519,9 +522,8 @@ static func _wrap_glass(parent: Node3D, half0: float, y0: float, zc0: float, r0:
 			var nrm: Vector3 = (q[1] - q[0]).cross(q[3] - q[0]).normalized()
 			if nrm.z > 0.0 or (absf(nrm.z) < 0.001 and nrm.x * sx < 0.0):
 				nrm = -nrm  # ulospäin: eteen ja kylkeen
-			for face in [1.0, -1.0]:
-				_tri(st, q[0], q[1], q[2], nrm * face)
-				_tri(st, q[0], q[2], q[3], nrm * face)
+			_tri(st, q[0], q[1], q[2], nrm)  # vain ulkopinta kuten muissa tuulilaseissa: sisäpinta toisi lian kuljettajan eteen
+			_tri(st, q[0], q[2], q[3], nrm)
 	st.index()
 	st.generate_tangents()
 	return part(parent, Verkot.valmis(st), Vector3.ZERO, mat)
@@ -567,8 +569,8 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const BELT := 0.87  # vyötärölinja, ikkunoiden alareuna
 	const ROOF := 1.38  # katon yläpinta (esikuva 1380 mm)
 	const ROOF_T := 0.05
-	const FRONT := -1.86
-	const BACK := 1.96
+	const FRONT := -1.762  # puskurin etupinta -1,94 (korin kaarevuus (_merge_parts) tuo keulaan ja perään noin 4 cm)
+	const BACK := 1.892  # puskurin takapinta 2,06
 	const WS0 := -0.68  # tuulilasin alareuna z
 	const WS1 := -0.15  # tuulilasin yläreuna z
 	const HT0 := 1.18  # takalasin yläreuna z (katon takareuna)
@@ -701,11 +703,12 @@ static func pony(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 		var face: float = signf(bz) * 0.08
 		_bevel_box(parent, Vector3(SIDE * 2.0 + 0.04, 0.2, 0.16), Vector3(0, BUMP_Y, bz), 0.03, frame)
 		part(parent, B.boxm(Vector3(SIDE * 2.0 - 0.02, 0.015, 0.005)), Vector3(0, BUMP_Y + 0.04, bz + face), stripe)  # päät viisteiden sisäpuolella
-		var wrap_z: float = bz - signf(bz) * 0.2  # puskurin kylkiosa kohti pyörää
+		var kylki_p: float = minf(0.28, absf(bz) - 0.06 - WHEEL_Z - LIP_R)  # puskurin kylkiosan pituus: ei kaaren reunukseen
+		var wrap_z: float = bz - signf(bz) * (0.06 + kylki_p / 2.0)
 		var za: float = bz + signf(bz) * 0.05  # kylkiraita etupinnan viisteestä kylkiosan päätyviisteeseen
-		var zb: float = wrap_z - signf(bz) * 0.125
+		var zb: float = wrap_z - signf(bz) * (kylki_p / 2.0 - 0.015)
 		for sx in [-1.0, 1.0]:
-			_bevel_box(parent, Vector3(0.04, 0.2, 0.28), Vector3(sx * SIDE, BUMP_Y, wrap_z), 0.015, frame)  # ei kaaren reunukseen
+			_bevel_box(parent, Vector3(0.04, 0.2, kylki_p), Vector3(sx * SIDE, BUMP_Y, wrap_z), 0.015, frame)
 			part(parent, B.boxm(Vector3(0.005, 0.015, absf(za - zb))), Vector3(sx * (SIDE + 0.022), BUMP_Y + 0.04, (za + zb) / 2.0), stripe)
 	_pakoputki(parent, Vector3(0.35, 0.21, BACK + 0.12), 0.03)
 	for sx in [-1.0, 1.0]:
@@ -1055,8 +1058,8 @@ static func saab(parent: Node3D, color: Color, plate := "", police := false, pel
 	const BELT := 0.93  # vyötärölinja, ikkunoiden alareuna
 	const ROOF := 1.42  # katon yläpinta (1420 mm)
 	const ROOF_T := 0.05
-	const FRONT := -2.16  # keulapinta z: puskurin etupinta n. 1030 mm etupyörän edessä
-	const BACK := 2.30  # peräpaneeli z: puskurin takapinta n. 1150 mm takapyörän takana
+	const FRONT := -2.13  # keulapinta z: puskurin etupinta n. 1030 mm etupyörän edessä (korin kaarevuus (_merge_parts) tuo keulaan ja perään noin 4 cm)
+	const BACK := 2.26  # peräpaneeli z: puskurin takapinta n. 1150 mm takapyörän takana
 	const WS0 := -0.89  # tuulilasin alareuna z
 	const WS1 := -0.46  # tuulilasin yläreuna z
 	const AP0 := WS0 + 0.2  # A-pilarin alapää: kiertävä tuulilasi kaartuu kylkeen pilarin etureunaan
@@ -1429,14 +1432,14 @@ static func henkiloauto(parent: Node3D, malli: String, color: Color, plate := ""
 ## alareuna) ja korkeus perässä, takalasin alareunan y, hattuhyllyn keskikohta, tuulilasin ala- ja yläreuna,
 ## puskurin keskikorkeus ja korkeus, B-pilari ja lasien leveys.
 const TUUNAUS_MITAT := {
-	"civic": {"side": 0.82, "belt": 0.88, "roof": 1.33, "front": -2.02, "back": 1.88, "deck_z": 1.80, "tail": 0.88, "ht_y": 0.93,
+	"civic": {"side": 0.82, "belt": 0.88, "roof": 1.33, "front": -1.947, "back": 1.84, "deck_z": 1.76, "tail": 0.88, "ht_y": 0.93,
 		"hat_z": 1.42, "ws0": -0.90, "ws1": -0.07, "bump_y": 0.365, "bump_h": 0.35, "bp": 0.52, "glass_w": 1.36,
 		"siipi": Vector2(1.36, 1.5)},  # viistoperä: spoileri katon takareunassa
-	"saab": {"side": 0.81, "belt": 0.93, "roof": 1.42, "front": -2.16, "back": 2.30, "deck_z": 1.58, "tail": 0.97, "ht_y": 1.05,
+	"saab": {"side": 0.81, "belt": 0.93, "roof": 1.42, "front": -2.13, "back": 2.26, "deck_z": 1.58, "tail": 0.97, "ht_y": 1.05,
 		"hat_z": 1.3, "ws0": -0.89, "ws1": -0.46, "bump_y": 0.42, "bump_h": 0.24, "bp": 0.24, "glass_w": 1.2},
-	"lada": {"side": 0.79, "belt": 0.92, "roof": 1.44, "front": -1.806, "back": 2.20, "deck_z": 1.34, "tail": 0.90, "ht_y": 0.98,
+	"lada": {"side": 0.79, "belt": 0.92, "roof": 1.44, "front": -1.756, "back": 2.16, "deck_z": 1.34, "tail": 0.90, "ht_y": 0.98,
 		"hat_z": 1.15, "ws0": -0.80, "ws1": -0.40, "bump_y": 0.42, "bump_h": 0.15, "bp": 0.27, "glass_w": 1.3},
-	"volvo": {"side": 0.84, "belt": 0.99, "roof": 1.44, "front": -2.08, "back": 2.44, "deck_z": 1.60, "tail": 0.99, "ht_y": 1.04,
+	"volvo": {"side": 0.84, "belt": 0.99, "roof": 1.44, "front": -2.057, "back": 2.418, "deck_z": 1.60, "tail": 0.99, "ht_y": 1.04,
 		"hat_z": 1.32, "ws0": -0.75, "ws1": -0.31, "bump_y": 0.45, "bump_h": 0.22, "bp": 0.24, "glass_w": 1.44},
 }
 ## Tuulilasin tekstinauhat ja kylkiraitojen värit (keksittyjä: ei merkkejä eikä oikeita nimiä).
@@ -1608,8 +1611,8 @@ static func lada(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const BELT := 0.92  # vyötärölinja, ikkunoiden alareuna
 	const ROOF := 1.44  # katon yläpinta (1446 mm)
 	const ROOF_T := 0.05
-	const FRONT := -1.806  # keulapinta z: puskurin etupinta 664 mm etupyörän edessä
-	const BACK := 2.20  # peräpaneeli z: puskurin takapinta 1057 mm takapyörän takana
+	const FRONT := -1.756  # keulapinta z: puskurin etupinta 664 mm etupyörän edessä (korin kaarevuus (_merge_parts) tuo keulaan ja perään noin 4 cm)
+	const BACK := 2.16  # peräpaneeli z: puskurin takapinta 1057 mm takapyörän takana
 	const WS0 := -0.80  # tuulilasin alareuna z
 	const WS1 := -0.40  # tuulilasin yläreuna z
 	const VENT := WS0 + 0.30  # etuoven tuuletusikkunan takareuna z
@@ -1775,16 +1778,16 @@ static func civic(parent: Node3D, color: Color, plate := "") -> Array[Node3D]:
 	const BELT := 0.88  # vyötärölinja, ikkunoiden alareuna
 	const ROOF := 1.33  # katon yläpinta (1331 mm)
 	const ROOF_T := 0.05
-	const FRONT := -1.98  # keulapinnan alareuna z: puskurin etupinta 0,79 m etupyörän edessä
-	const BACK := 1.86  # peräpaneeli z: puskurin takapinta 0,67 m takapyörän takana
+	const FRONT := -1.907  # keulapinnan alareuna z: puskurin etupinta 0,79 m etupyörän edessä (korin kaarevuus (_merge_parts) tuo keulaan ja perään noin 4 cm)
+	const BACK := 1.82  # peräpaneeli z: puskurin takapinta 0,67 m takapyörän takana
 	const WS0 := -0.90  # tuulilasin alareuna z
 	const WS1 := -0.07  # tuulilasin yläreuna z (hyvin loiva lasi)
 	const HT0 := 1.50  # takalasin yläreuna z (pitkä katto)
-	const HT1 := 1.80  # takalasin alareuna z (jyrkkä luukku)
+	const HT1 := BACK - 0.06  # takalasin alareuna z (jyrkkä luukku); väli perään suurempi kuin kulman pyöristys ja viiste yhteensä
 	const HT_Y := 0.93  # takalasin alareuna y = peräpaneelin yläreuna
 	const BP := 0.52  # B-pilari z (pitkä 3-ovisen ovi)
 	const QA := 1.42  # takasivuikkunan takareuna ylhäällä z
-	const QB := 1.66  # takasivuikkunan takareuna vyölinjalla z
+	const QB := 1.63  # takasivuikkunan takareuna vyölinjalla z
 	const GLASS_W := 1.36
 	const LAMP_Y := 0.603  # ajovalojen keskikorkeus kaltevalla keulapinnalla
 	const BUMP_Y := 0.365
@@ -2597,8 +2600,8 @@ static func mercedes(parent: Node3D, color: Color, plate := "", taksi := false) 
 	const BELT := 0.92  # vyötärölinja
 	const ROOF := 1.44  # katon yläpinta (1438 mm)
 	const ROOF_T := 0.05
-	const FRONT := -2.14  # keulapinta z
-	const BACK := 2.44  # peräpaneeli z
+	const FRONT := -2.088  # keulapinta z: pituus puskureineen 4,73 m (korin kaarevuus (_merge_parts) tuo keulaan ja perään noin 4 cm)
+	const BACK := 2.393  # peräpaneeli z
 	const WS0 := -0.85  # tuulilasin alareuna z
 	const WS1 := -0.36  # tuulilasin yläreuna z
 	const HT0 := 1.21  # takalasin yläreuna z
@@ -2778,8 +2781,8 @@ static func volvo(parent: Node3D, color: Color, plate := "", farmari := false) -
 	const BELT := 0.99  # vyötärölinja, ikkunoiden alareuna
 	const ROOF := 1.44  # katon yläpinta (1435 sedan; farmarissa kiskot päälle)
 	const ROOF_T := 0.05
-	const FRONT := -2.08  # keulapinta z
-	const BACK := 2.44  # peräpaneeli z
+	const FRONT := -2.057  # keulapinta z: pituus puskureineen 4,785 m (korin kaarevuus (_merge_parts) tuo keulaan ja perään noin 4 cm)
+	const BACK := 2.418  # peräpaneeli z
 	const WS0 := -0.75  # tuulilasin alareuna z
 	const WS1 := -0.31  # tuulilasin yläreuna z
 	const BP := 0.24  # B-pilari z

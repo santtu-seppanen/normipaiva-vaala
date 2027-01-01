@@ -321,7 +321,7 @@ func _mela(u: float) -> void:
 	var y := (yla - ala).normalized()
 	var x := (Vector3.RIGHT - y * y.x).normalized()
 	esine.transform = Transform3D(Basis(x, y, x.cross(y)), ala)
-	_kasi("_l", Pontikka.MELA_R, ala + y * 0.95, y, Vector3(-0.50, -0.15, 0.06))
+	_kasi("_l", Pontikka.MELA_R, ala + y * 0.95, y, Vector3(-0.50, -0.30, 0.06))
 	_kasi("_r", Pontikka.MELA_R, ala + y * 1.11, y, Vector3(0.36, -0.30, 0.06))
 
 

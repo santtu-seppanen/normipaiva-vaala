@@ -3,6 +3,7 @@ extends Node3D
 ## Areena on kaukana kartan ulkopuolella; main.gd käynnistää start()-kutsulla ja kuuntelee finished-signaalia.
 
 const B := preload("res://scripts/build.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
 const Fighter := preload("res://scripts/fighter.gd")
@@ -567,11 +568,7 @@ func spawn_dust(pos: Vector3) -> void:
 	p.gravity = Vector3(0, 0.3, 0)
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.4
-	var sm := SphereMesh.new()
-	sm.radius = 0.15
-	sm.height = 0.3
-	sm.material = B.unshaded(Color(0.7, 0.68, 0.62, 0.4))
-	p.mesh = sm
+	Tupru.pue(p, 0.5, Color(0.7, 0.68, 0.62, 0.5))
 	p.position = pos + Vector3(0, 0.1, 0)
 	add_child(p)
 	p.emitting = true
