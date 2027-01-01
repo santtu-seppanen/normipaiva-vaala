@@ -1824,6 +1824,14 @@ Ei WorkerThreadPoolia: Godot 4.7:ssä jokainen sen tehtävässä ladattu polku j
 (`lopeta`) odottaa kesken olevan säikeen loppuun ja vapauttaa puusta irrotetut solmut, myös pakotetussa lopetuksessa (Ctrl+C,
 Cmd+Q). Rikosten osat purkavat viittaussilmukkansa (`osa.gd vapauta`, esim. temput ja sen temppuoliot), kun main vapautuu.
 Testi `tools/testit/sulkeminen.gd` (tavat otsakkeessa): sulkiessa ei saa tulla rivejä `leaked` tai `still in use`.
+
+Godot purkaa GDScriptin ennen säieallasta ja kesken jääneitä korutiineja, ja niihin jäänyt lambda kaatoi pelin sulkiessa muistivirheeseen
+(rc 134, "corrupted size vs. prev_size"), kun peli suljettiin latauksen tai karttojen rakennuksen aikana. Siksi:
+- Jokainen `WorkerThreadPool`-tehtävä kuitataan (`wait_for_task_completion`) viimeistään sulkiessa (`tuonti.gd odota`, kutsu `main.gd _notification`).
+- Funktioon, joka odottaa (`await`) taustarakennusta, ei paikallista lambdaa. Vaiheelle annetaan sidottu metodi: `_lataa_metsa.bind(f)`.
+- Solmu, jota rakennetaan irti puusta, lisätään `Taustarakennus.irti`-listaan, josta se vapautuu myös pakotetussa lopetuksessa.
+
+Testaa muutokset taustarakennukseen: `VAIHE="mökin metsä"`, `TAUSTA=vaala` ja `TAUSTA=kajaani`, kukin myös `PAKKO=1` (Ctrl+C). Paluuarvon pitää olla 0.
 Staattiset sanakirjavälimuistit (materiaalit, primitiivit, hahmojen meshit, vaatteiden sovitus, hatut, ajoneuvot), joita molemmat säikeet käyttävät, luetaan ja kirjoitetaan `scripts/lukko.gd`:n kautta (`Lukko.on/hae/aseta`, heikot viittaukset `hae_heikko/aseta_heikko`); lukko on vain sanakirjan käsittelyn ajan, ei arvon laskennan (laskenta voi odottaa pääsäiettä). Uusi jaettu välimuisti tehdään samoin.
 Mittari `tools/testit/matka_tokkiminen.gd` (`MATKA=kajaani|vaala`, `KUVA=`): välianimaation näkyvät jumit ennen/jälkeen Kajaani 12,2 s -> alle 0,1 s ja
 Vaalan raja 19 s -> alle 0,12 s; mustassa ruudussa 2,2 s ja 1,8 s; perillä Kajaani 22 s -> 17,8 s, Vaala 24 s -> 25,6 s. `--ei-taustarakennusta` vertailuun.

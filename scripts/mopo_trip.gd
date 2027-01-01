@@ -156,13 +156,16 @@ func vaala_rakenna(step_cb: Callable, tausta := false) -> void:
 		return
 	_vaala_rakentuu = true
 	# Taustalla: liitos odottaa vaala_viimeistele-kutsua (välianimaation done mustassa ruudussa) tai vaala_solmu-kyselyä.
-	await _vaala.build_stepwise(step_cb, 0.0, 1.0, tausta, func() -> void:
-		while not _vaala.is_inside_tree():
-			await get_tree().process_frame)
+	await _vaala.build_stepwise(step_cb, 0.0, 1.0, tausta, _odota_liitosta)
 	if not _vaala.is_inside_tree():
 		return  # peli suljettiin kesken taustarakennuksen
 	_vaala_rakentuu = false
 	_vaala_valmistui()
+
+
+func _odota_liitosta() -> void:
+	while not _vaala.is_inside_tree():
+		await get_tree().process_frame
 
 
 ## Taustaosa valmis (välianimaatio saa päättyä), liitos vaala_viimeistele-kutsussa.

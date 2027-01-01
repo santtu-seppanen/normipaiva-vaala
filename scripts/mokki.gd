@@ -478,11 +478,14 @@ func ensure_built_vaiheittain(defer_farm := false) -> void:
 		Ajastus.alku()
 		if st == _build_forest:
 			var f := Forest.new()
+			Taustarakennus.irti.append(f)
 			# Raivausruudukko (~0,6 s) ja metsä samassa taustatehtävässä: kumpikaan ei käytä puuta (vain karttadataa).
-			var rakenna_metsa := func() -> void: _lataa_metsa(f)
-			if not await Taustarakennus.saie(get_tree(), rakenna_metsa, "mökin metsä"):
-				f.free()
+			# Sidottu metodi, ei lambda: kesken jäänyt korutiini piti lambdan elossa skriptin jälkeen, ja Godot kaatui sulkiessa.
+			if not await Taustarakennus.saie(get_tree(), _lataa_metsa.bind(f), "mökin metsä"):
+				if is_instance_valid(f):  # pakotetussa lopetuksessa Taustarakennus.lopeta vapautti sen jo
+					f.free()
 				return  # peli suljettiin kesken
+			Taustarakennus.irti.erase(f)
 			add_child(f)
 			_forests.append(f)
 			Aluskasvit.lisaa(f, ground_h, _metsanpohjaa)
