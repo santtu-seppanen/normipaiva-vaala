@@ -1853,10 +1853,8 @@ func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float, tausta 
 	var t0 := Time.get_ticks_msec()
 	var steps := _build_steps()
 	if tausta and get_parent() != null and Taustarakennus.kaytossa():
-		var cb := func(nimi: String, osuus: float) -> void:
-			await step_cb.call("Rakennetaan Vaalaa: %s" % nimi, lerpf(from_frac, to_frac, osuus))
 		var vaiheet := steps.filter(func(st: Array) -> bool: return st[1] != _merge_static_meshes)
-		if not await Taustarakennus.aja(self, vaiheet, cb):
+		if not await Taustarakennus.aja(self, vaiheet, _vaihe_alkaa.bind(step_cb, from_frac, to_frac)):  # ei lambdaa (taustarakennus.gd)
 			return  # peli suljettiin kesken
 		tausta_valmis = true
 		if odota.is_valid():
@@ -1874,6 +1872,10 @@ func build_stepwise(step_cb: Callable, from_frac: float, to_frac: float, tausta 
 		await step_cb.call("Rakennetaan Vaalaa: %s" % steps[i][0], lerpf(from_frac, to_frac, float(i) / steps.size()))
 		(steps[i][1] as Callable).call()
 	_finish_build(t0, [])
+
+
+func _vaihe_alkaa(nimi: String, osuus: float, step_cb: Callable, from_frac: float, to_frac: float) -> void:
+	await step_cb.call("Rakennetaan Vaalaa: %s" % nimi, lerpf(from_frac, to_frac, osuus))
 
 
 ## Taustarakennuksen loppu pääsäikeessä: Vaala takaisin puuhun ja yhdistäminen (jumittaa ruutua noin sekunnin).

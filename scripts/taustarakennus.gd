@@ -15,6 +15,9 @@ extends RefCounted
 ## sulkeminen (main.gd _notification) asettaa sulje_pyydetty, auto_accept_quit on pois rakennuksen ajan, ja peli
 ## sulkeutuu itse, kun kesken oleva vaihe on valmis. --quit-after kesken vaiheen kaatuu tai jää jumiin (kaantyyko.sh
 ## ajaa --ei-taustarakennusta).
+##
+## Odottavaan funktioon ei paikallista lambdaa (V-997): jos peli loppuu kesken odotuksen (Ctrl+C, quit), Godot vapauttaa korutiinin lambdan vasta
+## skriptin jälkeen ja kaatuu. Anna vaiheelle ja step_cb:lle sidottu metodi (_lataa_metsa.bind(f)). Testi: tools/testit/sulkeminen.gd.
 
 static var tehtavia := 0  # kesken olevat taustasäikeet
 static var kaynnissa := 0  # kesken olevat rakennukset

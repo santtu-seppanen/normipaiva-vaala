@@ -15171,7 +15171,11 @@ func _vaala_rakenna_taustalla() -> void:
 	await get_tree().create_timer(0.6).timeout
 	if mopo_trip != null and not _vaala_valmis():
 		# Taustasäikeessä (taustarakennus.gd): välianimaatio ei tökki; animaatio odottaa lopussa valmistumista ("Ladataan…").
-		mopo_trip.vaala_rakenna(func(_teksti: String, _osuus: float) -> void: await get_tree().process_frame, true)
+		mopo_trip.vaala_rakenna(_ruutu_vaiheiden_valiin, true)
+
+
+func _ruutu_vaiheiden_valiin(_teksti: String, _osuus: float) -> void:
+	await get_tree().process_frame
 
 
 ## Vaalaan menevä välianimaatio saa päättyä: Vaalan taustarakennuksen säieosa on valmis (liitos tehdään done-kutsussa
@@ -22112,6 +22116,7 @@ func _notification(what: int) -> void:
 			Taustarakennus.sulje_pyydetty = true  # taustarakennus sulkee pelin, kun kesken oleva vaihe on valmis
 	elif what == NOTIFICATION_EXIT_TREE:
 		Taustarakennus.lopeta()  # irralliset maailmat vapaaksi (suljettu kesken rakennuksen)
+		Tuonti.odota()
 	elif what == NOTIFICATION_PREDELETE:
 		for o in rikos:  # osien viittaussilmukat auki (osa.gd vapauta), muuten ne vuotavat sulkiessa ja uudelleenlatauksessa
 			o.vapauta()
