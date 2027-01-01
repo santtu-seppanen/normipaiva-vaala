@@ -423,6 +423,10 @@ var _pump_sound: AudioStreamPlayer3D
 var _hose: Node3D
 ## Hommien esineet: huussin kärpäset, kompostin pinta, ampiaispesä, laiturin paikkalaudat, tikkaat.
 var huussi_flies: CPUParticles3D
+const HALKOSYLI := 5  # halkoja sylissä (kanto.gd halot)
+const HALOT_AAMULLA := 20  # Santtu täydentää aloitetun pinon yön aikana vähintään tähän
+var halot_pinossa := 30  # aloitetun pinon halot (halkopino.gd aloitettu), talteen tallennukseen
+var _halot_avoin: MeshInstance3D
 var huussi_node: Node3D  # huussin malli (huussi.gd): meta "wc" vessapelille
 var komposti_soil: MeshInstance3D
 var wasp_nest: Node3D
@@ -2747,13 +2751,33 @@ func _build_summer_kitchen() -> void:
 	taso.laatikko(Vector3(-0.3, 0.45, 0.8), Vector3(1.6, 0.9, 0.6), Color(0.42, 0.33, 0.23), 0.85, 0.12, 0.006, 1)
 	taso.valmis(katos)
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.05, 0.62)), Vector3(-0.3, 0.92, 0.8), Color(0.5, 0.5, 0.5))
-	# Halkopino katoksen vieressä, kuten kuvassa: tiivis pino halkaistuja koivuhalkoja, päädyt ristiin (halkopino.gd).
-	var pino := Halkopino.pino(2.5, 1.25, {"siemen": 62})
-	pino.position = Vector3(-15.9, 0, 19.6)  # katoksen tolpan (-14,4) vieressä, ei sen läpi
+	# Halkopino katoksen vieressä, kuten kuvassa: tiivis pino halkaistuja koivuhalkoja, päädyt ristiin (halkopino.gd). Peitetyn pinon
+	# oikealla puolella (pelaajan ottopaikka HALKO_LOCAL) on aloitettu osa, joka vähenee otettaessa ja kasvaa halottaessa.
+	var pino := Halkopino.pino(1.62, 1.25, {"siemen": 62})
+	pino.position = Vector3(-16.34, 0, 19.6)  # aloitettu osa loppuu katoksen tolpan (-14,4) viereen, ei sen läpi
 	add_child(pino)
+	_halot_avoin = MeshInstance3D.new()
+	_halot_avoin.position = Vector3(0.83, 0, 0)
+	_halot_avoin.material_override = B.vcol_srgb_mat()
+	pino.add_child(_halot_avoin)
+	for z: float in [-0.12, 0.12]:  # aluspuut näkyvät, kun aloitettu osa on loppu
+		B.mesh(pino, B.cyl(Halkopino.ALUSPUU / 2.0, Halkopino.ALUSPUU / 2.0, 0.8, 8), Vector3(1.28, Halkopino.ALUSPUU / 2.0, z), Halkopino.KAARNA.darkened(0.2), Vector3(0, 0, 90))
+	aseta_halot(halot_pinossa)
 	var pbody := StaticBody3D.new()
-	pbody.add_child(B.box_shape(Vector3(2.5, 1.3, 0.4), Vector3(0, 0.65, 0)))
+	pbody.add_child(B.box_shape(Vector3(1.66, 1.3, 0.4), Vector3(0, 0.65, 0)))
+	pbody.add_child(B.box_shape(Vector3(0.86, 0.9, 0.4), Vector3(1.26, 0.45, 0)))
 	pino.add_child(pbody)
+
+
+## Halkoja aloitettuun pinoon tai pois (syli = HALKOSYLI). Tyhjästäkin saa ottaa: silloin syli tulee peitetystä pinosta.
+func halkoja(n: int) -> void:
+	aseta_halot(halot_pinossa + n)
+
+
+func aseta_halot(n: int) -> void:
+	halot_pinossa = clampi(n, 0, Halkopino.aloitettu_tilaa())
+	if _halot_avoin != null:
+		_halot_avoin.mesh = Halkopino.aloitettu(halot_pinossa)
 
 
 # --- Savusauna ------------------------------------------------------------------
@@ -4614,7 +4638,7 @@ func _nav_build() -> void:
 		[Vector2(5.9, 19.1), Vector2(3.6, 3.1)],  # savusauna (terassi on kulkukelpoinen)
 		[HUUSSI_LOCAL2(), Vector2(1.5, 1.5)], [Vector2(KOMPOSTI_LOCAL.x, KOMPOSTI_LOCAL.z), Vector2(1.6, 1.6)],
 		[Vector2(-12.6, 17.3), Vector2(1.6, 1.0)], [Vector2(-13.1, 19.0), Vector2(1.8, 0.9)],  # savustin ja keittiötaso
-		[Vector2(-15.3, 19.6), Vector2(2.6, 0.6)],  # halkopino
+		[Vector2(-15.9, 19.6), Vector2(2.6, 0.6)],  # halkopino
 		[Vector2(PUU_SAW_LOCAL.x, PUU_SAW_LOCAL.z), Vector2(0.7, 1.5)],  # sahapukki
 		[Vector2(PUU_SAW_LOCAL.x - 2.6, PUU_SAW_LOCAL.z + 1.0), Vector2(1.1, 3.1)],  # tukkipino
 		[Vector2(HUNT_LOCAL.x, HUNT_LOCAL.z), Vector2(1.2, 1.0)],  # metsästyslava

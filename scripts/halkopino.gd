@@ -99,6 +99,35 @@ static func pino(pituus: float, korkeus: float, valinnat := {}) -> Node3D:
 	return root
 
 
+## Aloitettu pino (mokki.gd halkoja): se osa, josta halkoja otetaan ja johon pelaajan hakkaamat ladotaan. Alin rivi on täysi ja ylemmät
+## lyhenevät, joten pino nojaa vasemmalla (x 0) peitettyyn pinoon ja viettää oikealle. Jokainen halko on aina samanlainen samassa paikassa.
+const AVOIN_RIVIT := [7, 7, 6, 6, 5, 5, 4, 4, 3, 3]
+const AVOIN_LEV := 0.121
+
+
+static func aloitettu_tilaa() -> int:
+	return AVOIN_RIVIT.reduce(func(s: int, n: int) -> int: return s + n, 0)
+
+
+static func aloitettu(n: int, syv := 0.4) -> ArrayMesh:
+	if n <= 0:
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var k := 0
+	for r in AVOIN_RIVIT.size():
+		for i in AVOIN_RIVIT[r]:
+			if k >= n:
+				break
+			var rng := RandomNumberGenerator.new()
+			rng.seed = k * 7919 + 503
+			for h in _ruutu(rng, i * AVOIN_LEV, (i + 1) * AVOIN_LEV, ALUSPUU + r * RIVI, ALUSPUU + (r + 1) * RIVI):
+				_halko(st, rng, h, syv, Transform3D.IDENTITY)
+			k += 1
+	st.generate_normals()
+	return st.commit()
+
+
 ## Yksi ruutu halkoja irrallisena (Santun kasvava pino): leveys w, korkeus RIVI, y = 0 pohjassa.
 static func halko(siemen: int, w := 0.12, syv := 0.4) -> MeshInstance3D:
 	var rng := RandomNumberGenerator.new()

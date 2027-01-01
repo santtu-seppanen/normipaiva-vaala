@@ -217,6 +217,11 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (savusauna, mökin sisäsauna, tynnyrisauna, Uiton sauna) ilmassa leijuu höyryä, heitetty löyly nousee kivistä pilvenä ja
   laskeutuu lauteille, savusaunan hiilistä lentää kipinöitä, ikkunasta paistaa valokeila ja iho kiiltää hiestä
   löylyjen myötä.
+- **Kahluu:** jalan pääsee veteen vain vyötäröä myöten (`kahluu.gd`): kävely hidastuu syvemmällä, ja rajalla hahmo pysähtyy tai
+  liukuu rannan suuntaan. Laiturin reunalta ei kävellä veteen; syvään hypännyt kiipeää takaisin kuivalle. Kajaaninjoen virta
+  käännyttää jo rannassa.
+- **Tiskit** (`tiski_game.gd`): likaiset astiat ovat pinossa altaan vasemmalla puolella. Harjataan lautasen läiskät, mukin sisus ja
+  lasin tahrat yksi kerrallaan, huuhdellaan hanan alla ja nostetaan kuivauskaappiin.
 - **Palju, laituri ja uinti:** palju lämmitetään ja täytetään (vesi voi vuotaa yli), laiturilta hypätään Keskimmäiseen.
   Salmisen uimaranta (kahlaus, uinti, sukellus ahvenparven joukkoon), Ranta-Rosvo ja Keskimmäisen laavu tynnyrisaunoineen
   ovat järviseudulla mopolla tai jalan mopon luota (E-kohteet); laavun nuotiolla paistetaan makkara (K-Marketin
@@ -610,8 +615,9 @@ maasto on leivottu mökin omaksi myös tilan alueella.
   kirveellä hiirellä ja iske. Keskelle osunut isku halkaisee pölkyn neljäksi haloksi, vähän sivuun osunut jää kiinni ja
   reunaan osunut lennättää pölkyn pölliltä. Mökin halot kuluvat saunaan, pesään ja savustimeen.
 - **Halkopino** kesäkeittiön vieressä (`halkopino.gd`): halkaistuja koivuhalkoja (kiiloja, puolikkaita ja pyöreitä) tuohi ja
-  kuori näkyvissä, päädyt ristiin ladottuina, alla aluspuut ja päällä ruosteinen aaltopelti kivien alla. Santun halonhakkuun pino
-  kasvaa samoista haloista.
+  kuori näkyvissä, päädyt ristiin ladottuina, alla aluspuut ja päällä ruosteinen aaltopelti kivien alla. Pinon päässä on aloitettu osa, joka
+  vähenee, kun otat sylillisen (5 halkoa), ja kasvaa, kun palautat halot tai hakkaat lisää; savustin ja pesä syövät samaa pinoa.
+  Aamulla pinossa on vähintään 20 irtohalkoa (Santtu hakkaa), ja määrä tallentuu. Santun halonhakkuun pino kasvaa samoista haloista.
 
 ### Laavun porukka: Joni ja Esa
 

@@ -9,6 +9,7 @@
 | E | toiminto (puhu, osta, ovet, poimi, aloita minipeli) |
 | F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin); mökin pihalla ja Kajaanissa mopon luona F tai E nousee selkään |
 | Q | piippari (mopolla); metsässä: tutki tatit läheltä / poimi puolukat käsin poimurin sijasta |
+| Q (saunan ovella, kun pesä on auki; laiturilla Santun vieressä) | kehotteen toinen vaihtoehto: hävitä ampiaispesä / juttele Santulle (pesän ollessa listalla E ja Q toisin päin) |
 | T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä, paistetut sienet) ja kaljoista |
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |
 | R | vinkki: mitä tehdä seuraavaksi, että päätarina etenee |
