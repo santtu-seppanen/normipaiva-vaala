@@ -508,7 +508,7 @@ func _draw() -> void:
 	if Syote.ohjain:
 		var n := func(rooli: String) -> String: return Syote.roolin_nimi(rooli)
 		help = ["%s %s: zoomaa · vasen tatti: siirrä" % [n.call("isku"), n.call("tarkenna")], "%s: keskitä itseesi · %s sulje" % [n.call("hyppy"), n.call("takaisin")],
-			"Oikea tatti osoittaa · %s: oma kohde · %s: poista" % [n.call("paa"), n.call("toinen")]]
+			"Oikea tatti: osoita", "%s: oma kohde · %s: poista" % [n.call("paa"), n.call("toinen")]]
 	var hy := maxf(end_y + 24.0, r.end.y - 12.0 - help.size() * 16.0)
 	for line in help:
 		draw_string(font, Vector2(side.x + 10, hy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK.lightened(0.3))

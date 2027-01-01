@@ -534,7 +534,9 @@ func _fight(g: Node) -> void:
 		await _odota(func() -> bool: return g._p.state in ["idle", "walk"], 4.0)
 		(r[1] as Callable).call()
 		await _ruudut(2)
-		_ok(not g._p.state in ["idle", "walk", "hit"], "%s (%s)" % [r[0], g._p.state])
+		_ok(not g._p.state in ["idle", "walk"], "%s (%s)" % [r[0], g._p.state])  # "hit": vastustaja ehti ensin
+		if r[0].begins_with("ohjaimen"):
+			_ok(Input.is_action_pressed("punch" if "X" in r[0] else "kick"), "%s: oikea toiminto" % r[0])
 		(r[2] as Callable).call()
 		if r[0] == "ohjaimen X lyö":
 			await _kuva("ohjain")

@@ -151,7 +151,7 @@ func _paattele() -> String:
 	if CamCtl.typing:
 		return "kirjoitus"
 	if minipeli() != null or Lopetus.kaynnissa() or not get_tree().get_nodes_in_group("esc_oma").is_empty() \
-			or g != null and g.get("state") in ["minigame", "fight", "ko", "mopokisa"]:
+			or (g.get("state") in ["minigame", "fight", "ko", "mopokisa"] if g != null else not _asettelu().is_empty()):  # ilman maailmaa: testi
 		return "ajo" if CamCtl.ajaa() and _asettelu().get("ajo", true) or _asettelu().get("ajo", false) else "minipeli"
 	return "ajo" if CamCtl.ajaa() else "maailma"
 
