@@ -97,10 +97,10 @@ func _lahi(nimi: String, c: Node3D, mista: Vector3) -> void:
 func _kiulu() -> void:
 	var cs = main.cutscene
 	main._hud.visible = false  # kuten pelissä (_act_begin)
-	cs.test_pysayta = {"kiulu_helena": true, "kiulu_sankari": true}
+	cs.test_pysayta = {"saippua_sankari": true, "saippua_helena": true, "kiulu_helena": true, "kiulu_sankari": true}
 	var ohi := [false]
 	main._kiulupesu(func() -> void: ohi[0] = true).call()
-	for k in ["kiulu_helena", "kiulu_sankari"]:
+	for k in ["saippua_sankari", "saippua_helena", "kiulu_helena", "kiulu_sankari"]:
 		await _kohta(k)
 	await _loppuun()
 	_ok(ohi[0] and not cs.busy, "kiulupesu loppui ja jatko kutsuttiin")
