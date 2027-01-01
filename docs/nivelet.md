@@ -105,6 +105,9 @@ viimeisen asennon rajattujen luiden määrän.
   - Rajauksen hinta (NIVELAIKA): yksittäinen luu n. 5 µs, ketju kiertokulman haun kanssa 300–400 µs.
 - `NIVEL_LOKI=1 tools/testit/aja.sh ...` tulostaa missä tahansa ajossa jokaisen rajauksen kerran hahmoa ja luuta kohti
   (NIVELRAJA-rivit, mukana animaatio). Näin löytyy koodi, joka vie nivelen yli.
+- Haku voi laskea rajaukset hiljaa: `Nivelet.loki = true` ja `Nivelet.hiljaa = true` kirjaavat rajaukset `Nivelet._logged`-
+  sanakirjaan (avain `hahmo|luu` tai `hahmo|kk|luun indeksi` kiertokulmalle) tulostamatta (esim. `tools/testit/suihku.gd
+  _rajat`).
 
 ## Lähteet
 

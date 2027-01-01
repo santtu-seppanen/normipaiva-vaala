@@ -159,7 +159,14 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   käsisuihkusta. Viisi kohtaa pestään: hiukset, kainalot, selkä, pallien alta sekä jalat ja varpaat. Valitse kohta [W/S] ja
   saippuoi [E] pohjassa suihkun sivussa (suihkun alla saippua huuhtoutuu heti); [välilyönti] astuu suihkun alle ja sivuun, ja
   kohta on pesty, kun kunnon vaahto on huuhdeltu pois. Kädet hankaavat valittua kohtaa (jalkoja ja palleja pestessä
-  kumarrutaan pesuhuoneeseen päin, ja vaahtopilvi peittää haaran). Termostaatti [A/D] reagoi viiveellä, mökin pieni varaaja
+  kumarrutaan pesuhuoneeseen päin, ja vaahtopilvi peittää haaran; kainalovaahto on kainalokuopassa), ja saippuoivista
+  käsistä kuuluu hankaus. Selkään käsi ei ylety, joten sekoittajan vieressä kromikoukussa roikkuu pitkävartinen koivuinen
+  selkäharja puuvillanarusta (esikuvana saunakauppojen 40 cm:n puuharjat): selkä valittuna hahmo astuu koukulle, ottaa
+  harjan ja harjaa alaselän takaa ylös lapaluiden väliin, ja muuta kohtaa tai termostaattia varten harja viedään takaisin
+  koukkuun. Santtu neuvoo: "Selkä! Ota se harja koukusta, kyllä sillä yletät." Vesi on oma pisarasimulaationsa: pisarat päättyvät hahmon pintaan (pää, kaula, vartalo, kädet ja
+  reidet kapseleina), osa kimpoaa roiskeeksi ja osa valuu vartaloa pitkin. Termostaatti [A/D]: hahmo kääntyy hanaa kohti
+  (sivusta astuu sen eteen), tarttuu nuppiin oikealla kädellä (`Ote.tartu`) ja nuppi kääntyy punaisine turvanappeineen;
+  käsi jää vartalon taakse, joten säädön ajaksi tilalaatikon alle tulee lähikuvaikkuna hanan takaa. Lämpö reagoi viiveellä, mökin pieni varaaja
   tyhjenee sitä nopeammin, mitä kuumempaa laskee, ja keittiön hana heittää lämpöä hetkeksi. Sivussa palelee, liian kuuma
   polttaa ja kylmä hytisyttää; ilme seuraa tuntumaa, kuumalla nousee höyryä. Santtu huutelee tuvasta: tietenkin "Muista
   pestä pallien alta!", ja muistuttaa uudestaan, jos pallit jäävät pesemättä. Tulos: virkistys kerran päivässä pestyjen

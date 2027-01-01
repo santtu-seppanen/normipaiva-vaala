@@ -1446,9 +1446,10 @@ func _build_bath_sauna() -> void:
 	suihku_node = _aseta(_suihku(), Vector3(HALF.x - 0.105, 0, sz), Vector3(-1, 0, 0))
 	Saunahuone.lattiakaivo(self, Vector3(HALF.x - 0.6, 0.031, sz))
 	_pesuhuoneen_listat(floor_tile)
-	_osa(B.boxm(Vector3(0.12, 0.012, 0.36)), Vector3(sx - 0.06, 1.15, sz - 0.38), K.kromi())
-	for b: Array in [[0.0, Color(0.2, 0.45, 0.8), 0.18], [0.1, Color(0.95, 0.85, 0.2), 0.15], [-0.1, Color(0.9, 0.35, 0.5), 0.2]]:
-		_osa(B.cyl(0.026, 0.03, b[2], 12), Vector3(sx - 0.06, 1.156 + b[2] / 2.0, sz - 0.38 + b[0]), K.emali(b[1]))
+	# Pullohylly nurkassa (22,5 cm): sekoittajan puolelle jää tilaa selkäharjan koukulle ja kädelle (suihku_game.gd HARJA_KOUKKU).
+	_osa(B.boxm(Vector3(0.12, 0.012, 0.225)), Vector3(sx - 0.06, 1.15, sz - 0.4325), K.kromi())
+	for b: Array in [[0.0, Color(0.2, 0.45, 0.8), 0.18], [0.07, Color(0.95, 0.85, 0.2), 0.15], [-0.07, Color(0.9, 0.35, 0.5), 0.2]]:
+		_osa(B.cyl(0.026, 0.03, b[2], 12), Vector3(sx - 0.06, 1.156 + b[2] / 2.0, sz - 0.4325 + b[0]), K.emali(b[1]))
 	var glass := B.mesh(self, B.boxm(Vector3(1.1, 2.0, 0.03)), Vector3(HALF.x - 0.6, 1.0, SHOWER_Z), Color.WHITE)
 	glass.name = "Suihkulasi"
 	var gm := StandardMaterial3D.new()
