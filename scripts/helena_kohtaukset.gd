@@ -3,7 +3,7 @@ extends RefCounted
 ## raunioilla (cutscene.gd helena_linna kutsuu suudelma()) ja kotiaamun kahvit Kajaanin kämpässä. Kylpyhuone ja suihkun vesi
 ## ovat yhteisiä suihkupelille (suihku_kaksin_game.gd): suihkuverhon alaosa on maitomaista muovia, yläosa kirkasta.
 ## Testikohdat (cs.test_pysayta): "halaus", "linna_lippis", "linna_suukko", "kiulu_helena", "kiulu_sankari", "aamukahvi",
-## "ilta_halaus", "ilta_suukko", "ilta_valo", "ilta_pimea".
+## "ilta_halaus", "ilta_suukko", "ilta_valo".
 
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -21,12 +21,9 @@ const SUUKKO := {"suu_torvi": 0.75, "silma_v": 1.0, "silma_o": 1.0, "kulmat_ylos
 const KAHVI := [["helena", "Helena", "Sulla on vielä samppoota korvassa."], ["pelaaja", "Sankari", "Ihan normipäivää."]]
 const KIULU := [["helena", "Helena", "Nyt pestään niinku kuuluu. Silmät kiinni."], ["pelaaja", "Sankari", "Hui! Mistä tää vesi on?"],
 	["helena", "Helena", "Järvestä suoraan."], ["pelaaja", "Sankari", "Sun vuoro."], ["helena", "Helena", "Kylmää! Uudestaan."]]
-## Ilta kotona: repliikit sängyn vieressä ja valon sammuttua. Pimeässä ruutu on musta: loppu kuuluu, mutta ei näy.
+## Ilta kotona: repliikit sängyn vieressä.
 const ILTA_ALKU := [["helena", "Helena", "Tuo sänky on kapee ku lossi. Siinä pittää olla ihan lähekkäin."], ["pelaaja", "Sankari", "Ei haittaa yhtään."]]
 const ILTA_VALO := "Sammuta valo ja tuu viereen."
-const ILTA_PIMEA := [["pelaaja", "Sankari", "Hui! Sun varpaat on ihan jäässä."], ["helena", "Helena", "No lämmitä ne."]]
-const ILTA_NAAPURI := "Hiljempaa siellä! Täällä nukutaan!"
-const ILTA_LOPPU := [["helena", "Helena", "Hups. Se sänky narisi, en mää."], ["helena", "Helena", "Jää siihen. Siinä on hyvä."]]
 ## Saippuointi ennen huuhtelua: [pestävä, kohta, puhuja, nimi, repliikki]. Alapesu (ala) vain sanotaan: kädet pois, kuva hartioissa.
 const SAIPPUOINTI := [
 	["sankari", "hartiat", "helena", "Helena", "Ensin saippua. Käänny vähän, mää pesen."],
@@ -660,8 +657,8 @@ func _kahvit(huone: Node3D, pelaaja: Dictionary) -> void:
 
 # --- Ilta kotona (loppu 6) ----------------------------------------------------------------------------------------------
 
-## Yö Helenan vieressä: halaus ja suudelma sängyn vieressä vaatteet päällä, valo sammuu ja ruutu menee mustaksi. Loppu on
-## vain ääniä ja repliikkejä. huone = kamppa_interior.gd (kerrostalo); done kutsutaan mustassa (main.gd: uusi päivä).
+## Yö Helenan vieressä: halaus ja suudelma sängyn vieressä vaatteet päällä, valo sammuu ja kuva häivytetään suoraan aamuun.
+## huone = kamppa_interior.gd (kerrostalo); done kutsutaan häivytyksessä (main.gd: uusi päivä).
 func ilta(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
 	cs._begin()
 	cs.helena_linna_cast = {"kuvat": {}}
@@ -729,41 +726,12 @@ func ilta(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
 	await cs._testikohta("ilta_valo")
 	await cs._wait(0.5)
 	await cs._fade_to(1.0, 0.7)
-	await _pimeassa(he, me)
 	for l: OmniLight3D in valot:
 		l.light_energy = valot[l]
 	cs._cam.environment = null
 	cs.sun.visible = aurinko
 	cs.helena_linna_cast = {}
 	await cs._end(done)
-
-
-## Musta ruutu: peitto kahisee, sänky narahtaa ja naapuri koputtaa seinään.
-func _pimeassa(he: Node3D, me: Node3D) -> void:
-	for c: Node3D in [he, me]:
-		c.visible = false
-	Sfx.play("cloth", -5.0)
-	await cs._wait(0.9)
-	for r: Array in ILTA_PIMEA:
-		await _sano(he if r[0] == "helena" else me, r[0], r[1], r[2], 1.8)
-	cs._sub.text = ""
-	Sfx.play("nauru_helena", -8.0)
-	await cs._wait(1.6)
-	Sfx.play("cloth", -7.0, 0.9)
-	await cs._wait(0.8)
-	Sfx.play("narina", -10.0, 0.9)
-	await cs._wait(1.6)
-	Sfx.play("koputus", -3.0, 0.8)
-	await cs._wait(0.8)
-	cs._sub.text = "Naapuri seinän takaa: \"%s\"" % ILTA_NAAPURI
-	await cs._testikohta("ilta_pimea")
-	await cs._wait(2.4)
-	await _sano(he, ILTA_LOPPU[0][0], ILTA_LOPPU[0][1], ILTA_LOPPU[0][2], 2.0)
-	cs._sub.text = ""
-	await cs._wait(1.6)
-	await _sano(he, ILTA_LOPPU[1][0], ILTA_LOPPU[1][1], ILTA_LOPPU[1][2], 2.0)
-	cs._sub.text = ""
-	await cs._wait(0.8)
 
 
 ## Illan valaistus: sänkyä lähin lamppu jää päälle, muut himmenevät. Palauttaa {valo: alkuperäinen energia}.

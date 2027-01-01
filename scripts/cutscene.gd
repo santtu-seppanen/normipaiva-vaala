@@ -6634,7 +6634,7 @@ func helena_aamu(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
 	helena_hetki.aamu(huone, pelaaja, done)
 
 
-## Yö Helenan vieressä Kajaanin kämpässä: suudelma, valo pois ja musta ruutu. done kutsutaan mustassa.
+## Yö Helenan vieressä Kajaanin kämpässä: suudelma, valo pois ja häivytys aamuun (done).
 func helena_ilta(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
 	helena_hetki = HelenaKohtaukset.new(self)
 	helena_hetki.ilta(huone, pelaaja, done)

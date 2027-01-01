@@ -16436,7 +16436,7 @@ func _talo_nuku() -> void:
 	_talo_morning(kt[2], kt[3] % _hhmm(DAY_START), talo_int.variant)
 
 
-## Sängyn valinta, kun Helena on kotona: "viereen" = ilta (cutscene.gd helena_ilta: suudelma, valo pois, musta ruutu) ja aamu
+## Sängyn valinta, kun Helena on kotona: "viereen" = ilta (cutscene.gd helena_ilta: suudelma, valo pois) ja aamu
 ## yhdessä, "nuku" = tavallinen yö. Peruutus jättää hereille.
 func _on_helena_yo(id: String) -> void:
 	_menu_mode = "give"

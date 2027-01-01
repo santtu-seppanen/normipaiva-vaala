@@ -3,6 +3,7 @@ extends Node
 ## kämpässä pelin omista lähdöistä. Linnan suudelma: scene kajaani_helena. Ajo: aja.sh scene helena_hetket [-- --osa=lupaus|kiulu|aamu|ilta]
 ## Kuvat _hh_*. Rivit HH.
 
+const Pose := preload("res://scripts/pose.gd")
 const Helena := preload("res://scripts/rikos/helena.gd")
 
 var main
@@ -134,6 +135,25 @@ func _yksin() -> void:
 		"suihkun jälkeen kotona")
 
 
+## Jokainen vartalon piste rinnan korkeudelta (1,3 m) alas jää kamerasta katsoen verhon umpinaisen alaosan taakse.
+func _verhon_takana(g: Node3D) -> bool:
+	var kam: Vector3 = g.to_local(g._cam.global_position)
+	var v: Node3D = g._verho
+	var ylin := -INF
+	var reuna := -INF
+	for c: Node3D in [g._h.me, g._h.he]:
+		c.refresh_pose()
+		for q: Vector3 in Pose.limb_points(c, c, ["pelvis", "spine", "breast", "thigh"]):
+			var p: Vector3 = g.to_local(c.to_global(q))
+			if p.y > 1.3:
+				continue
+			var x: Vector3 = kam.lerp(p, (kam.z - v.position.z) / (kam.z - p.z))
+			ylin = maxf(ylin, x.y)
+			reuna = maxf(reuna, absf(x.x))
+	print("HH verho: ylin piste %.3f m (raja %.2f), sivulla %.3f m" % [ylin, g.Kylpyhuone.VERHO_RAJA, reuna])
+	return ylin > -INF and ylin < g.Kylpyhuone.VERHO_RAJA and reuna < 1.1
+
+
 ## Suihkupeli: jokainen kohta ja vuoro kuvana, lämmön rajat ja naapuri, sitten botti pelaa loppuun.
 func _suihku() -> void:
 	var g: Node3D = null
@@ -162,6 +182,7 @@ func _suihku() -> void:
 		g._hankaa = true
 		await get_tree().create_timer(1.8).timeout
 		_ok(float(g._vaahto[i]) > 0.5, "%s vaahtoutuu sivussa (%.2f)" % [g.KOHDAT[i].id, g._vaahto[i]])
+		_ok(_verhon_takana(g), "%s: vartalot verhon maitomaisen osan takana" % g.KOHDAT[i].id)
 		await _kuva("suihku_%d_%s" % [i, g.KOHDAT[i].id])
 	g._vuoro_kohde = 0.0
 	g._hankaa = false
@@ -213,7 +234,7 @@ func _aamu() -> void:
 	await _yksin()
 
 
-## Yö Helenan vieressä: sängyn valinta, peruutus, suudelma, valo pois, musta ruutu ja aamu. Sitten tavallinen yö.
+## Yö Helenan vieressä: sängyn valinta, peruutus, suudelma, valo pois ja aamu. Sitten tavallinen yö.
 func _ilta() -> void:
 	var cs = main.cutscene
 	await _kotiin()
@@ -227,16 +248,11 @@ func _ilta() -> void:
 	_ok(main.state == "in_talo" and ti.walker.controls_enabled and not ti.busy, "peruutus jättää hereille")
 	main._on_talo_acted("sanky")
 	main._item_menu.visible = false
-	cs.test_pysayta = {"ilta_halaus": true, "ilta_suukko": true, "ilta_valo": true, "ilta_pimea": true}
+	cs.test_pysayta = {"ilta_halaus": true, "ilta_suukko": true, "ilta_valo": true}
 	var d0: int = main.day
 	main._item_menu.chosen.emit("viereen")
 	for k in ["ilta_halaus", "ilta_suukko", "ilta_valo"]:
 		await _kohta(k)
-	var t0 := Time.get_ticks_msec()
-	while cs.test_odottaa != "ilta_pimea" and Time.get_ticks_msec() - t0 < 40000:
-		await get_tree().process_frame
-	_ok(cs._fade.color.a >= 1.0 and not cs.helena_hetki.hahmot.helena.visible, "pimeässä ruutu on musta eikä hahmoja näy")
-	await _kohta("ilta_pimea")
 	await _loppuun()
 	_ok(cs._cam.environment == null and cs.sun.visible, "valaistus palautui")
 	_ok(main.day == d0 + 1 and main.state == "in_talo" and ti.walker.visible and ti.walker.controls_enabled and not ti.busy
