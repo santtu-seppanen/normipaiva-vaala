@@ -39,7 +39,7 @@ if [[ "${1:-}" == "--vain-aani" ]]; then
 elif [[ $theora == 0 ]]; then
 	ffmpeg -y -loglevel error -ss "$ss" -t "$kesto" -i "$avi" -c copy assets/video/alkuvideo.ogv
 else
-	ffmpeg -y -loglevel error -ss "$ss" -t "$kesto" -i "$avi" -vf "scale=960:540" -c:v libtheora -q:v 6 -c:a libvorbis -q:a 4 \
+	ffmpeg -y -loglevel error -ss "$ss" -t "$kesto" -i "$avi" -vf "scale=960:540" -c:v libtheora -q:v 5 -g 240 -c:a libvorbis -q:a 4 \
 		assets/video/alkuvideo.ogv
 fi
 ls -la assets/video/alkuvideo.ogv
