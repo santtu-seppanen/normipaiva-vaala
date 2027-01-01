@@ -6615,6 +6615,19 @@ const HL_PAPERI_MIN_PX := 40.0  # leike ruudulla vähintään (CLAUDE.md: pienet
 const HL_KIERROT := [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 75.0, -75.0, 90.0, -90.0]
 ## Testikoukku (kajaani_helena): {"st", "helena", "hero", "paperi", "kuvat": {kohta: {"ok", "d", "kierto", "paperi_px"}}}.
 var helena_linna_cast := {}
+const HelenaKohtaukset := preload("res://scripts/helena_kohtaukset.gd")
+var helena_hetki: HelenaKohtaukset  # käynnissä oleva halaus, suudelma tai kotiaamu (testi lukee hahmot)
+
+
+## Lupauksen halaus Siitarissa ja kotiaamu Kajaanin kämpässä (helena_kohtaukset.gd).
+func helena_lupaus(at: Vector3, fwd: Vector3, pelaaja: Dictionary, done: Callable) -> void:
+	helena_hetki = HelenaKohtaukset.new(self)
+	helena_hetki.lupaus(at, fwd, pelaaja, done)
+
+
+func helena_aamu(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
+	helena_hetki = HelenaKohtaukset.new(self)
+	helena_hetki.aamu(huone, pelaaja, done)
 var _hl_tolppa := Vector3.INF  # lipputangon juuri (ei törmäystä): _hl_vapaa estää näkymän sen läpi
 
 
@@ -6705,6 +6718,11 @@ func helena_linna(p: Dictionary, pelaaja: Dictionary, done: Callable) -> void:
 	await _testikohta("linna_ilmoitus")
 	he.play("Idle", 0.3)
 	_sub.text = ""
+	# 3b. "Ota se lippis pois": halaus ja ensisuudelma (helena_kohtaukset.gd).
+	pito.kill()
+	paperi.visible = false
+	helena_hetki = HelenaKohtaukset.new(self)
+	hero = await helena_hetki.suudelma(st, he, hero, pelaaja, fwd, side)
 	# 4. Otsikko: pari edestä (lännestä) ylös nostetun nauhan alla.
 	_farm_title("LINNAN ILTA", "Kaks huonetta ja keittiö.")
 	_band.visible = true

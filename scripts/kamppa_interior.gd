@@ -57,6 +57,7 @@ const HINTS := {
 	"tv": "[E] Katso telkkaria",
 	"laatikot": "[E] Mopopoikien laatikot",
 	"makuuhuone": "[E] Makuuhuoneen ovi",
+	"suihku": "[E] Suihkuun",
 }
 const HINT_SOI := "[E] Vastaa puhelimeen"
 const SOITTO_KUPLA := "*pirr pirr*"
@@ -1218,6 +1219,8 @@ func _build_kerrostalo() -> void:
 	_L["jaakaappi"] = [Vector3(2.85, 0, -hz + 0.3), Vector3(0, 0, 1)]
 	_L["ikkuna"] = [Vector3(-0.4, 0, -1.85), Vector3(0.25, 0, 1).normalized()]
 	_L["lisa_spots"] = {"tv": Vector3(0.15, 0, 1.0)}  # television oikealla puolella (edessä on nojatuolin kohta)
+	_huoneen_ovi(-hx, 1.72)  # kylpyhuone
+	_L["lisa_spots"]["suihku"] = Vector3(-hx + 0.45, 0, 1.72)
 	if _huoneita > 1:
 		_huoneen_ovi(hx, -1.0)
 		_L["lisa_spots"]["makuuhuone"] = Vector3(hx - 0.45, 0, -1.0)

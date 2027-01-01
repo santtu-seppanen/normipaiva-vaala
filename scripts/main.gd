@@ -319,6 +319,7 @@ const MWINE_WAKE := {
 }
 const WcGame := preload("res://scripts/wc_game.gd")
 const SuihkuGame := preload("res://scripts/suihku_game.gd")
+const SuihkuKaksin := preload("res://scripts/suihku_kaksin_game.gd")
 const ShopChaser := preload("res://scripts/shop_chaser.gd")
 ## Pöntöllä kysytään: ykkönen vai kakkonen.
 const WC_ASK := ["No nii. Onko pikkunen vai isompi hätä?", "Mitäs sää, ykköstä vai kakkosta?",
@@ -16362,6 +16363,8 @@ func _on_talo_acted(kind: String) -> void:
 				else "Mummon nojatuoli muutti mukana. Hetki hiljaisuutta omassa kämpässä.", 3.0)
 		"jaakaappi":
 			_show_message("Jääkaapissa on maitoa, leipää ja kaljaa. Ja kaikki on omaa.", 3.0)
+		"suihku":
+			_talo_suihku()
 		"makuuhuone":
 			_show_message("Toinen huone on täynnä muuttolaatikoita kattoon asti. Nukutaan vielä tässä.", 3.0)
 		"tv":
@@ -16376,6 +16379,55 @@ func _on_talo_acted(kind: String) -> void:
 			tilat.add("vireys", 0.15)
 			tilat.add("humala", -0.1)
 			_show_message("Oma sauna lämpesi puolessa tunnissa. Löylyt, pesu ja jäähyt rappusilla.", 4.0)
+
+
+## Kajaanin kämpän suihku. Kun Helena on kotona (loppu 6), kerran päivässä yhdessä ja sen jälkeen aamukahvit (cutscene.gd
+## helena_aamu); muuten nopea suihku yksin.
+func _talo_suihku() -> void:
+	var yhdessa: bool = rikos_osa("muutto_kajaani").helena_kotona() and _once_today("helena_suihku")
+	_advance_clock(35.0 if yhdessa else 12.0)
+	tilat.add("vireys", 0.15 if yhdessa else 0.1)
+	tilat.add("humala", -0.05)
+	if not yhdessa:
+		Sfx.play("hana_vesi", -10.0)
+		_show_message("Kuuma suihku omassa kylpyhuoneessa. Peilistä kattoo ihan kelpo tyyppi.", 3.0)
+		return
+	state = "cutscene"
+	talo_int.busy = true
+	talo_int.walker.controls_enabled = false
+	_hud.visible = false
+	_hint.text = ""
+	var piiloon: Array = [talo_int.walker]
+	var vieras: Node3D = talo_int.guest_at("ikkuna")
+	if vieras != null:
+		piiloon.append(vieras)
+	talo_int.walker.visible = false
+	var g := SuihkuKaksin.new()  # oma huone kämpän takana (kylpyhuone ei näy yläkamerassa)
+	g.position = Vector3(0, 0, -40.0)
+	g.finished.connect(_talo_aamukahvit.bind(piiloon))
+	talo_int.add_child(g)
+
+
+## Suihkun jälkeen aamukahvit ikkunan luona (cutscene.gd helena_aamu) ja päivän hyödyt.
+func _talo_aamukahvit(r: Dictionary, piiloon: Array) -> void:
+	cutscene.hide_nodes.append_array(piiloon)
+	cutscene.helena_aamu(talo_int, Looks.player(), func() -> void:
+		for n in piiloon:
+			cutscene.hide_nodes.erase(n)
+		state = "in_talo"
+		talo_int.busy = false
+		talo_int.walker.visible = true
+		talo_int.walker.controls_enabled = true
+		talo_int.walker.activate()
+		talo_int.block_interact(0.5)
+		_hud.visible = true
+		tilat.add("moraali", 0.2)
+		tilat.add("stressi", 0.2)
+		tilat.first("helena_suihku", 0.3)
+		quests.tarina.muuta("helena", 2.0 if r.kaikki else 1.0)
+		_show_message("Puhtaita molemmat, ja kahvi maistuu. %s" % ("Helena: \"Huomenna sää säädät lämmön paremmin.\"" if r.kylma > 1 \
+			else "Ihan normipäivää." if r.kaikki else "Saippuaa jäi vähän sinne tänne."), 3.5)
+		_save_game())
 
 
 ## Uusi päivä kotoa (talo tai kämppä, v "" = _kajaani_koti()): päivä vaihtuu kuten Valjuksessa (_kajaani_morning), sitten
@@ -23845,7 +23897,7 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_ruutu", "viinakatkot":
+		"tarina_ruutu", "viinakatkot", "helena_hetket":
 			# Ruudun tavoiterivi ja vapaat pihahommat (tarina_ruutu.gd); Rosvon ja tynnyrisaunan viinakätköt (viinakatkot.gd).
 			var saved_tr := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var trt: Node = load("res://tools/testit/%s.gd" % scene).new()

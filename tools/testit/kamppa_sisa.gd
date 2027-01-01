@@ -366,7 +366,7 @@ func _kohdat(v: String, kal: Dictionary) -> void:
 	if v == "talo":
 		odotettu.append_array(["sauna", "tv"])
 	if v == "kerrostalo":  # Kajaanin kämppä (V-271)
-		odotettu.append("tv")
+		odotettu.append_array(["suihku", "tv"])
 	odotettu.sort()
 	var on: Array = k.spots.keys()
 	on.sort()
