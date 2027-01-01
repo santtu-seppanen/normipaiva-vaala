@@ -11,6 +11,7 @@ extends Node3D
 ## Karttadata on osoitepisteen kehyksessä (x itään, z etelään); mökki on kiertynyt siihen nähden YARD_ROT_DEG.
 
 const Puupinta := preload("res://scripts/puupinta.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Huussi := preload("res://scripts/huussi.gd")
@@ -412,7 +413,8 @@ var ovi_tehty := false  # korjauksen vaihe: ovi on nostettu suoraan ja ruuvattu,
 var rappana_auki := false  # räppänä on auki tukikepin varassa
 var _sauna_body: StaticBody3D
 signal sauna_event(kind: String)  # "sammui", "kuuma", "valmis"
-var _sauna_smoke_fx: CPUParticles3D
+var _sauna_smoke_fx: CPUParticles3D  # räppänästä
+var _sauna_ovisavu: CPUParticles3D  # ovesta
 ## Palju: vettä (0–1), likaa (0–1) ja pumppu järvestä.
 var palju_level := 1.0
 var palju_dirt := 0.0
@@ -2730,11 +2732,7 @@ func _build_summer_kitchen() -> void:
 	_smoker_smoke.initial_velocity_max = 0.8
 	_smoker_smoke.scale_amount_min = 0.8
 	_smoker_smoke.scale_amount_max = 2.2
-	var puff := SphereMesh.new()
-	puff.radius = 0.12
-	puff.height = 0.24
-	puff.material = B.unshaded(Color(0.78, 0.78, 0.8, 0.28))
-	_smoker_smoke.mesh = puff
+	Tupru.pue(_smoker_smoke, 0.4, Color(0.78, 0.78, 0.8, 0.42))
 	var grow := Curve.new()
 	grow.add_point(Vector2(0, 0.4))
 	grow.add_point(Vector2(1, 1.6))
@@ -3039,8 +3037,22 @@ func _build_savusauna() -> void:
 	# Nokinen sisäkatto ylimmän hirren laella (hirren laki 1,93): seinän ja katon väliin ei jää rakoa, josta taivas näkyy sisään.
 	_sauna_roof.append(B.mesh(sauna, B.boxm(Vector3(w + 0.1, 0.03, d + 0.1)), Vector3(0, 1.94, 0), Color(0.09, 0.08, 0.07)))
 	# Savusaunan savu: lämmittäessä paksua savua ovesta ja räppänästä, tuulettuessa ohenee.
-	_sauna_smoke_fx = _smoke_fx(Vector3(dx, 1.7, fz + 0.3))
+	# Katto on ehjä: räppänän savu kiertää takaräystään ja oven savu kulkee terassin katon alta päädystä ulos.
+	_sauna_smoke_fx = _smoke_fx(Vector3(RAPPANA.x, RAPPANA.y, -fz - Hirsi.R - 0.12))
+	_sauna_smoke_fx.direction = Vector3(0.1, 0.1, -1)
+	_sauna_smoke_fx.initial_velocity_min = 0.5
+	_sauna_smoke_fx.initial_velocity_max = 0.85
+	_sauna_smoke_fx.gravity = Vector3(0.1, 0.5, 0.05)
 	sauna.add_child(_sauna_smoke_fx)
+	_sauna_ovisavu = _smoke_fx(Vector3(dx, 1.58, fz + 0.25))
+	_sauna_ovisavu.direction = Vector3(0, 0.12, 1)
+	_sauna_ovisavu.spread = 9.0
+	_sauna_ovisavu.lifetime = 4.6
+	_sauna_ovisavu.initial_velocity_min = 0.6
+	_sauna_ovisavu.initial_velocity_max = 0.85
+	_sauna_ovisavu.gravity = Vector3(0.03, 0.05, 0)
+	_sauna_ovisavu.scale_amount_min = 0.5
+	sauna.add_child(_sauna_ovisavu)
 	# Ampiaispesä terassin katon alla järvenpuoleisessa kulmassa (Santun homma: ampiais_game.gd). Näkyy vain homman päivänä.
 	wasp_nest = Node3D.new()
 	wasp_nest.position = WASP_NEST_LOCAL - SAUNA_C
@@ -3524,7 +3536,6 @@ func _build_viina_caches() -> void:
 ## Yksi viinakätkö: ruosteinen ammuslaatikko kivien ja sammalen alla, kuivunut oksa merkkinä.
 func _viina_box(p: Vector2, yaw: float, rng: RandomNumberGenerator) -> void:
 	var rust := Color(0.36, 0.3, 0.18)
-	var stone := Color(0.46, 0.46, 0.44)
 	var moss := Color(0.2, 0.24, 0.1)
 	var c := Node3D.new()
 	c.position = Vector3(p.x, 0, p.y)
@@ -3537,7 +3548,7 @@ func _viina_box(p: Vector2, yaw: float, rng: RandomNumberGenerator) -> void:
 	for k in 4:
 		var ang := k * TAU / 4.0 + rng.randf_range(-0.3, 0.3)
 		var r := rng.randf_range(0.14, 0.24)
-		B.mesh(c, B.sphere(r, 8), Vector3(cos(ang) * 0.38, r * 0.4, sin(ang) * 0.3), stone.darkened(rng.randf_range(0.0, 0.25)))
+		B.kivi(c, k + 2, r, Vector3(cos(ang) * 0.38, r * 0.4, sin(ang) * 0.3), Vector3.ONE, rng.randf_range(0.36, 0.46), 0.3)
 	B.tube(c, Vector3(0.45, 0.0, 0.25), Vector3(0.55, 0.9, 0.35), 0.025, Color(0.5, 0.42, 0.32))
 
 
@@ -4125,11 +4136,7 @@ func _smoke_fx(pos: Vector3) -> CPUParticles3D:
 	fx.initial_velocity_max = 0.7
 	fx.scale_amount_min = 1.0
 	fx.scale_amount_max = 2.6
-	var puff := SphereMesh.new()
-	puff.radius = 0.26
-	puff.height = 0.52
-	puff.material = B.unshaded(Color(0.55, 0.55, 0.57, 0.3))
-	fx.mesh = puff
+	Tupru.pue(fx, 0.85, Color(0.46, 0.46, 0.475, 0.4))  # puunsavu on harmaata: vaaleampi palaisi auringossa valkoiseksi
 	var grow := Curve.new()
 	grow.add_point(Vector2(0, 0.4))
 	grow.add_point(Vector2(1, 1.8))
@@ -4262,7 +4269,9 @@ func _sauna_tick(delta: float) -> void:
 			sauna_smoke = maxf(0.0, sauna_smoke - delta / (SAUNA_CLEAR * (1.0 if sauna_fixed else BROKEN_SMOKE)))
 			if sauna_smoke <= 0.0 and sauna_heated:
 				sauna_event.emit("valmis")
-	_sauna_smoke_fx.emitting = sauna_smoke > 0.08
+	_sauna_smoke_fx.emitting = sauna_smoke > 0.08 and rappana_auki
+	_sauna_ovisavu.emitting = sauna_smoke > 0.08
+	_sauna_ovisavu.scale_amount_max = (0.5 if rappana_auki else 0.7) + 0.6 * clampf(sauna_smoke, 0.0, 1.0)  # kiinni oleva räppänä: kaikki ovesta
 	# Tuulettuessa savu ohenee (CPUParticles3D:llä ei ole amount_ratiota, joten koko pienenee).
 	_sauna_smoke_fx.scale_amount_max = 1.0 + 1.6 * clampf(sauna_smoke, 0.0, 1.0)
 

@@ -6,6 +6,7 @@ extends RefCounted
 ## Verkot ovat välimuistissa.
 
 const B := preload("res://scripts/build.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const Muoto := preload("res://scripts/muoto.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Lukko := preload("res://scripts/lukko.gd")
@@ -109,24 +110,11 @@ static func _savu(p: Node3D) -> CPUParticles3D:
 	fx.initial_velocity_max = 0.75
 	fx.damping_min = 0.3
 	fx.damping_max = 0.6
-	var pallo := SphereMesh.new()
-	pallo.radius = 0.05
-	pallo.height = 0.10
-	pallo.radial_segments = 10
-	pallo.rings = 5
-	var mat := B.unshaded(Color(1, 1, 1, 1))
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
-	pallo.material = mat
-	fx.mesh = pallo
 	var koko := Curve.new()
 	koko.add_point(Vector2(0, 0.25))
 	koko.add_point(Vector2(1, 1.8))
 	fx.scale_amount_curve = koko
-	var vari := Gradient.new()
-	vari.set_color(0, Color(0.62, 0.64, 0.68, 0.16))
-	vari.set_color(1, Color(0.62, 0.64, 0.68, 0.0))
-	fx.color_ramp = vari
+	Tupru.pue(fx, 0.17, Color(0.62, 0.64, 0.68, 0.3))
 	p.add_child(fx)
 	return fx
 

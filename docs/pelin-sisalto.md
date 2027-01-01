@@ -2242,7 +2242,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
   Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan.
-  Saunan jälkeen hän kuivattelee loppupäivän bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
+  Saunan jälkeen hän kuivattelee bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Kun hyvästit on sanottu ja
+  pelaaja lähtee laiturilta, tai viimeistään klo 22, hän kävelee laiturilta rantaan ja pois. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Kun pelaaja nousee kyydin aikana selästä, Helena seisoo
   mopon vieressä ja palaa kyytiin, kun pelaaja nousee selkään. Päiväkirjan sivutehtävä "Helena asemalaiturilla". Testi
   `--scene=helena_vaala`.

@@ -14,6 +14,7 @@ const E := preload("res://scripts/retki_esineet.gd")
 const S := preload("res://scripts/sisustus.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const Forest := preload("res://scripts/forest.gd")
+const Tuli := preload("res://scripts/tuli.gd")
 const Lavaste := preload("res://scripts/alkulavaste.gd")
 const KENTTA := [Color(0.4, 0.38, 0.35), Color(0.54, 0.51, 0.46), 1.0]
 const HALF := Vector2(11.0, 8.0)
@@ -149,8 +150,13 @@ func _build() -> void:
 	E.este(self, Vector3(1.7, 1.6, 0.9), Vector3(4.6, 0.8, -1.8))
 	S.osa(self, B.cyl(0.035, 0.045, 0.75, 12), Vector3(3.35, 0.37, -1.55), K.rosteri(Color(0.2, 0.19, 0.18)))
 	S.osa(self, B.cyl(0.17, 0.09, 0.14, 18), Vector3(3.35, 0.8, -1.55), K.rosteri(Color(0.2, 0.19, 0.18)))
-	for i in 3:
-		S.osa(self, B.sphere(0.07 - i * 0.017, 10), Vector3(3.35, 0.9 + i * 0.07, -1.55), B.unshaded([Color(1.0, 0.5, 0.12), Color(1.0, 0.68, 0.22), Color(1.0, 0.85, 0.45)][i])).scale = Vector3(1, 1.6, 1)
+	var soihtu := Node3D.new()
+	soihtu.name = "Soihtu"
+	soihtu.position = Vector3(3.35, 0.84, -1.55)
+	add_child(soihtu)
+	Tuli.liekit(soihtu, 0.5)
+	(soihtu.get_node("Savu") as CPUParticles3D).emitting = false  # kaasuliekki ei savua
+	(soihtu.get_node("Hehku") as OmniLight3D).omni_range = 2.0
 	for i in 14:  # havuseppele valkoisin kukin
 		var a := TAU * i / 14.0
 		S.osa(self, B.sphere(0.06, 8), Vector3(5.1 + cos(a) * 0.2, 0.16 + sin(a) * 0.17, -1.22 - sin(a) * 0.05), B.mat(Color(0.92, 0.9, 0.86) if i % 4 == 0 else Color(0.1, 0.22, 0.1)))

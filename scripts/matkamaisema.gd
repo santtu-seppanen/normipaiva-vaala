@@ -363,8 +363,8 @@ func _saari(x: float, z: float, r: float) -> Array:
 		"scale": 0.12, "fine_scale": 0.9})
 	for k in 9:
 		var a := TAU * k / 9.0 + _rng.randf()
-		var kivi := B.mesh(self, B.sphere(1.0, 8), Vector3(x + cos(a) * r * 0.98, VESI_Y + 0.05, z + sin(a) * r * 0.7), Color(0.45, 0.44, 0.42))
-		kivi.scale = Vector3(_rng.randf_range(0.5, 1.4), _rng.randf_range(0.3, 0.7), _rng.randf_range(0.5, 1.2))
+		B.kivi(self, k, 1.0, Vector3(x + cos(a) * r * 0.98, VESI_Y + 0.05, z + sin(a) * r * 0.7),
+			Vector3(_rng.randf_range(0.5, 1.4), _rng.randf_range(0.3, 0.7), _rng.randf_range(0.5, 1.2)))
 	var out: Array = []
 	for k in int(r * 1.3):
 		var a := _rng.randf() * TAU
