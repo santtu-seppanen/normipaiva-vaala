@@ -19,15 +19,24 @@ static func osa(nimi: String) -> void:
 	_t = nyt
 
 
+static var _seurataan := false
+
+
 ## Pitkät ruudut lokiin: piirto erikseen (varjostimien käännös ja pinnat) ja koko ruutu.
 static func seuraa_ruutuja() -> void:
-	if not paalla:
+	if not paalla or _seurataan:  # kentän uudelleenlataus ei kytke toista kertaa
 		return
+	_seurataan = true
 	var a := [0, 0]
-	RenderingServer.frame_pre_draw.connect(func() -> void:
-		a[0] = Time.get_ticks_usec())
-	RenderingServer.frame_post_draw.connect(func() -> void:
+	var ennen := func() -> void:
+		a[0] = Time.get_ticks_usec()
+	var jalkeen := func() -> void:
 		var nyt := Time.get_ticks_usec()
 		if nyt - a[0] > 250000:
 			print("AJASTUS ruutu: piirto %.0f ms, edellisestä piirrosta %.0f ms" % [(nyt - a[0]) / 1000.0, (a[0] - a[1]) / 1000.0])
-		a[1] = nyt)
+		a[1] = nyt
+	RenderingServer.frame_pre_draw.connect(ennen)
+	RenderingServer.frame_post_draw.connect(jalkeen)
+	(Engine.get_main_loop() as SceneTree).root.tree_exiting.connect(func() -> void:  # piirtopalvelimeen jäänyt skripti kaatoi moottorin sulkeutuessa
+		RenderingServer.frame_pre_draw.disconnect(ennen)
+		RenderingServer.frame_post_draw.disconnect(jalkeen))

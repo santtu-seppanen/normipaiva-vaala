@@ -2,21 +2,34 @@ extends RefCounted
 ## Halkopino: halkaistuista koivu- ja mäntyhaloista ladottu tiivis pino (mokki.gd _build_summer_kitchen ja
 ## Santun oma pino, santtu_puuhat.gd). Esikuva: suomalainen pihapino, jossa halkojen päät ovat katsojaan päin, poikkileikkaukset ovat
 ## kiiloja, neljänneksiä ja puolikkaita, tuohi näkyy kaarevalla puolella, päädyt on ladottu ristiin ja päällä on
-## aaltopelti kivillä. Koko pino on yksi mesh pisteväreillä (B.vcol_srgb_mat).
+## aaltopelti kivillä. Koko pino on yksi mesh ja yksi materiaali (aine, halko.gdshader).
 ##
 ## Kehys: x = pinon pituus (origo keskellä), y = ylös (0 = maa), z = halon suunta (päät ±z-puolella).
 
 const B := preload("res://scripts/build.gd")
+const Lukko := preload("res://scripts/lukko.gd")
 
 const RIVI := 0.098  # rivin korkeus (halon paksuus)
 const LEV := Vector2(0.095, 0.15)  # yhden ruudun leveys: yksi paksu halko tai kaksi kiilaa
 const ALUSPUU := 0.09  # aluspuiden paksuus: alin rivi irti maasta
 const TUOHI := Color(0.87, 0.85, 0.79)
-const TUOHI_TUMMA := Color(0.23, 0.2, 0.17)
 const KAARNA := Color(0.36, 0.25, 0.17)
 const PINTA := Color(0.84, 0.69, 0.46)  # tuore halkaistu puu
 const YDIN := Color(0.64, 0.45, 0.26)
 const HARMAA := Color(0.6, 0.55, 0.48)  # vanhempi, harmaantunut
+# Kyljen pinta värin alfassa (halko.gdshader)
+const PUU := 0.67
+const KAARNAPINTA := 0.33
+const TUOHIPINTA := 0.0
+const TUOHI_SAVY := Color(0.93, 0.92, 0.9)  # kuvan kerroin
+
+
+## Halkojen yhteinen materiaali: pisteväri sävynä, tuohi, kaarna ja puun syyt kuvista.
+static func aine() -> ShaderMaterial:
+	if not Lukko.on(B._mats, "halko"):
+		Lukko.aseta(B._mats, "halko", B.shader_mat("res://shaders/halko.gdshader", {"tuohi": load("res://assets/puut/kaarna_koivu.jpg"),
+			"kaarna": load("res://assets/puut/kaarna_manty.jpg")}))
+	return Lukko.hae(B._mats, "halko")
 
 
 ## Pino: pituus ja korkeus metreinä. valinnat: siemen, syvyys (halon pituus), ristikko (päädyt ristiin ladottu), pelti (kate ja
@@ -86,7 +99,7 @@ static func pino(pituus: float, korkeus: float, valinnat := {}) -> Node3D:
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = B.vcol_srgb_mat()
+	mi.material_override = aine()
 	root.add_child(mi)
 	# Aluspuut: kaksi rankaa pinon suuntaan ja kivet niiden alla (jatkuvat maan sisään, loiva rinne ei jätä niitä ilmaan).
 	for z in [-syv * 0.3, syv * 0.3]:
@@ -128,29 +141,37 @@ static func aloitettu(n: int, syv := 0.4) -> ArrayMesh:
 	return st.commit()
 
 
-## Yksi ruutu halkoja irrallisena (Santun kasvava pino): leveys w, korkeus RIVI, y = 0 pohjassa.
-static func halko(siemen: int, w := 0.12, syv := 0.4) -> MeshInstance3D:
+## Yksi ruutu halkoja irrallisena (Santun kasvava pino): leveys w, korkeus RIVI, y = 0 pohjassa. muoto = poikkileikkaus (_ruutu t),
+## esim. PUOLIKAS tai KARANKA; oletus arpoo.
+const NELJANNES := 0.5
+const PUOLIKAS := 0.7
+const KARANKA := 0.9
+
+
+static func halko(siemen: int, w := 0.12, syv := 0.4, muoto := -1.0) -> MeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = siemen * 7919 + 17
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for h in _ruutu(rng, -w / 2.0, w / 2.0, 0.0, RIVI):
+	for h in _ruutu(rng, -w / 2.0, w / 2.0, 0.0, RIVI, muoto):
 		_halko(st, rng, h, syv, Transform3D.IDENTITY)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = B.vcol_srgb_mat()
+	mi.material_override = aine()
 	return mi
 
 
 ## Ruudun täyttävät poikkileikkaukset: [{pts: monikulmio vastapäivään, kuori: reunat joissa on kuorta, ydin: indeksi tai keskikohta}].
-static func _ruutu(rng: RandomNumberGenerator, x0: float, x1: float, y0: float, y1: float) -> Array:
+static func _ruutu(rng: RandomNumberGenerator, x0: float, x1: float, y0: float, y1: float, muoto := -1.0) -> Array:
 	var bl := Vector2(x0, y0)
 	var br := Vector2(x1, y0)
 	var tr := Vector2(x1, y1)
 	var tl := Vector2(x0, y1)
 	var out: Array = []
 	var t := rng.randf()
+	if muoto >= 0.0:
+		t = muoto
 	if t < 0.3:  # kaksi kiilaa vastakkain
 		var s := rng.randf_range(-0.012, 0.012)
 		if rng.randf() < 0.5:
@@ -168,7 +189,7 @@ static func _ruutu(rng: RandomNumberGenerator, x0: float, x1: float, y0: float, 
 			pts.append(c + ((k[1] as Vector2) - c) * cos(a) + ((k[2] as Vector2) - c) * sin(a))
 		out = [{"pts": pts, "kuori": [1, 2, 3, 4, 5], "ydin": 0}]
 	elif t < 0.86:  # puolikas: litteä puoli alas tai ylös
-		var ylos := rng.randf() < 0.65
+		var ylos := rng.randf() < 0.65 or muoto >= 0.0
 		var c := (bl + br) / 2.0 if ylos else (tl + tr) / 2.0
 		var pts2: Array = []
 		for i in 8:
@@ -189,6 +210,7 @@ static func _ruutu(rng: RandomNumberGenerator, x0: float, x1: float, y0: float, 
 		out = [{"pts": [bl + j.call(), br + j.call(), tr + j.call(), tl + j.call()], "kuori": [rng.randi() % 4], "ydin": -1,
 			"keski": (bl + tr) / 2.0}]
 	for h in out:  # pieni rako naapuriin ja kulmien epätasaisuus
+		_pyorista(h)
 		var mid := Vector2.ZERO
 		for q in h.pts:
 			mid += q / float(h.pts.size())
@@ -196,6 +218,32 @@ static func _ruutu(rng: RandomNumberGenerator, x0: float, x1: float, y0: float, 
 			var q: Vector2 = h.pts[i]
 			h.pts[i] = mid + (q - mid) * 0.955 + Vector2(rng.randf_range(-0.0025, 0.0025), rng.randf_range(-0.0025, 0.0025))
 	return out
+
+
+## Kuori on puun pyöreää pintaa: yksi suora kuorireuna (sydänhalko, kiila) kaareutuu päistään sisäänpäin. Kaari ei ulotu alkuperäisen
+## reunan yli, joten naapurihalkoon ei mennä.
+static func _pyorista(h: Dictionary) -> void:
+	if (h.kuori as Array).size() != 1:
+		return
+	var e: int = h.kuori[0]
+	var n: int = h.pts.size()
+	var a: Vector2 = h.pts[e]
+	var b: Vector2 = h.pts[(e + 1) % n]
+	var sis := (b - a).orthogonal().normalized()
+	if sis.dot((h.keski as Vector2) - a) < 0.0:
+		sis = -sis
+	var syvyys := a.distance_to(b) * 0.17
+	var uudet: Array = []
+	for i in 5:
+		var u := i / 4.0
+		uudet.append(a.lerp(b, u) + sis * syvyys * pow(absf(u * 2.0 - 1.0), 2.0))
+	var pts: Array = (h.pts as Array).duplicate()
+	pts[(e + 1) % n] = uudet[4]
+	pts[e] = uudet[0]
+	for i in 3:
+		pts.insert(e + 1 + i, uudet[1 + i])
+	h.pts = pts
+	h.kuori = [e, e + 1, e + 2, e + 3]
 
 
 ## Kiila: ydin a, kuori kaarella b -> c (vähän pullistuva).
@@ -266,24 +314,24 @@ static func _halko(st: SurfaceTool, rng: RandomNumberGenerator, h: Dictionary, s
 				var hc := Color(0.2, 0.13, 0.08)
 				_kolmio(st, [q0 + o, q1 + o, q3 + o], [hc, hc, hc], puoli == 1)
 				_kolmio(st, [q0 + o, q3 + o, q2 + o], [hc, hc, hc], puoli == 1)
-	# Kyljet: tuohi tuohijuovineen, kaarna tai halkaistu puupinta syineen.
+	# Kyljet: tuohi, kaarna tai halkaistu puupinta syineen (halko.gdshader). UV metreinä, jokaisella halolla eri kohta kuvasta.
+	var u := rng.randf_range(0.0, 3.0)
+	var v0 := rng.randf_range(0.0, 3.0)
+	var v1 := v0 + z1 - z0
 	for i in n:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[(i + 1) % n]
-		var kuorta: bool = i in h.kuori
-		var palat := 4 if kuorta and koivu else 2
-		for k in palat:
-			var za := lerpf(z0, z1, float(k) / palat)
-			var zb := lerpf(z0, z1, float(k + 1) / palat)
-			var col: Color
-			if kuorta:
-				col = _kerro(TUOHI, rng.randf_range(0.86, 1.04)) if koivu else _kerro(KAARNA, rng.randf_range(0.75, 1.15))
-				if koivu and rng.randf() < 0.18:
-					col = TUOHI_TUMMA
-			else:
-				col = _kerro(pinta, rng.randf_range(0.86, 1.0))
-			_nelio(st, [tf * Vector3(a.x, a.y, za), tf * Vector3(b.x, b.y, za), tf * Vector3(b.x, b.y, zb), tf * Vector3(a.x, a.y, zb)],
-				[col, col, col, col], true)
+		var u1 := u + a.distance_to(b)
+		var col: Color
+		if i not in h.kuori:
+			col = Color(_kerro(pinta, rng.randf_range(0.9, 1.0)), PUU)
+		elif koivu:
+			col = Color(_kerro(TUOHI_SAVY, savy), TUOHIPINTA)
+		else:
+			col = Color(_kerro(Color.WHITE, savy), KAARNAPINTA)
+		_nelio(st, [tf * Vector3(a.x, a.y, z0), tf * Vector3(b.x, b.y, z0), tf * Vector3(b.x, b.y, z1), tf * Vector3(a.x, a.y, z1)],
+			[col, col, col, col], true, [Vector2(u, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u, v1)], 1 if i in h.kuori else -1)
+		u = u1
 
 
 static func _kerro(c: Color, k: float) -> Color:
@@ -291,16 +339,18 @@ static func _kerro(c: Color, k: float) -> Color:
 
 
 ## Kolmio, jonka pisteet ovat vastapäivään etupuolelta katsottuna (Godotin etupinta on myötäpäivään: järjestys käännetään).
-static func _kolmio(st: SurfaceTool, p: Array, c: Array, etu: bool) -> void:
+## uv = kuvan kohdat pisteittäin (vain kyljillä), ryhma = pehmeä varjostus (kuoren kaari), -1 = särmikäs.
+static func _kolmio(st: SurfaceTool, p: Array, c: Array, etu: bool, uv := [], ryhma := -1) -> void:
 	for i in ([0, 2, 1] if etu else [0, 1, 2]):
-		st.set_smooth_group(-1)
+		st.set_smooth_group(ryhma)
 		st.set_color(c[i])
+		st.set_uv(uv[i] if not uv.is_empty() else Vector2.ZERO)
 		st.add_vertex(p[i])
 
 
-static func _nelio(st: SurfaceTool, p: Array, c: Array, etu: bool) -> void:
-	_kolmio(st, [p[0], p[1], p[2]], [c[0], c[1], c[2]], etu)
-	_kolmio(st, [p[0], p[2], p[3]], [c[0], c[2], c[3]], etu)
+static func _nelio(st: SurfaceTool, p: Array, c: Array, etu: bool, uv := [], ryhma := -1) -> void:
+	_kolmio(st, [p[0], p[1], p[2]], [c[0], c[1], c[2]], etu, [uv[0], uv[1], uv[2]] if not uv.is_empty() else [], ryhma)
+	_kolmio(st, [p[0], p[2], p[3]], [c[0], c[2], c[3]], etu, [uv[0], uv[2], uv[3]] if not uv.is_empty() else [], ryhma)
 
 
 static func _laatikko(st: SurfaceTool, mid: Vector3, koko: Vector3, col: Color) -> void:

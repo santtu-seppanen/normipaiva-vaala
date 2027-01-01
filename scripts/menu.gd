@@ -17,6 +17,8 @@ var _root: Control
 var _panel: PanelContainer
 var _box: VBoxContainer
 var _mode := ""  # main | pause
+var _sivu_ms := 0  # milloin näkyvä sivu aukesi
+const KAKSOISKLIKKAUS_MS := 450
 var _menu_cam: Camera3D
 var _cam_t := 0.0
 var _capture := {}  # näppäinasetus odottaa painallusta: {row, slot}
@@ -157,9 +159,8 @@ func open_main() -> void:
 	_button("Asetukset", func() -> void: _settings("sub_main"))
 	_button("Tekijät", func() -> void: _credits("sub_main"))
 	# Selaimessa peliä ei voi sulkea: "Lopeta" pysäytti moottorin, ja sivulle jäi valikon kuva, joka ei vastaa mihinkään.
-	# Se oli lisäksi samassa kohdassa kuin alavalikon "Takaisin", joten kaksoisklikkaus osui siihen.
 	if not OS.has_feature("web"):
-		_button("Lopeta", game.lopeta_peli)
+		_button("Lopeta", _lopeta)
 	if lataa and not odottaa_valintaa and not game.esirakennus:
 		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
 	_paivitykset_valikkoon()
@@ -198,6 +199,11 @@ func kun_valmis(cb: Callable, uudelleen := false) -> void:
 	if odottaa_valintaa:
 		odottaa_valintaa = false
 		valittu.emit()  # main.gd aloittaa rakennuksen latausruudussa
+
+
+## Onko pelaaja jo valinnut ja odottaa latausta ("Ladataan…")?
+func odottaa_maailmaa() -> bool:
+	return _odottava.is_valid()
 
 
 ## Ennakkovalikko: maailma on rakennettu. Kamera kiertämään ja peli tauolle; valikko pysyy peittävänä loppuun asti.
@@ -240,7 +246,13 @@ func open_pause(saved := false) -> void:
 			game._save_game()  # päävalikon "Jatka peliä" jatkaa tästä
 		get_tree().reload_current_scene())
 	if not OS.has_feature("web"):
-		_button("Lopeta peli", game.lopeta_peli)
+		_button("Lopeta peli", _lopeta)
+
+
+## "Lopeta" on samassa kohdassa kuin alavalikon "Takaisin", joten sen kaksoisklikkaus sulki pelin: vasta auennut sivu ei lopeta.
+func _lopeta() -> void:
+	if Time.get_ticks_msec() - _sivu_ms >= KAKSOISKLIKKAUS_MS:
+		game.lopeta_peli()
 
 
 func close() -> void:
@@ -749,6 +761,7 @@ func _show() -> void:
 
 func _clear() -> void:
 	_capture = {}
+	_sivu_ms = Time.get_ticks_msec()
 	for ch in _root.get_children():
 		ch.queue_free()
 	var dim := ColorRect.new()

@@ -4,14 +4,15 @@ extends Node
 ## paikat  = paikat kartalla (vanhat 12 ennallaan, tatit, hillat soilla), sappitattien arvonta, kasvu, tallennus, kartat, reppu
 ## poiminta = kello, hyttyset ja myrkky, poimuri ja käsin poiminta, hilla suolla (kuvat vaiheista)
 ## sienet  = tuoksu, haku katsomalla ja seisomalla, lähikuva, otto ja jättö (kuvat piilosta, löydöstä ja lähikuvista)
+## kamera  = poimijan oma kamera jokaisella paikalla: ei puita paikan aukossa (V-647)
 ## ostajat = sappitatti pannulla, Eilalla ja Toivolla, Eilan tavarat, valikkojen kuvat
 
 const Mokki := preload("res://scripts/mokki.gd")
 
-## Alkuperäiset paikat: tallennus viittaa niihin järjestysnumerolla.
+## Alkuperäiset paikat: tallennus viittaa niihin järjestysnumerolla. Kuudes oli Kaisuan konevajan lattialla (-190,73) ja siirtyi metsään.
 const VANHAT := [[Vector2(-37.73, -43.15), "kantarelli"], [Vector2(-67.81, -16.15), "kantarelli"],
 	[Vector2(117.92, 16.32), "puolukka"], [Vector2(110.34, -18.11), "kantarelli"], [Vector2(35.46, 11.01), "puolukka"],
-	[Vector2(-190.73, 121.58), "mustikka"], [Vector2(-31.65, -75.99), "mustikka"], [Vector2(-37.88, 43.32), "puolukka"],
+	[Vector2(-167.55, 127.80), "mustikka"], [Vector2(-31.65, -75.99), "mustikka"], [Vector2(-37.88, 43.32), "puolukka"],
 	[Vector2(83.16, -62.79), "kantarelli"], [Vector2(50.88, -17.5), "mustikka"], [Vector2(191.8, 97.7), "mustikka"],
 	[Vector2(52.32, -68.44), "puolukka"]]
 
@@ -364,6 +365,27 @@ func _lahelta(nimi: String) -> void:
 	await _snap(nimi)
 	cam.queue_free()
 	w.activate_camera()
+
+
+# --- kamera: poimijan oma kamera jokaisella paikalla (V-647) ---------------------------------------------------------
+
+func _osa_kamera() -> void:
+	var metsat: Array = main.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return "data_a" in n and n.data_a.size() > 0)
+	_ok(not metsat.is_empty(), "metsät löytyivät (%d)" % metsat.size())
+	for i in main.mokki_forage.size():
+		var f: Dictionary = main.mokki_forage[i]
+		await _viereen(f)
+		await _odota(0.6)
+		var lahella := 0
+		for m: Node3D in metsat:
+			var l: Vector3 = m.to_local(f.pos)
+			for k in m.data_a.size() / 4:
+				if m.data_a[k * 4 + 3] > 0.0 and Vector2(m.data_a[k * 4] - l.x, m.data_a[k * 4 + 2] - l.z).length() < Mokki.FORAGE_AUKIO:
+					lahella += 1
+		var cam := get_viewport().get_camera_3d()
+		_ok(lahella == 0, "%d %s: puita %.1f m:n sisällä %d, kamera %.1f m kävelijästä" % [i, f.kind, Mokki.FORAGE_AUKIO, lahella,
+			cam.global_position.distance_to(main.walker_out.global_position)])
+		await _snap("kamera_%02d_%s" % [i, f.kind])
 
 
 # --- sienet: haku ja lähikuva --------------------------------------------------------------------------------------
