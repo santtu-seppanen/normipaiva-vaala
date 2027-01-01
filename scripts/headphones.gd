@@ -153,7 +153,7 @@ func vaihda(i: int) -> void:
 	_idx = i
 	var k: Dictionary = lista[i]
 	_player.stream = Iskelmat.stream(k.path)
-	title = "%s – %s" % [k.nimi, k.esittaja] if k.esittaja != "" else String(k.nimi)
+	title = _otsikko(i)
 	on = _player.stream != null  # soitin ei näytä soivaa kasettia, jos tiedosto ei aukea
 	_apply()
 	if not on:
@@ -277,10 +277,32 @@ func toggle() -> bool:
 
 ## Seuraava kasetti kotelosta, tai mix tapen seuraava biisi, kun nauha on soittimessa.
 func next() -> void:
+	askel(1)
+
+
+## d kasettia (tai mix tapen biisiä) eteen- tai taaksepäin; valintapyörän rulla.
+func askel(d: int) -> void:
 	if mix_i >= 0:
-		soita_mix(mix_i + 1)
+		soita_mix(mix_i + d)
 	elif not lista.is_empty():
-		vaihda((_idx + 1) % lista.size())
+		vaihda(_askel_i(d))
+
+
+func _askel_i(d: int) -> int:
+	return posmod((_idx if d > 0 else maxi(_idx, 0)) + d, lista.size())
+
+
+## Mikä soisi d askeleen päässä. Pyörä näyttää nimen heti ja vaihtaa kasetin vasta, kun rulla pysähtyy: biisin lataus kestää.
+func askel_nimi(d: int) -> String:
+	if mix_i >= 0:
+		var i := nro(mix[posmod(mix_i + d, mix.size())])
+		return _otsikko(i) if i >= 0 else title
+	return _otsikko(_askel_i(d)) if not lista.is_empty() else ""
+
+
+func _otsikko(i: int) -> String:
+	var k: Dictionary = lista[i]
+	return "%s – %s" % [k.nimi, k.esittaja] if k.esittaja != "" else String(k.nimi)
 
 
 ## Pelin oma musiikki (välikuvat, onnelliset loput, valikko) menee Walkmanin edelle.
