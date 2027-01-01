@@ -2779,7 +2779,7 @@ func _build_summer_kitchen() -> void:
 	add_child(pino)
 	_halot_avoin = MeshInstance3D.new()
 	_halot_avoin.position = Vector3(0.83, 0, 0)
-	_halot_avoin.material_override = B.vcol_srgb_mat()
+	_halot_avoin.material_override = Halkopino.aine()
 	pino.add_child(_halot_avoin)
 	for z: float in [-0.12, 0.12]:  # aluspuut näkyvät, kun aloitettu osa on loppu
 		B.mesh(pino, B.cyl(Halkopino.ALUSPUU / 2.0, Halkopino.ALUSPUU / 2.0, 0.8, 8), Vector3(1.28, Halkopino.ALUSPUU / 2.0, z), Halkopino.KAARNA.darkened(0.2), Vector3(0, 0, 90))
