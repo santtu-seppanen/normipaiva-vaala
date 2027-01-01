@@ -55,7 +55,9 @@ func open(items: Array, title: String, toiminto := "valitsee") -> void:
 	while _sel < items.size() - 1 and not _onnistuu(_sel):  # valmiiksi ensimmäinen rivi, jonka voi valita
 		_sel += 1
 	_title.text = title
-	_help.text = ("↑ ↓ tai rulla selaa   ·   " if items.size() > 1 else "") + "Enter tai %s %s   ·   %s peruu" % [Settings.action_key("interact"), toiminto, Settings.action_key("bell")]
+	var valitse := Settings.nappi("interact")  # lukittu hiiri: vasen on toiminto, vapaa kursori: rivin klikkaus
+	_help.text = ("Rulla tai ↑ ↓ selaa   ·   " if items.size() > 1 else "") + "%s tai Enter %s   ·   %s peruu" % [
+		valitse if items.size() > 1 else valitse.left(1).to_upper() + valitse.substr(1), toiminto, Settings.action_key("bell")]
 	_open_frame = Engine.get_process_frames()
 	visible = true
 	_refresh()

@@ -128,9 +128,9 @@ static func nappi(b: Button, kala := true, sivut := 44.0) -> void:
 		b.add_theme_color_override(c, POLTETTU)
 
 
-## Vihjeteksti valikon alareunaan näppäinasetusten mukaan.
+## Vihjeteksti valikon alareunaan näppäinasetusten mukaan, hiiri ensin.
 static func ohje(toiminto: String, peru: String, riveja := 2) -> String:
-	return ("↑ ↓ tai hiiri selaa   ·   " if riveja > 1 else "") + "Enter tai %s %s   ·   %s tai Esc %s" % [
+	return ("Hiiri tai ↑ ↓ selaa   ·   " if riveja > 1 else "") + "Klikkaus, %s tai Enter %s   ·   %s tai Esc %s" % [
 		Settings.action_key("interact"), toiminto, Settings.action_key("bell"), peru]
 
 

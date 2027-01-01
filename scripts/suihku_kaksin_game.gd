@@ -3,7 +3,8 @@ extends Node3D
 ## mutta vesi riittää kerralla vain yhdelle. Suihkuverhon yläosa on kirkas (kasvot, hartiat ja kädet) ja alaosa maitomainen: läpi erottuu vain epätarkka varjo.
 ##
 ## Toista pestään, ei itseä: sankari pesee Helenan ja Helena sankarin tukan, hartiat ja yläselän (selkää pestessä pestävä
-## kääntyy). Valitse [W/S] ja saippuoi pitämällä [E] pohjassa (sankarin kohdissa Helena pesee); saippua ei tartu
+## kääntyy). Alapesu (myös pallien alta) tehdään toiselle samalla tavalla, mutta sitä ei näytetä: kamera rajautuu
+## hartioista ylöspäin eikä käsiä animoida. Valitse [W/S] ja saippuoi pitämällä [E] pohjassa (sankarin kohdissa Helena pesee); saippua ei tartu
 ## siihen, joka on suihkun alla. [Välilyönti] vaihtaa vuoroa. Kohta on pesty, kun se on ollut vaahdossa ja huuhdeltu.
 ## Lämpö [A/D]: Helena tykkää kuumasta ja sankari haaleasta, ja molemmat viihtyvät vain kapealla alueella (YHTEINEN). Naapurin
 ## hana vie välillä lämpimän veden. Lopetus: lopetus.gd.
@@ -24,13 +25,16 @@ const KOHDAT := [
 	{"id": "helenan_hartiat", "nimi": "Helenan hartiat", "kuka": "he", "osa": "hartiat"},
 	{"id": "oma_selka", "nimi": "sankarin selkä", "kuka": "me", "osa": "selka"},
 	{"id": "helenan_selka", "nimi": "Helenan selkä", "kuka": "he", "osa": "selka"},
+	{"id": "oma_alapesu", "nimi": "sankarin alapesu", "kuka": "me", "osa": "ala"},
+	{"id": "helenan_alapesu", "nimi": "Helenan alapesu", "kuka": "he", "osa": "ala"},
 ]
 const ALLA_X := 0.05
 const SIVU := 0.47  # sivussa seisovan etäisyys suihkusta
 const SYV := -0.58
 const MALLI_KESTO := 3.2  # Helenan malliesimerkki uuteen kohtaan sankarille (s)
 const MALLIT := {"tukka": "Kato, näin. Sormenpäillä, ei kynsillä.", "hartiat": "Näin, pyörivin liikkein kaulasta olkapäälle.",
-	"selka": "Käänny. Lapojen välistä, näin."}
+	"selka": "Käänny. Lapojen välistä, näin.",
+	"ala": "Ja alapesu. Pallien alta kans, siinä ei oikasta."}
 const KULMA := 1.12  # vartalo toiseen päin (rad kamerasta poispäin); pää kääntyy hieman kameraan
 const SAIPPUA := 0.6
 const HUUHTELU := 0.55
@@ -54,6 +58,8 @@ const LINES := {
 	"omat_hartiat": [["he", "Korvantaustat kans."]],
 	"oma_selka": [["he", "Täältä sää et oo ylettäny pestä ikinä."], ["me", "Ei ihmisen käsiä oo tähän tehty."]],
 	"helenan_selka": [["he", "Siitä lapojen välistä. Siihen mää en ylety."]],
+	"oma_alapesu": [["he", "Pallien alta kans. Saippua ensin, sitte huuhdellaan."]],
+	"helenan_alapesu": [["me", "Sano jos kirvelee."], ["he", "Ei kirvele. Tavallista saippuaa."]],
 	"saippua": [["he", "Ei se vaaho suihkun alla. Vaiheta ensin vuoroa."]],
 	"valmis": [["he", "Puhtaita ollaan. Kuka keittää kahvit?"]],
 }
@@ -89,6 +95,7 @@ var _vaahto: Array = []
 var _max: Array = []
 var _pesty: Array = []
 var _selin := {"me": 0.0, "he": 0.0}  # 1 = selkä pesijään päin
+var _rajaus := 0.0  # 1 = alapesu, kuva hartioista ylöspäin
 var _malli := ""  # kohta, josta Helena näyttää mallia
 var _malli_t := 0.0
 var _naytetty := {}
@@ -131,7 +138,7 @@ func _ready() -> void:
 	_cam.fov = 40.0
 	add_child(_cam)
 	# Vinosti ylhäältä oikealta kuten yhden hengen suihkussa (suihku_game.gd _rajaa); verho on kameran ja ammeen välissä.
-	_cam.look_at_from_position(to_global(Vector3(0.88, 1.8, 1.85)), to_global(Vector3(-0.12, 1.4, -0.5)), Vector3.UP)
+	_rajaa(0.0)
 	_cam.current = true
 	_alusta_tulo()
 	_kupla = B.bubble(self, Vector3.ZERO, Color.WHITE, 0.55, false)
@@ -144,9 +151,17 @@ func _ready() -> void:
 	_aani = Sfx.loop_on(self, "hana_vesi", -7.0)
 
 
+## Alapesun ajaksi kuva nousee hartioista ylöspäin (u = 1).
+func _rajaa(u: float) -> void:
+	_cam.fov = lerpf(40.0, 18.0, u)
+	_cam.look_at_from_position(to_global(Vector3(0.88, 1.8, 1.85)), to_global(Vector3(-0.12, lerpf(1.4, 1.74, u), -0.5)), Vector3.UP)
+
+
 ## Vaahto luussa pieninä kuplina: tukassa päälaen mukaan, hartioilla kummallakin puolella.
-func _vaahtoa(c: Node3D, osa: String) -> Array:
+static func _vaahtoa(c: Node3D, osa: String) -> Array:
 	var out: Array = []
+	if osa == "ala":  # ei näytetä
+		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var mat := StandardMaterial3D.new()
@@ -365,6 +380,9 @@ func _process(delta: float) -> void:
 				return
 	_puhe(delta)
 	_asento(delta)
+	var ala := _pestava() != "" and _pestava_osa() == "ala"
+	_rajaus = move_toward(_rajaus, 1.0 if ala else 0.0, delta * 2.5)
+	_rajaa(smoothstep(0.0, 1.0, _rajaus))
 
 
 func _ohjaus(delta: float) -> void:
@@ -528,20 +546,21 @@ func _pestava_osa() -> String:
 func _kadet() -> void:
 	var pestava := _pestava()
 	for k: String in ["me", "he"]:
-		if pestava == "" or pestava == k or float(_selin[pestava]) < 0.95 and _pestava_osa() == "selka":
+		if pestava == "" or pestava == k or _pestava_osa() == "ala" or float(_selin[pestava]) < 0.95 and _pestava_osa() == "selka":
 			for lr: String in ["_l", "_r"]:
 				_h[k].clear_ik_chain("arm" + lr)
 				_h[k].set_open_hand(lr, 0.0)
 		else:
-			_pese(_h[k], _h[pestava], _pestava_osa())
+			_pese(_h[k], _h[pestava], _pestava_osa(), _t)
 
 
-func _pese(pesija: Node3D, c: Node3D, osa: String) -> void:
+## Pesijän kädet pestävän kohtaan (myös kiulupesu, helena_kohtaukset.gd). Hahmot ovat saman solmun lapsia.
+static func _pese(pesija: Node3D, c: Node3D, osa: String, t: float) -> void:
 	var tf := pesija.transform.affine_inverse() * c.transform
 	for lr: String in ["_l", "_r"]:
 		var sx := -1.0 if lr == "_l" else 1.0
 		var cx := sx if osa == "selka" else -sx  # kasvokkain toisen vasen on pesijän oikealla, selin samalla puolella
-		var p := Vector3(cos(_t * 8.0 + sx), sin(_t * 8.0 + sx), 0) * 0.014
+		var p := Vector3(cos(t * 8.0 + sx), sin(t * 8.0 + sx), 0) * 0.014
 		var kohta: Vector3
 		match osa:
 			"tukka":

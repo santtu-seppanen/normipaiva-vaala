@@ -706,7 +706,7 @@ func _ohjeteksti() -> String:
 		"alku":
 			return "%s aloita kierros   %s lähde" % [Settings.cap("interact"), Lopetus.cap()]
 		"peli":
-			return "%s %s tussi   %s leimaa   %s katso taulua   %s huuda BINGO   %s lähde" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
+			return "[Hiiri] tai %s %s tussi   %s leimaa   %s katso taulua   %s huuda BINGO   %s lähde" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
 				Settings.cap("interact"), Settings.cap("bell"), Settings.cap("jump"), Lopetus.cap()]
 		"tulos":
 			return "%s %s" % [Settings.cap("interact"), "illan tulos" if a.kierros + 1 >= Arvonta.ROUNDS.size() else "seuraava kierros"]

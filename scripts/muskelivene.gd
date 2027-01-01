@@ -84,7 +84,7 @@ func _ready() -> void:
 	_fps_ennen = CamCtl.fps
 	CamCtl.nollaa()
 	_say("Muskelivene. %s kaasu, %s ohjaus. Laiturille palaat %s." % [
-		Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.action_key("interact")], 4.0)
+		Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.nappi("interact")], 4.0)
 
 
 # ---------- Vene ----------

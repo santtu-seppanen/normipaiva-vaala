@@ -322,7 +322,7 @@ func _process(delta: float) -> void:
 	_place_slammer()
 	_aim_cam()
 	if _turn == "me" and _phase in ["aim", "power"]:
-		_keys.set_text("%s [Hiiri] tähtää   %s %s   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump"),
+		_keys.set_text("[Hiiri sivulle] tai %s tähtää   %s %s   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump", "Hiiri vasen"),
 			"lyö nyt!" if _phase == "power" else "voima käyntiin", Lopetus.cap()])
 	else:
 		_keys.set_text("%s lopeta" % Lopetus.cap())

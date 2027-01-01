@@ -3,7 +3,7 @@ extends Node3D
 ## tuulenpuuskat (ääni, lehdet, tähtäyksen heitto), HUD (tähtäin, tehtävä, tuuli, tekstitys) sekä kodan
 ## vakiovieraat Raimo ja Veikko, jotka tulevat ulos katsomaan ja kommentoivat.
 ## Aliluokka asettaa _init():ssä eye, watcher_spots, watch_at, help_text ja lines ja toteuttaa koukut
-## _start, _tick, _action, _alt_action, _mouse_moved, _can_quit, _peli_kesken, _gust_comment_ok ja _cleanup.
+## _start, _tick, _action, _alt_action, _mouse_moved, _can_quit, _peli_kesken, _hiiren_napit, _gust_comment_ok ja _cleanup.
 ## Isännän (mökki tai laavu; vanha kota.gd on poistettu) lapsi: kaikki koordinaatit ovat tämän solmun paikallisia.
 ## Mökillä (mokki.gd) katsojana on Santtu: isäntä tarjoaa watcher_node(), watcher_bubble() ja watcher_say().
 
@@ -130,6 +130,11 @@ func _peli_kesken() -> bool:
 ## Lopettaako näppäin juuri nyt (atk_game.gd: kirjoittaessa F on kirjain)?
 func _lopetusnappain() -> bool:
 	return true
+
+
+## Mitä hiiren napit tekevät (_unhandled_input), ohjeriville: vasen = _action, oikea = _alt_action.
+func _hiiren_napit() -> Dictionary:
+	return {"interact": "Hiiri vasen", "bell": "Hiiri oikea"}
 
 
 func _gust_comment_ok() -> bool:
@@ -519,6 +524,7 @@ func _build_hud() -> void:
 	var keys: Control = preload("res://scripts/hint_bar.gd").new()  # näppäinohjeet hattuina, näppäimet asetuksista
 	keys.compact = true
 	keys.centered = true
+	keys.oma_hiiri = _hiiren_napit()
 	_layer.add_child(keys)
 	keys.set_text(help_text)
 	_keys = keys

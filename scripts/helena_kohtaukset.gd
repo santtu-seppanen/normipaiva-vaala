@@ -20,6 +20,12 @@ const SUUKKO := {"suu_torvi": 0.75, "silma_v": 1.0, "silma_o": 1.0, "kulmat_ylos
 const KAHVI := [["helena", "Helena", "Sulla on vielä samppoota korvassa."], ["pelaaja", "Sankari", "Ihan normipäivää."]]
 const KIULU := [["helena", "Helena", "Nyt pestään niinku kuuluu. Silmät kiinni."], ["pelaaja", "Sankari", "Hui! Mistä tää vesi on?"],
 	["helena", "Helena", "Järvestä suoraan."], ["pelaaja", "Sankari", "Sun vuoro."], ["helena", "Helena", "Kylmää! Uudestaan."]]
+## Saippuointi ennen huuhtelua: [pestävä, kohta, puhuja, nimi, repliikki]. Alapesu (ala) vain sanotaan: kädet pois, kuva hartioissa.
+const SAIPPUOINTI := [
+	["sankari", "hartiat", "helena", "Helena", "Ensin saippua. Käänny vähän, mää pesen."],
+	["sankari", "ala", "helena", "Helena", "Ja alapesu, pallien alta kans."],
+	["helena", "hartiat", "pelaaja", "Sankari", "Sun vuoro saippuoitua."],
+	["helena", "ala", "helena", "Helena", "Alapesu kans. Sitte huuhdellaan."]]
 const KIULU_Y := 0.2  # kiulun korkeus
 const VERHO_H := 1.72
 const VERHO_RAJA := 1.45  # verhon maitomaisen osan yläreuna lattiasta: hartioiden alapuolella
@@ -166,7 +172,8 @@ func suudelma(st: Dictionary, he: Node3D, hero: Node3D, pelaaja: Dictionary, fwd
 
 # --- Kiulupesu saunan jälkeen -------------------------------------------------------------------------------------------
 
-## Saunan pesutila: Helena heittää kiulusta vettä sankarin niskaan ja sankari Helenan. Molemmilla on pyyhe.
+## Saunan pesutila: ensin saippuoidaan toinen (myös alapesu), sitten Helena heittää kiulusta vettä sankarin niskaan ja sankari
+## Helenan. Alasti kuten saunassa.
 func kiulupesu(pelaaja: Dictionary, done: Callable) -> void:
 	cs._begin()
 	cs.helena_linna_cast = {"kuvat": {}}
@@ -198,8 +205,11 @@ func kiulupesu(pelaaja: Dictionary, done: Callable) -> void:
 	ilme(he, "hymy")
 	ilme(me, "hymy")
 	await _sano(he, KIULU[0][0], KIULU[0][1], KIULU[0][2])
+	var vaahdot := await _saippuoi(he, me)
 	ilme(me, {"silma_v": 1.0, "silma_o": 1.0})
 	await _heita(p, he, me, "kiulu_helena")
+	for n: Node3D in vaahdot.sankari:
+		n.visible = false
 	ilme(me, "yllattynyt")
 	await _sano(me, KIULU[1][0], KIULU[1][1], KIULU[1][2], 1.8)
 	await _sano(he, KIULU[2][0], KIULU[2][1], KIULU[2][2], 1.6)
@@ -207,10 +217,46 @@ func kiulupesu(pelaaja: Dictionary, done: Callable) -> void:
 	await _sano(me, KIULU[3][0], KIULU[3][1], KIULU[3][2], 1.3)
 	ilme(he, {"silma_v": 1.0, "silma_o": 1.0, "hymy": 0.5})
 	await _heita(p, me, he, "kiulu_sankari")
+	for n: Node3D in vaahdot.helena:
+		n.visible = false
 	ilme(he, "hymy")
 	await _sano(he, KIULU[4][0], KIULU[4][1], KIULU[4][2])
 	cs.helena_linna_cast = {}
 	await cs._end(done)
+
+
+## Toinen saippuoi toisen (suihkupelin kädet ja vaahto). Palauttaa vaahdot huuhtelua varten.
+func _saippuoi(he: Node3D, me: Node3D) -> Dictionary:
+	var Suihku: GDScript = load("res://scripts/suihku_kaksin_game.gd")  # se preloadaa tämän: ei preloadia takaisin
+	var h := {"helena": he, "sankari": me}
+	var vaahdot := {"helena": [], "sankari": []}
+	for r: Array in SAIPPUOINTI:
+		var c: Node3D = h[r[0]]
+		var pesija: Node3D = he if c == me else me
+		Sfx.play("cloth", -8.0)
+		if r[1] == "ala":
+			await _sano(h["helena" if r[2] == "helena" else "sankari"], r[2], r[3], r[4], 2.0)
+			continue
+		var uudet: Array = Suihku._vaahtoa(c, r[1])
+		vaahdot[r[0]] = uudet
+		cs._sub.text = "%s: \"%s\"" % [r[3], r[4]]
+		Sfx.speak(r[2], r[4], h["helena" if r[2] == "helena" else "sankari"])
+		var t := 0.0
+		var pysaytetty := false
+		while t < 2.8:
+			t += cs.get_process_delta_time() * float(cs.pikakelaus if "pikakelaus" in cs else 1.0)
+			Suihku._pese(pesija, c, r[1], t)
+			for n: Node3D in uudet:
+				n.visible = t > 0.5
+				n.scale = Vector3.ONE * lerpf(0.45, 1.1, clampf((t - 0.5) / 1.8, 0.0, 1.0))
+			if t > 2.2 and not pysaytetty:
+				pysaytetty = true
+				await cs._testikohta("saippua_" + r[0])
+			await cs.get_tree().process_frame
+		for lr: String in ["_l", "_r"]:
+			pesija.clear_ik_chain("arm" + lr)
+			pesija.set_open_hand(lr, 0.0)
+	return vaahdot
 
 
 ## Hirsinen pesutila: paneeliseinät, lauteen reuna, lyhdyn valo, saavi ja toinen kiulu. Origo lattialla, kamera +Z.

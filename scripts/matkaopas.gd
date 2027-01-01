@@ -69,7 +69,7 @@ func toggle() -> void:
 		size = get_viewport_rect().size
 		refresh()
 		Sfx.play("paperi", -4.0)
-	_keys.set_text("%s selaa   [Klikkaa kulmaa] käännä   %s sulje" % [Settings.pair("left", "right"), Settings.cap("guide", "Esc")] if visible else "")
+	_keys.set_text("[Hiiri vasen] kulmasta tai %s selaa   %s sulje" % [Settings.pair("left", "right"), Settings.cap("guide", "Esc")] if visible else "")
 	queue_redraw()
 
 

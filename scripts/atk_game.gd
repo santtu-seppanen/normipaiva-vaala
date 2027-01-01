@@ -1099,7 +1099,7 @@ func _ohjeteksti() -> String:
 		"virta":
 			return "%s paina virtakytkin" % e + f
 		"tyo":
-			return "[Hiiri] tai %s %s liikuttaa   %s tai hiiren nappi napsauttaa" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), e] + f
+			return "[Hiiri] tai %s %s liikuttaa   %s napsauttaa" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), e] + f
 		"kirjoitus":
 			return "%s kirjoittaa seuraavan kirjaimen" % e + f if Touch.active else "[A–Ö] kirjoittaa   [Enter] valmis   [Esc] tauko ja lopetus"
 		"levyke":

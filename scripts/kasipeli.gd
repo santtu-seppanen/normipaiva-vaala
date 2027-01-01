@@ -424,8 +424,8 @@ func _ruudulla(p: Vector3) -> Vector2:
 
 
 ## Näppäin kerrontaan ilman ohjepalkin hakasulkeita.
-static func _nappi(k: String) -> String:
-	return Settings.cap(k).trim_prefix("[").trim_suffix("]")
+func _nappi(k: String) -> String:
+	return Settings.nappi(k, _hiiren_napit())
 
 
 static func _eur(v: float) -> String:

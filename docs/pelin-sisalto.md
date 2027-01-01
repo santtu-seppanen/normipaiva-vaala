@@ -949,7 +949,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   kiikarin esiin: järvelle tulee kuusi lintua yksi kerrallaan (kuikka ui ja sukeltaa, kalalokki liitää kaartaen, kalatiira
   lepattaa ja syöksyy veteen, telkkäpari lentää matalalla ja laskeutuu, ja kolmasosana päivistä viimeisenä kalasääski,
   joka lekuttaa, syöksyy ja nousee kala kynsissä). Ensin kuuluu huuto (syntetisoitu) ja tekstitys suunnan kera, ja reunan nuoli näyttää suunnan.
-  Katse hiirellä tai suuntanäppäimillä, hyppy-näppäin pohjassa kiikari silmille (8x); kun lintu pysyy kiikarin keskellä
+  Katse hiirellä tai suuntanäppäimillä, hyppy-näppäin tai hiiren oikea nappi pohjassa kiikari silmille (8x); kun lintu pysyy kiikarin keskellä
   1,2 s, kuva tarkentuu ja muistikirja aukeaa: laji valitaan kolmesta (vasen/oikea, E). Väärä merkintä pyyhitään ja
   oikean lajin tuntomerkit kerrotaan. Lopuksi muistikirjan sivu; varmat lajit menevät bongauslistaan (tallentuu), hyvä
   reissu laskee stressiä ja kalasääski on oma ensikertansa. Ei rahaa.
@@ -2256,7 +2256,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (punainen tuubitoppi ja shortsit) matkalaukkunsa vieressä: kaveri ei tullut hakemaan Kajaaniin, ja puhelin on tyhjä. Hän pyytää kyydin
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
-  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan, ja lopuksi kiulupesu: kumpikin heittää
+  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan, ja lopuksi kiulupesu: ensin saippuoidaan toinen (myös alapesu, jota ei näytetä), sitten kumpikin heittää
   vettä toisen niskaan, alasti kuten saunassa muutenkin (`helena_kohtaukset.gd kiulupesu`, myös Paapelin vierailulla).
   Saunan jälkeen hän kuivattelee bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Kun hyvästit on sanottu ja
   pelaaja lähtee laiturilta, tai viimeistään klo 22, hän kävelee laiturilta rantaan ja pois. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
@@ -2365,7 +2365,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Vaalan kämpän kalusteet, televisio ja purkamattomat muuttolaatikot (`kamppa_interior.gd` versio "kerrostalo"). Keskustan
   kämpässä on myös makuuhuoneen ovi (kaks huonetta ja keittiö), ja lopun 6 jälkeen Helena on kotona ikkunan ääressä. Kylpyhuoneen
   ovesta pääsee suihkuun: yksin sama suihkupeli kuin mökillä (`suihku_game.gd`, lämmin vesi ei lopu, ja kotona oleva Helena huutaa ohjeet oven takaa), ja kun Helena on kotona, kerran päivässä **suihku kaksin** (`suihku_kaksin_game.gd`): vesi riittää
-  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (toinen pesee aina toista: tukka, hartiat ja yläselkä; Helena tulee pyyhkeessä, vetää verhon eteen ja näyttää uuteen kohtaan ensin mallia sankarille; verhon alaosa on maitomaista muovia) ja suihkun alla huuhdellaan. Helena tykkää
+  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (toinen pesee aina toista: tukka, hartiat ja yläselkä, sekä alapesu, jonka ajaksi kuva rajautuu hartioista ylöspäin; Helena tulee pyyhkeessä, vetää verhon eteen ja näyttää uuteen kohtaan ensin mallia sankarille; verhon alaosa on maitomaista muovia) ja suihkun alla huuhdellaan. Helena tykkää
   kuumemmasta vedestä kuin sankari, ja naapurin hana kylmentää veden. Sen jälkeen aamukahvit ikkunan luona. Sängyllä
   päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
   alkavat talosta. Omakotitalo ei muuta loppua, mutta jatko Paapelista (loput 1–3 ja 7) vie sen: 1 pankille,
@@ -2424,14 +2424,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   `retki_paltaniemi.gd`). Sali (`kirkkosali.gd`) on kirkon sisäkuvien mukainen: valkoiset hirret, okranvärinen lista, roiskemaalattu seinän alaosa, kaari-ikkunat, siniharmaat penkit,
   alttari kaiteineen, köynnösobeliskit ja sinivihreä saarnastuoli. Maalaukset ovat kirkon omat (Emanuel Granberg, Museoviraston valokuvista, ks. `tekijanoikeudet.md`).
   Alttarin luona E lainaa suntion kiikarin ja esitteen ja aloittaa pelin `kuvakirkko_game.gd` samassa salissa ensimmäisestä persoonasta: holvin ja oven yläpuolen maalauksista
-  etsitään kuusi yksityiskohtaa (kala, lohikäärme, riikinkukko, käärme, kukko, kenkä). Kävely W/S/A/D, katse hiirellä, hyppynäppäin pohjassa kiikari silmille, E merkitsee kuvan keskellä
+  etsitään kuusi yksityiskohtaa (kala, lohikäärme, riikinkukko, käärme, kukko, kenkä). Kävely W/S/A/D, katse hiirellä, hyppynäppäin tai hiiren oikea nappi pohjassa kiikari silmille, E merkitsee kuvan keskellä
   olevan, soittokellon näppäimellä suntio neuvoo (ensin maalaus, sitten kohta, lopuksi taskulamppu). Suntio tuntee myös 22 väärää kohdetta (norsu, strutsi, kameli...). Vihje tulee
   itsestäänkin, kun löytöä ei kuulu. Löydöt säilyvät käyntien välillä (F kesken) ja ympyröityvät esitteeseen; kaikki kuusi: maine +2 (kerran). Näkyy päiväkirjassa. Vanhan pelin
   (tähti, kissa, lintu...) keskeneräiset löydöt nollautuvat, valmis säilyy. Tila `kuvakirkko_legenda.gd`. Testi `--scene=kuvakirkko`.
 - **Retki: Kuhmon karhukätkö (#250 P12, tarkistettava):** taksilla Kuhmoon (valinta "Kuhmon karhukätköön", 45 mk, 90 min, `retki_kuhmo.gd`). Puinen kätkö, penkki, infokyltti ja opas puhekuplineen
   (paikka ja aikataulut "sanotaan"). Ikkunasta alkaa `karhu_game.gd` samassa kätkössä ensimmäisestä persoonasta: pelaaja istuu penkillä oppaan vieressä, edessä järjestelmäkamera
   hernepussin päällä. Illan aikana (noin 2,5 min) syöteille tulee nuori karhu, vanha uros ja emo kahden pennun kanssa (`karhukatkon_karhut.gd`); korpit lähtevät syötiltä juuri ennen.
-  Hyppynäppäin pohjassa silmä etsimeen: hiiri tähtää, sivunäppäimet zoomaavat (70–210 mm), eteen/taakse tarkentaa kiilamitan avulla. E laukaisee, seuraava E kelaa filmin (12 ruutua).
+  Hyppynäppäin tai hiiren oikea nappi pohjassa silmä etsimeen: hiiri tähtää, sivunäppäimet zoomaavat (70–210 mm), eteen/taakse tarkentaa kiilamitan avulla. E laukaisee, seuraava E kelaa filmin (12 ruutua).
   Laukaisu ja kelaus kuuluvat niitylle, tuuli peittää äänen. Soittokellon näppäin naksauttaa kieltä: ensin karhu katsoo, sitten nousee pystyyn, liika ääni ajaa sen metsään. Valo hiipuu
   ja suljinaika pitenee, joten hämärässä liike epätarkentaa. Opas kuiskailee neuvoja. Lopuksi oikeasti otetut kuvat ovat paperilla laudalla; pisteet (0–100) tulevat rajauksesta, koosta,
   terävyydestä ja asennosta. Humala heiluttaa etsintä. Hyvä kuva (60+/100): mielihyvä +6 ja maine +1 kerran (`karhut_legenda.gd`), paras tulos tallentuu. Näkyy päiväkirjassa oppaan puheen jälkeen. Testi `--scene=karhut`.

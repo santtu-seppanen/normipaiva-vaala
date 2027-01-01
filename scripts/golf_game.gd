@@ -158,6 +158,7 @@ func _build_hud() -> void:
 			paina())
 	_hud.add_child(_hud_c)
 	_keys = preload("res://scripts/hint_bar.gd").new()
+	_keys.oma_hiiri = {"jump": "Hiiri vasen"}  # paina
 	_keys.compact = true
 	_keys.centered = true
 	_hud.add_child(_keys)

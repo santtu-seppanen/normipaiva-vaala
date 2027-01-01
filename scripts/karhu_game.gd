@@ -228,7 +228,7 @@ func _ohjeteksti() -> String:
 		"kehitys":
 			return ""
 	if _zoom > 0.5:
-		return "%s %s   %s zoomi   %s tarkennus   %s naksauta kieltä" % [Settings.cap("interact"), "laukaise" if _viritetty else "kelaa filmi", Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("bell")]
+		return "%s %s   %s zoomi   [Rulla] tai %s tarkennus   %s naksauta kieltä" % [Settings.cap("interact"), "laukaise" if _viritetty else "kelaa filmi", Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("bell")]
 	if not _viritetty and kuvia < FILMI:
 		return "%s kelaa filmi   %s pidä pohjassa: etsin   %s lopeta" % [Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()]
 	return "%s pidä pohjassa: etsin   %s naksauta kieltä   %s lopeta" % [Settings.cap("jump"), Settings.cap("bell"), Lopetus.cap()]
@@ -254,7 +254,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		match event.button_index:
 			MOUSE_BUTTON_RIGHT:
-				return  # oikea nappi on hyppy-näppäimen pari (silmä etsimeen)
+				return  # oikea nappi pohjassa: silmä etsimeen (_process)
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 				if _zoom > 0.5:
 					_tarkenna(0.0035 * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0))
@@ -293,7 +293,7 @@ func _update_camera(delta: float) -> void:
 	if _vaihe == "kuvat":
 		_kuvien_kamera(delta)
 		return
-	var ylos := _vaihe == "kuvaus" and _end_t < 0.0 and (testi_zoom == 1 if testi_zoom >= 0 else Input.is_action_pressed("jump") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	var ylos := _vaihe == "kuvaus" and _end_t < 0.0 and (testi_zoom == 1 if testi_zoom >= 0 else (Input.is_action_pressed("jump") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var ennen := _zoom
 	_zoom = move_toward(_zoom, 1.0 if ylos else 0.0, delta / NOSTO_AIKA)
 	if (ennen == 0.0 and _zoom > 0.0) or (ennen == 1.0 and _zoom < 1.0):
@@ -490,6 +490,10 @@ func _action() -> void:
 		_sano("Silmä etsimeen: pidä %s pohjassa." % _nappi("jump"), 2.2)
 		return
 	_laukaise()
+
+
+func _hiiren_napit() -> Dictionary:
+	return {"interact": "Hiiri vasen", "jump": "Hiiri oikea"}  # oikea nappi nostaa etsimen, ei tee Q:n asiaa
 
 
 func _alt_action() -> void:

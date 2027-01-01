@@ -313,8 +313,8 @@ func _process(delta: float) -> void:
 		_pt = 0.0
 		Sfx.palaute("onnistuminen")
 		_say_line("Valmis. Kajaanin linnan muurissa on nyt mulkku. Legendaarinen hetki.", 4.0)
-	_keys.set_text("%s [Hiiri] suutin   %s [Hiiri] suihkuta   %s ravista   %s lopeta" % [Settings.cap("forward") + Settings.pair("left", "right"),
-		Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()])
+	_keys.set_text("[Hiiri] tai %s suutin   %s suihkuta   %s ravista   %s lopeta" % [Settings.cap("forward") + Settings.pair("left", "right"),
+		Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump"), Lopetus.cap()])
 	_hud_c.queue_redraw()
 
 
