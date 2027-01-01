@@ -1,5 +1,7 @@
 # Ohjaus
 
+Ehdotus ohjauksen yhtenäistämisestä ja peliohjaimen tuesta (ei vielä toteutettu): [ohjaus-suunnitelma.md](ohjaus-suunnitelma.md).
+
 
 | Kävellessä ja mopolla | |
 |---|---|
