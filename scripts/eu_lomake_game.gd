@@ -942,7 +942,7 @@ func _ohjeteksti() -> String:
 		"taytto":
 			if _antaa:
 				return "%s anna isännälle   %s takaisin riveille   %s" % [Settings.cap("interact"), Settings.pair("forward", "back"), pois]
-			var liiku := "%s %s ruutu" % [Settings.pair("left", "right"), Settings.pair("forward", "back")]
+			var liiku := "[Hiiri] tai %s %s ruutu" % [Settings.pair("left", "right"), Settings.pair("forward", "back")]
 			if _solu.y < 4:
 				return "%s   %s rasti   %s anna isännälle   %s" % [liiku, Settings.cap("interact"), Settings.cap("jump"), pois]
 			return "%s   [0]–[9] kirjoita   tai %s vaihda ja %s kirjoita   %s anna isännälle   %s" % [liiku, Settings.cap("bell"), Settings.cap("interact"), Settings.cap("jump"), pois]

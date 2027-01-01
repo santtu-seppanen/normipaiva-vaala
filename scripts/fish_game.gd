@@ -252,7 +252,7 @@ func _process(delta: float) -> void:
 				_bite_at = _t + lerpf(0.9, 0.6, drunk)
 				Sfx.play("airo", -3.0, 1.3)
 				_roiskahdus(0.8)
-				_say("NYKÄISY! %s nyt!" % Settings.action_key("interact"), 1.0)
+				_say("NYKÄISY! Nyt %s!" % Settings.nappi("interact"), 1.0)
 			elif fmod(_t, 3.0) < delta and randf() < 0.35:
 				_bobber.position.y -= 0.05  # pikku nypläys
 		"bite":
@@ -408,7 +408,7 @@ func _hook() -> void:
 	_surge_t = 0.8
 	_show_bar(true)
 	Sfx.play("alert", -6.0, 1.5)
-	_say("Tärppi! Pidä %s: kelaa. Kireys vihreällä!" % Settings.action_key("interact"), 2.0)
+	_say("Tärppi! Pidä %s pohjassa: kelaa. Kireys vihreällä!" % Settings.nappi("interact"), 2.0)
 
 
 ## Väsytys: E kelaa (kireys nousee, kala lähestyy vihreällä), irti päästäminen löysää. Kala rimpuilee

@@ -265,7 +265,7 @@ func _refresh() -> void:
 	_rows.clear()
 	var paging := not _pages.is_empty()
 	if paging:
-		_help.text = "Enter, %s tai klikkaus jatkaa   ·   %s tai Esc lopettaa" % [Settings.action_key("interact"), Settings.action_key("bell")]
+		_help.text = "Klikkaus, %s tai Enter jatkaa   ·   %s tai Esc lopettaa" % [Settings.action_key("interact"), Settings.action_key("bell")]
 	else:
 		var palstat := 2 if _options.size() > PALSTA_MAX else 1
 		for i in palstat:

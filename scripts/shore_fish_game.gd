@@ -135,12 +135,12 @@ func _ready() -> void:
 	_cam.current = true
 	_build_ui()
 	if stocked:  # istutettu lampi on aina onki, joten tämä ennen onkea (muuten haara ei toteutunut koskaan)
-		_say("%s rannalla, onki kädessä. Istutettu kala syö vikkelästi. Matoja %d. Pidä %s: heiton pituus, päästä: heitto." % [place, worms, Settings.action_key("interact")], 4.5)
+		_say("%s rannalla, onki kädessä. Istutettu kala syö vikkelästi. Matoja %d. Pidä %s pohjassa: heiton pituus, päästä: heitto." % [place, worms, Settings.nappi("interact")], 4.5)
 	elif gear == "onki":
-		_say("%s rannalla, onki kädessä. Matoja %d. Pidä %s: heiton pituus, päästä: heitto." % [place, worms, Settings.action_key("interact")], 4.0)
+		_say("%s rannalla, onki kädessä. Matoja %d. Pidä %s pohjassa: heiton pituus, päästä: heitto." % [place, worms, Settings.nappi("interact")], 4.0)
 	elif gear == "perho":
 		_say("%s. Perhona %s. Heitä virran yläpuolelle ja anna perhon ajelehtia: kun kala nousee, %s heti." %
-			[place, str(fly.get("name", "perho")).to_lower(), Settings.action_key("interact")], 5.0)
+			[place, str(fly.get("name", "perho")).to_lower(), Settings.nappi("interact")], 5.0)
 	elif lure == "ukko":
 		_say("Ukon kuparilusikka siiman päässä. Ilta-aurinko, Kaitasaaren kärki. Nyt tai ei koskaan.", 4.5)
 	else:
@@ -400,7 +400,7 @@ func _drift(delta: float) -> void:
 		return
 	if _will_rise and _t >= _bite_at:
 		_bite()
-		_say("Kala NOUSI perhoon! %s nyt!" % Settings.action_key("interact"), 1.0)
+		_say("Kala NOUSI perhoon! Nyt %s!" % Settings.nappi("interact"), 1.0)
 		return
 	if _drift_t > DRIFT_MAX or not water.call(_bob) or Vector2(_bob.x - spot.x, _bob.z - spot.z).length() > 24.0:
 		_reset(["Perho ajautui ohi. Uusi heitto.", "Ei nousua tällä ajelulla.", "Virta vei perhon rantakiville."].pick_random())
@@ -423,7 +423,7 @@ func _bite() -> void:
 	_bite_at = _t + lerpf(0.9, 0.6, drunk)
 	Sfx.play("airo", -3.0, 1.3)
 	_splash(_bob, 0.5)
-	_say("NYKÄISY! %s nyt!" % Settings.action_key("interact"), 1.0)
+	_say("NYKÄISY! Nyt %s!" % Settings.nappi("interact"), 1.0)
 
 
 func _pick_fish() -> Dictionary:
@@ -484,9 +484,9 @@ func _hook() -> void:
 	_show_bar(true)
 	Sfx.play("alert", -6.0, 1.5 if _fish.get("power", 0.3) < 1.2 else 0.8)
 	if _fish.get("nom", "") == "ukko":
-		_say("UKKO! Vapa taipuu kaareksi. Pidä %s: kelaa. Älä päästä sitä kaislikkoon!" % Settings.action_key("interact"), 3.0)
+		_say("UKKO! Vapa taipuu kaareksi. Pidä %s pohjassa: kelaa. Älä päästä sitä kaislikkoon!" % Settings.nappi("interact"), 3.0)
 	elif not _fish.get("snap", false):
-		_say("Tärppi! Pidä %s: kelaa. Kireys vihreällä!" % Settings.action_key("interact"), 2.0)
+		_say("Tärppi! Pidä %s pohjassa: kelaa. Kireys vihreällä!" % Settings.nappi("interact"), 2.0)
 	_body.play("Idle", 0.2)
 
 

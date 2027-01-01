@@ -113,7 +113,7 @@ func _init() -> void:
 	lines = LINES
 	watcher_spots = {"raimo": Vector3(1.6, 0, -0.55), "veikko": Vector3(1.75, 0, 1.35)}
 	watch_at = Vector3(0, 0, 0.7)
-	help_text = "%s aloita sahaus merkistä   %s sahaa (tai hiiri eteen-taakse)   %s pidä saha suorassa (tai hiiri sivulle)\n%s nosta saha   %s lopeta" % [
+	help_text = "%s aloita sahaus merkistä   [Hiiri pystyyn] tai %s sahaa eteen ja taakse   [Hiiri sivulle] tai %s saha suorassa\n%s nosta saha   %s lopeta" % [
 		Settings.cap("interact", "Hiiri vasen"), Settings.pair("forward", "back"), Settings.pair("left", "right"),
 		Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()]
 
@@ -425,7 +425,7 @@ func _update_mark() -> void:
 	if ok and lauta and (len < lauta_min or len > lauta_max):
 		col = Color(1, 0.8, 0.25)  # sahattavissa, mutta ei kelpaa saunaan
 	(_mark.material_override as StandardMaterial3D).albedo_color = col
-	_task.text = "%s %d cm  ·  %s tai hiiri: aloita sahaus" % ["Laudan pituus" if lauta else "Pölkyn pituus", roundi(len * 100.0),
+	_task.text = "%s %d cm  ·  Hiiren vasen tai %s: aloita sahaus" % ["Laudan pituus" if lauta else "Pölkyn pituus", roundi(len * 100.0),
 		Settings.action_key("interact")] if ok else "Pukin välistä ei sahata" if p.z < MIN_CUT_Z else "Liian lyhyt"
 
 

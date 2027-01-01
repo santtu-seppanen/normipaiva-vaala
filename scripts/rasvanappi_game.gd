@@ -451,43 +451,42 @@ func _done(got_in: bool) -> void:
 
 
 func _update_texts() -> void:
+	var ok := Settings.cap("interact", "Hiiri vasen" if _mouse_on else "")  # _pressed_ok: klikkaus käy pimeässä
 	match _mode:
 		"luukku":
 			_info.text = ""
 			if _answered < 0 and _hatch > 0.9 and _t > 2.4:
-				_keys.set_text("%s valitse   [%s] sano   %s lähde" % [Settings.pair("forward", "back"), Settings.action_key("interact"),
-					Lopetus.cap()])
+				_keys.set_text("%s valitse   %s sano   %s lähde" % [Settings.pair("forward", "back"), ok, Lopetus.cap()])
 			else:
 				_keys.set_text("%s lähde" % Lopetus.cap())
 		"esittely":
 			_info.text = "Ennen valojen sammutusta: muista kuka ääntelee miten"
-			_keys.set_text("[%s] valot pois   %s lähde" % [Settings.action_key("interact"), Lopetus.cap()])
+			_keys.set_text("%s valot pois   %s lähde" % [ok, Lopetus.cap()])
 		"pimea":
 			var left := maxf(0.0, MAX_TIME - _game_t)
 			if nappi == -1:
 				_info.text = "Olet RASVANAPPI · tökkää jotakuta takaapäin peppuun · tökkäyksiä %d/%d" % [pokes, MAX_POKES]
-				_keys.set_text("%s   %s ripeästi (kolisee)   [%s] tökkää   %s kamera   %s lopeta" % [_move_keys(),
-					Settings.cap("sprint"), Settings.action_key("interact") + ("/Klikkaus" if _mouse_on else ""),
-					Settings.cap("camera"), Lopetus.cap()])
+				_keys.set_text("%s   %s ripeästi (kolisee)   %s tökkää   %s kamera   %s lopeta" % [_move_keys(),
+					Settings.cap("sprint"), ok, Settings.cap("camera"), Lopetus.cap()])
 			else:
 				_info.text = "Rasvanappi liikkuu pimeässä · älä anna takapuolta · %d:%02d" % [int(left) / 60, int(left) % 60]
 				_keys.set_text("%s   %s ripeästi (kolisee)   %s kamera   %s lopeta" % [_move_keys(),
 					Settings.cap("sprint"), Settings.cap("camera"), Lopetus.cap()])
 		"nimi":
 			_info.text = "Tökkäsit! Kuka se oli?"
-			_keys.set_text("[↑/↓] valitse   [%s] huuda" % [Settings.action_key("interact")])
+			_keys.set_text("%s huuda   [↑/↓] valitse" % Settings.cap("interact"))
 		"vastaus", "sammutus":
 			_info.text = ""
 			_keys.set_text("")
 		"nuolu":
 			_info.text = ""
-			_keys.set_text("[%s] jatka" % Settings.action_key("interact") if _t > 1.2 else "")
+			_keys.set_text("%s jatka" % ok if _t > 1.2 else "")
 		"puhelu":
 			_info.text = "Puhelin soi pimeässä!"
-			_keys.set_text("[%s] jatka" % Settings.action_key("interact"))
+			_keys.set_text("%s jatka" % ok)
 		"loppu":
 			_info.text = ""
-			_keys.set_text("[%s] pukemaan ja ulos" % Settings.action_key("interact"))
+			_keys.set_text("%s pukemaan ja ulos" % ok)
 
 
 # --- 1. Kurkistusluukku ------------------------------------------------------------------------------------------

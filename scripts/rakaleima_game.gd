@@ -972,12 +972,12 @@ func _ohje() -> void:
 	var pois := "%s lopeta" % Lopetus.cap()
 	match _phase:
 		"kopio":
-			var t := "[Hiiri] vie kämmen leimalle   %s pidä pohjassa: paina   %s kostuta kämmen" % [Settings.cap("interact"), Settings.cap("jump")]
+			var t := "[Hiiri] vie kämmen leimalle   %s pidä pohjassa: paina   %s kostuta kämmen" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump")]
 			if _harha_n < HARHAT.size():
 				t += "   %s harhauta" % Settings.cap("bell")
 			_keys.set_text(t + "   " + pois)
 		"peili":
-			_keys.set_text("%s pidä pohjassa: käsi toiseen käteen, irrota vihreällä   %s jätä peilikuvaksi   %s" % [Settings.cap("interact"), Settings.cap("jump"), pois])
+			_keys.set_text("%s pidä pohjassa: käsi toiseen käteen, irrota vihreällä   %s jätä peilikuvaksi   %s" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump"), pois])
 		_:
 			_keys.set_text("%s jatka" % Settings.cap("interact") if _end_t > 0.8 else "")
 

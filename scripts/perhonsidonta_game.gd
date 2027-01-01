@@ -643,7 +643,7 @@ func _solmi(delta: float) -> void:
 		_merkitse("paa")
 		_perho.paa(1.0)
 		_ang = PI
-		_sano("Pää valmis. %s katkaisee langan." % _nappi("interact"), 3.0)
+		_sano("Pää valmis. %s katkaisee langan." % _iso(_nappi("interact")), 3.0)
 		_huuda("solmu", 0.7)
 	if _sakset_t >= 0.0:
 		_sakset_t += delta

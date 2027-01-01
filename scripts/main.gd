@@ -5908,8 +5908,8 @@ func _spawn_beast(kind: String) -> bool:
 			if kind == "karhu":
 				_show_message("KARHU! Iso kontio murisee puiden välissä.\nÄlä juokse – seiso paikallasi tai peräänny hitaasti.", 4.5)
 			else:
-				_show_message("SUSI! Harmaa susi tuijottaa puiden välistä.\nÄlä käännä selkääsi: katso sitä kohti ja huuda [%s]." %
-					Settings.action_key("interact"), 4.5)
+				_show_message("SUSI! Harmaa susi tuijottaa puiden välistä.\nÄlä käännä selkääsi: katso sitä kohti ja huuda (%s)." %
+					Settings.nappi("interact"), 4.5)
 			Sfx.palaute("vaara")
 			tilat.add("stressi", -0.1))
 		b.gave_up.connect(func(scared: bool) -> void:
@@ -24163,6 +24163,14 @@ func _maybe_screenshot() -> void:
 				await lop.run()
 			else:
 				await lop.vaala()
+			get_tree().quit()
+		"mokkiohjerivi":
+			# Ohjerivit: hiiren nappi ensin, näppäin toisena (tools/testit/ohjerivi.gd).
+			var ort: Node = load("res://tools/testit/ohjerivi.gd").new()
+			ort.main = self
+			ort.shot_dir = path.get_base_dir()
+			add_child(ort)
+			await ort.run()
 			get_tree().quit()
 		"mokkiliikkuminen", "mokkiliikkuminen_vene", "mokkiliikkuminen_ralli":
 			# Kävely, FPS-näkymä, mopo, muskelivene ja ralliauto oikeilla näppäimillä ja hiirellä (tools/testit/liikkuminen.gd).

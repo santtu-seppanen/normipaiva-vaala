@@ -174,7 +174,8 @@ func _process(delta: float) -> void:
 				var ky := Input.get_axis("back", "forward")
 				var k := delta * lerpf(1.1, 0.14, _zoom)
 				_katso(kx * k, ky * k * 0.7)
-			var nosta: bool = kiikari_bot if bot else Input.is_action_pressed("jump")
+			var nosta: bool = kiikari_bot if bot else Input.is_action_pressed("jump") \
+				or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 			_zoom = move_toward(_zoom, 1.0 if nosta else 0.0, delta * 4.0)
 			_lintu_tick(delta)
 			_tarkennus(delta)
@@ -712,6 +713,7 @@ func _build_ui() -> void:
 	for i in 3:
 		_kirja_lajit.append(_kirja_label(28, Color(0.12, 0.14, 0.28)))
 	_hint = preload("res://scripts/hint_bar.gd").new()
+	_hint.oma_hiiri = {"jump": "Hiiri oikea"}
 	_hint.compact = true
 	_hint.centered = true
 	_ui.add_child(_hint)
@@ -826,7 +828,7 @@ func _paivita_ui() -> void:
 	_count.text = "Lajeja %d   ·   havainto %d / %d  " % [_r.oikein.size(), _r.nahdyt, LINTUJA]
 	match _state:
 		"katse":
-			_hint.set_text("%s katse   %s kiikari (pohjassa)   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump"),
+			_hint.set_text("[Hiiri] tai %s katse   %s kiikari (pohjassa)   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump"),
 				Lopetus.cap()])
 		"kirja":
 			_hint.set_text("%s laji   %s merkitse   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])

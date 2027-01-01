@@ -107,6 +107,12 @@ func _looking() -> bool:
 	return Settings.get_v("mouse_look") or int(Settings.get_v("walk_mode")) == 2 or Settings.get_v("mouse_drive")
 
 
+## Toimivatko hiiren napit toimintoina (Settings._input)? Sama ehto kuin siellä, mutta tilasta ja asetuksista eikä hiiren
+## hetkellisestä lukosta: ohjerivi kertoo hiiren napin tämän mukaan (Settings.hiiri_napille).
+func napit_pelissa() -> bool:
+	return not Touch.active and not need_mouse and not free_mouse and (indoors or pyora or _looking())
+
+
 func _hiiri_pelissa() -> bool:
 	return not Touch.active and not need_mouse and not free_mouse and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 

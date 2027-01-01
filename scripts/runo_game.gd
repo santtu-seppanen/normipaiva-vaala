@@ -141,6 +141,7 @@ func _build_hud() -> void:
 	_c.gui_input.connect(_gui)
 	_hud.add_child(_c)
 	_keys = preload("res://scripts/hint_bar.gd").new()
+	_keys.oma_hiiri = {"interact": "Hiiri vasen"}  # kortin klikkaus
 	_keys.compact = true
 	_keys.centered = true
 	_hud.add_child(_keys)
@@ -295,7 +296,7 @@ func _finish(completed: bool) -> void:
 
 func _update_keys() -> void:
 	if _phase == "valitse":
-		_keys.set_text("%s valitse sana   %s lausu   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
+		_keys.set_text("[Hiiri] tai %s valitse sana   %s lausu   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
 	else:
 		_keys.set_text("%s lopeta" % Lopetus.cap())
 

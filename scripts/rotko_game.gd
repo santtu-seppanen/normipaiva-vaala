@@ -763,7 +763,7 @@ func _nayta(delta: float) -> void:
 	_paivita_koysi()
 	_kivet(delta)
 	_kamera(delta)
-	var ohje := "[Hiiri] paina otetta, päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.cap("jump"), Lopetus.cap()]
+	var ohje := "[Hiiri vasen] paina otetta, päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.cap("jump"), Lopetus.cap()]
 	if _nappain:
 		ohje = "[%s|%s,%s,%s] valitse ote   %s paina ja päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.action_key("forward"), Settings.action_key("left"),
 			Settings.action_key("back"), Settings.action_key("right"), Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()]

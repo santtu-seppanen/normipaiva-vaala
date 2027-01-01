@@ -140,7 +140,7 @@ func _check_keys(tag: String) -> void:
 	_ok(path == "res://scripts/hint_bar.gd", "%s: näppäinohje hint_bar.gd:llä" % tag)
 	_ok(txt.contains(Lopetus.cap()), "%s: lopetusnäppäin asetuksista (%s)" % [tag, Lopetus.cap()])
 	if g._turn == "me" and g._phase in ["aim", "power"]:
-		_ok(txt.contains(Settings.cap("jump")) and txt.contains(Settings.pair("left", "right")), "%s: lyönti- ja tähtäysnäppäimet asetuksista" % tag)
+		_ok(txt.contains(Settings.cap("jump", "Hiiri vasen")) and txt.contains(Settings.pair("left", "right")), "%s: lyönti- ja tähtäysnäppäimet asetuksista" % tag)
 
 
 ## Pelaajan lyönti suoraan voimalla (tähtäys, voimamittari ja isku kuten pelaajalla).

@@ -78,6 +78,7 @@ func _ready() -> void:
 	_ui.gui_input.connect(_on_ui_input)
 	add_child(_ui)
 	_keys = preload("res://scripts/hint_bar.gd").new()
+	_keys.oma_hiiri = {}  # klikkaus valitsee kortin, ei tee E:n asiaa
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)
@@ -470,7 +471,7 @@ func _update_keys() -> void:
 			_keys.set_text("%s rami / nolo   %s näytä   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"),
 				Lopetus.cap()] if game.next_bidder() == 0 else "%s lopeta" % Lopetus.cap())
 		"peli":
-			_keys.set_text("%s valitse kortti   %s pelaa   [Hiiri] klikkaa korttia   %s lopeta" % [Settings.pair("left", "right"),
+			_keys.set_text("[Hiiri vasen] klikkaa korttia   %s valitse kortti   %s pelaa   %s lopeta" % [Settings.pair("left", "right"),
 				Settings.cap("interact"), Lopetus.cap()] if game.to_play() == 0 else "%s lopeta" % Lopetus.cap())
 		"jako", "loppu":
 			_keys.set_text("%s jatka   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()])

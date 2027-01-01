@@ -928,9 +928,9 @@ func _ohjeteksti() -> String:
 	var ad := Settings.pair("left", "right")
 	match _vaihe:
 		"vasen", "oikea":
-			return "%s liu'uta filmiä   %s tappeihin ja leikkaa" % [ad, e] + f
+			return "[Hiiri sivulle] tai %s liu'uta filmiä   %s tappeihin ja leikkaa" % [ad, e] + f
 		"teippi":
-			return "%s pohjassa vetää, päästä vihreällä   %s suorista" % [e, ad] + f
+			return "%s pohjassa vetää, päästä vihreällä   [Hiiri sivulle] tai %s suorista" % [e, ad] + f
 		"puristus":
 			return "%s pohjassa painaa kahvan" % e + f
 		"tarkistus":
