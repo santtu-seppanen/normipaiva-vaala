@@ -1,6 +1,6 @@
 extends Node
 ## Helenan läheiset hetket (scripts/helena_kohtaukset.gd): lupauksen halaus Siitarissa ja kotiaamu (suihku ja kahvit) Kajaanin
-## kämpässä pelin omista lähdöistä. Linnan suudelma: scene kajaani_helena. Ajo: aja.sh scene helena_hetket [-- --osa=lupaus|aamu]
+## kämpässä pelin omista lähdöistä. Linnan suudelma: scene kajaani_helena. Ajo: aja.sh scene helena_hetket [-- --osa=lupaus|kiulu|aamu]
 ## Kuvat _hh_*. Rivit HH.
 
 const Helena := preload("res://scripts/rikos/helena.gd")
@@ -56,6 +56,8 @@ func run() -> void:
 			osa = a.trim_prefix("--osa=")
 	if osa in ["", "lupaus"]:
 		await _lupaus()
+	if osa in ["", "kiulu"]:
+		await _kiulu()
 	if osa in ["", "aamu"]:
 		await _aamu()
 	print("HH valmis, vikoja %d" % vikoja)
@@ -91,6 +93,20 @@ func _lahi(nimi: String, c: Node3D, mista: Vector3) -> void:
 	cam.queue_free()
 
 
+## Kiulupesu saunan jälkeen (main.gd _kiulupesu).
+func _kiulu() -> void:
+	var cs = main.cutscene
+	main._hud.visible = false  # kuten pelissä (_act_begin)
+	cs.test_pysayta = {"kiulu_helena": true, "kiulu_sankari": true}
+	var ohi := [false]
+	main._kiulupesu(func() -> void: ohi[0] = true).call()
+	for k in ["kiulu_helena", "kiulu_sankari"]:
+		await _kohta(k)
+	await _loppuun()
+	_ok(ohi[0] and not cs.busy, "kiulupesu loppui ja jatko kutsuttiin")
+	main._hud.visible = true
+
+
 ## Toisella kerralla samana päivänä suihku yksin: mökin suihkupeli kämpän suihkunurkassa.
 func _yksin() -> void:
 	var nurkka: Node3D = main.talo_int.get_node_or_null("Suihkunurkka")
@@ -102,8 +118,13 @@ func _yksin() -> void:
 	_ok(g != null and main._minigame_open(), "suihku yksin auki")
 	if g == null:
 		return
+	_ok(g.huutelijat.size() == 1 and g.huutelijat[0].nimi == "Helena", "Helena huutaa ohjeita oven takaa")
 	g.autopilot = true
-	await get_tree().create_timer(4.0).timeout
+	var h0 := Time.get_ticks_msec()
+	while not g._huutelu.nakyy() and Time.get_ticks_msec() - h0 < 15000:
+		await get_tree().process_frame
+	_ok(g._huutelu.nakyy() and g._huutelu.kuka.begins_with("Helena"), "huuto: %s '%s'" % [g._huutelu.kuka, g._huutelu.teksti])
+	await get_tree().create_timer(0.3).timeout
 	await _kuva("yksin")
 	g._lopetus()
 	await get_tree().create_timer(3.0).timeout
@@ -119,14 +140,23 @@ func _suihku() -> void:
 			g = c
 	_ok(g != null and main._minigame_open() or main.state == "cutscene", "suihkupeli auki")
 	g.testi_ohjaus = true
+	for kk: Array in [["tulo_1_astuu", 1.7], ["tulo_2_verho", 2.5], ["tulo_3_valmis", 4.2]]:
+		while g._phase == "alku" and g._t - 1.2 < kk[1]:
+			await get_tree().process_frame
+		await _kuva("suihku_" + kk[0])
 	while g._phase == "alku":
 		await get_tree().process_frame
+	_ok(g._h.he.visible and not g._tulija.visible and is_equal_approx(g._verho.scale.x, 1.0) and g._pyyhe.visible, "Helena tuli suihkuun ja veti verhon")
 	for i in g.KOHDAT.size():
 		var he_pestaan: bool = g.KOHDAT[i].kuka == "he"
 		g._valittu = i
 		g._vuoro_kohde = 0.0 if he_pestaan else 1.0
 		g._hankaa = false
+		g._jono.clear()
+		g._kupla_t = 0.0
 		await get_tree().create_timer(1.2).timeout
+		if g._malli_t > 0.0:
+			await _kuva("suihku_malli_%s" % g._malli)
 		g._hankaa = true
 		await get_tree().create_timer(1.8).timeout
 		_ok(float(g._vaahto[i]) > 0.5, "%s vaahtoutuu sivussa (%.2f)" % [g.KOHDAT[i].id, g._vaahto[i]])

@@ -16400,6 +16400,9 @@ func _talo_suihku() -> void:
 		nurkka.position = Vector3(0, 0, -40.0)
 		var y := SuihkuGame.new()
 		y.drunk = _hand_shake()
+		y.kerrostalo = true
+		if rikos_osa("muutto_kajaani").helena_kotona():  # Helena huutaa ohjeet oven takaa
+			y.huutelijat = [{"nimi": "Helena", "paikka": nurkka.global_position + Vector3(2.6, 1.5, 2.4), "mista": "oven takaa"}]
 		y.finished.connect(_talo_suihku_yksin_ohi.bind(nurkka))
 		HelenaKohtaukset.suihkunurkka(nurkka).add_child(y)
 		return
@@ -16930,7 +16933,7 @@ func _helena_paapeli() -> void:
 	cutscene.sauna_guest = "helena"
 	if not tynnyri:
 		mokki.sauna_katto_esiin()  # V-239 a
-		cutscene.sauna_relax(mokki.sauna_frame(), false, loppu, {}, true)
+		cutscene.sauna_relax(mokki.sauna_frame(), false, _kiulupesu(loppu), {}, true)
 		return
 	var frame: Transform3D = vl.barrel_frame()
 	var ground_l := func(p: Vector3) -> Vector3:
@@ -16939,7 +16942,12 @@ func _helena_paapeli() -> void:
 	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Cutscene.HELENA, "toinen": "Helena", "otsikko": "PAAPELI",
 		"ala": "Helena tapaa Santun.", "puut": _laavun_puut}
 	cutscene.tynnyri_saapuminen(frame, ground_l, cast, h.PAAPELI_SAAPUU, func() -> void:
-		cutscene.sauna_relax(frame, false, loppu, Cutscene.SAUNA_TYNNYRI, true))
+		cutscene.sauna_relax(frame, false, _kiulupesu(loppu), Cutscene.SAUNA_TYNNYRI, true))
+
+
+## Löylyjen jälkeen Helenan kanssa kiulupesu (cutscene.gd helena_kiulu), sitten jalkeen.
+func _kiulupesu(jalkeen: Callable) -> Callable:
+	return func() -> void: cutscene.helena_kiulu(Looks.player(), jalkeen)
 
 
 ## Mopomatka loppuu ilman viestiä ja tallennusta (päivä vaihtuu heti perään).
@@ -17457,7 +17465,7 @@ func _uitto_sauna() -> void:
 	helena_vaalassa = helena_vaalassa or (hosa != null and hosa.saunaan())  # Helena mopon takana asemalta
 	cutscene.sauna_guest = "helena" if helena_vaalassa else ""
 	var with_helena := helena_vaalassa
-	cutscene.sauna_relax(vl.uitto_sauna_frame(), false, func() -> void:
+	var loppu := func() -> void:
 		walker_out.stamina = 100.0
 		walker_out.exhausted = false
 		_uitto_sauna_t = Time.get_ticks_msec() / 1000.0
@@ -17472,7 +17480,8 @@ func _uitto_sauna() -> void:
 		helena_vaalassa = false
 		cutscene.sauna_guest = ""
 		if with_helena and hosa != null:
-			hosa.sauna_ohi(),
+			hosa.sauna_ohi()
+	cutscene.sauna_relax(vl.uitto_sauna_frame(), false, _kiulupesu(loppu) if with_helena else loppu,
 		{"title": "UITON SAUNA", "intro": "Vanha hirsisauna Oulujärven rannalla. Kiuas hehkuu ja piipusta nousee savu.", "muualla": true}, true)
 
 

@@ -907,7 +907,7 @@ tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syill�
 (rivi `TP tasapaino`, tavoite 5–7 päivää, tarkistetaan) ja samat päivät markkoina (`TP rahat`: Kaisuan peltojen
 pinta-alat pelistä, tyypillinen ja ahkera saldo; tyypillisen on katettava näytöksen II akku ja viikko Gasthausissa,
 ahkeran saldo vain tulostetaan, ks. `docs/tarinarunko.md` "Rahat"). Rivit `TP`.
-`--scene=helena_hetket` (`tools/testit/helena_hetket.gd`, `-- --osa=lupaus|aamu`): lupauksen halaus Siitarissa, suihku kaksin (jokainen kohta,
+`--scene=helena_hetket` (`tools/testit/helena_hetket.gd`, `-- --osa=lupaus|kiulu|aamu`): lupauksen halaus Siitarissa, kiulupesu, suihku kaksin (Helenan tulo, mallit, jokainen kohta,
 naapurin hana, botti loppuun) ja aamukahvit Kajaanin kämpässä. Linnan suudelma: `--scene=kajaani_helena`. `aja.sh tscn tools/testit/halaus_kuvat.tscn`:
 halaus ja suudelma (`scripts/halaus.gd`) yksinään: vartaloiden läpimeno, kämmenet selän pinnassa ja huulten ero millimetreinä, kuvat viidestä suunnasta.
 `--scene=tarina_ruutu` (`tools/testit/tarina_ruutu.gd`): ruudun tavoiterivi jokaiselle pääpolun pakolliselle vaiheelle ja tarina luvusta

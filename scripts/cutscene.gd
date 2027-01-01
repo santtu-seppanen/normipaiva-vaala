@@ -6625,6 +6625,12 @@ func helena_lupaus(at: Vector3, fwd: Vector3, pelaaja: Dictionary, done: Callabl
 	helena_hetki.lupaus(at, fwd, pelaaja, done)
 
 
+## Löylyjen jälkeen: Helena ja sankari heittävät kiulusta vettä toistensa niskaan.
+func helena_kiulu(pelaaja: Dictionary, done: Callable) -> void:
+	helena_hetki = HelenaKohtaukset.new(self)
+	helena_hetki.kiulupesu(pelaaja, done)
+
+
 func helena_aamu(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
 	helena_hetki = HelenaKohtaukset.new(self)
 	helena_hetki.aamu(huone, pelaaja, done)

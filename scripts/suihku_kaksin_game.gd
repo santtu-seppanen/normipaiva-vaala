@@ -27,6 +27,9 @@ const KOHDAT := [
 const ALLA_X := 0.05
 const SIVU := 0.47  # sivussa seisovan etäisyys suihkusta
 const SYV := -0.58
+const MALLI_KESTO := 3.2  # Helenan malliesimerkki uuteen kohtaan (s)
+const MALLIT := {"tukka": "Kato, näin. Sormenpäillä, ei kynsillä.", "hartiat": "Näin, pyörivin liikkein kaulasta olkapäälle.",
+	"selka": "Kyynärpää ylös ja käsi hartian yli. Näin.", "jalat": "Kyykkyyn ja varpaanvälit. Sitä mää en näytä, mää kaadun."}
 const KULMA := 1.12  # vartalo toiseen päin (rad kamerasta poispäin); pää kääntyy hieman kameraan
 const SAIPPUA := 0.6
 const HUUHTELU := 0.55
@@ -38,7 +41,7 @@ const VIIVE := 1.1
 const NAAPURI_VALI := Vector2(11.0, 17.0)
 
 const LINES := {
-	"alku": [["he", "Siirry vähän, mää en saa yhtään vettä."]],
+	"alku": [["he", "Mahuttaanko tänne kaks? Mahuttaan."], ["me", "Tää on mun puoli."], ["he", "Siirry vähän, mää en saa yhtään vettä."]],
 	"vuoro_he": [["he", "No niin, mun vuoro."], ["me", "Tää oli mun puoli."], ["he", "Tässä ei oo puolia. Tää on meiän suihku."]],
 	"vuoro_me": [["me", "Nyt mää."], ["he", "Viis sekuntia, sitte vaihetaan."]],
 	"he_kylma": [["he", "Hyi, tää on jääkylmää! Lämpimämmälle."], ["he", "Ooksää ikinä käyny lämpimässä suihkussa?"]],
@@ -85,8 +88,14 @@ var _vaahto: Array = []
 var _max: Array = []
 var _pesty: Array = []
 var _kyykky := 0.0
-var _vuoro := 0.0  # 0 = sankari suihkun alla, 1 = Helena
-var _vuoro_kohde := 0.0
+var _malli := ""  # kohta, josta Helena näyttää mallia
+var _malli_t := 0.0
+var _naytetty := {}
+var _vuoro := 1.0  # 0 = sankari suihkun alla, 1 = Helena
+var _vuoro_kohde := 1.0
+var _tulija: Node3D  # Helena pyyhkeessä ennen suihkua (_tulo)
+var _verho: Node3D
+var _pyyhe: Node3D
 var _hankaa := false
 var _hankaa_t := 0.0
 var _saippua_t := 0.0
@@ -118,10 +127,12 @@ func _ready() -> void:
 	_hoyryt = v.hoyryt
 	_cam = Camera3D.new()
 	_cam.near = 0.05
-	_cam.fov = 38.0
+	_cam.fov = 40.0
 	add_child(_cam)
-	_cam.look_at_from_position(to_global(Vector3(-0.12, 1.66, 2.05)), to_global(Vector3(-0.15, 1.58, -0.5)), Vector3.UP)
+	# Vinosti ylhäältä oikealta kuten yhden hengen suihkussa (suihku_game.gd _rajaa); verho on kameran ja ammeen välissä.
+	_cam.look_at_from_position(to_global(Vector3(0.88, 1.8, 1.85)), to_global(Vector3(-0.12, 1.4, -0.5)), Vector3.UP)
 	_cam.current = true
+	_alusta_tulo()
 	_kupla = B.bubble(self, Vector3.ZERO, Color.WHITE, 0.55, false)
 	_kupla.no_depth_test = true
 	_build_hud()
@@ -223,6 +234,73 @@ func _draw_hud() -> void:
 		y += 18
 
 
+# --- Helenan tulo ---------------------------------------------------------------------------------------------------------
+
+const TULO_KESTO := 4.3
+const PYYHE := Color(0.95, 0.8, 0.35)
+const VERHO_AUKI := 0.46  # verhon leveys alussa (osuus): sankarin puoli on jo kiinni
+
+
+## Helena kävelee pyyhkeessä ammeen viereen, astuu ammeeseen, vetää verhon eteen, kyykistyy hetkeksi ja heittää pyyhkeen tangolle.
+func _alusta_tulo() -> void:
+	_verho = find_child("Suihkuverho", true, false)
+	_tulija = Looks.make(self, Cutscene.sauna_look(Cutscene.HELENA))
+	Looks.add_towel_wrap(_tulija, PYYHE, false)
+	_tulija.play("Walk", 0.0)
+	_h.he.visible = false
+	_pyyhe = Node3D.new()
+	add_child(_pyyhe)
+	var mat := Kylpyhuone._frotee(PYYHE)
+	for z: float in [0.035, 0.085]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = B.boxm(Vector3(0.34, 0.3 if z > 0.05 else 0.2, 0.012))
+		mi.position = Vector3(0, -0.15 if z > 0.05 else -0.1, z)
+		mi.material_override = mat
+		_pyyhe.add_child(mi)
+	_pyyhe.position = Vector3(-0.86, 2.075, 0.0)
+	_pyyhe.visible = false
+	_tulo(0.0)
+
+
+func _verho_leveys(w: float) -> void:
+	if _verho != null:
+		_verho.scale.x = w
+		_verho.position.x = 1.12 - 1.12 * w  # oikea reuna paikallaan
+
+
+func _tulo(t: float) -> void:
+	var alku := Vector3(-0.72, 0, 1.25)
+	var reuna := Vector3(-0.66, 0, 0.52)
+	var amme := Vector3(ALLA_X - 0.3, 0, SYV + 0.02)
+	_verho_leveys(lerpf(VERHO_AUKI, 1.0, smoothstep(2.0, 2.9, t)))
+	if t < 1.2:
+		_tulija.position = alku.lerp(reuna, clampf(t / 1.2, 0.0, 1.0))
+		_tulija.rotation.y = B.yaw_to(reuna - alku)
+	elif t < 2.1:
+		var u := smoothstep(1.2, 2.1, t)
+		if _tulija.current() != "Idle":
+			_tulija.play("Idle", 0.25)
+		_tulija.position = reuna.lerp(amme, u) + Vector3(0, 0.34 * sin(u * PI), 0)
+	elif t < 2.9:  # vetää verhon: käsi verhon reunassa
+		_tulija.position = amme
+		_tulija.rotation.y = lerp_angle(_tulija.rotation.y, PI + 0.3, 0.2)
+		var reunassa := Vector3(1.12 - 2.24 * _verho.scale.x + 0.05, 1.5, 0.02)
+		_tulija.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", _tulija.to_local(to_global(reunassa)), Vector3(0.5, 1.1, -0.2))
+	elif t < 3.5:  # kyykkyyn verhon maitomaisen osan taakse
+		_tulija.clear_ik_chain("arm_r")
+		_tulija.position = amme - Vector3(0, 0.62 * smoothstep(2.9, 3.4, t), 0)
+	elif _tulija.visible:
+		_tulija.visible = false
+		_h.he.visible = true
+		_pyyhe.visible = true
+		Sfx.play("cloth", -8.0)
+	if t >= 3.5:
+		_nousu = 1.0 - smoothstep(3.5, 4.1, t)
+
+
+var _nousu := 0.0  # Helena kyykyssä (1) heti pyyhkeen heiton jälkeen
+
+
 # --- Puhe ---------------------------------------------------------------------------------------------------------------
 
 ## Repliikit jonoon: laji "vuoropuhelu" (koko lista peräkkäin) tai yksi vuorollaan. Sama laji enintään vali sekunnin välein.
@@ -267,9 +345,10 @@ func _process(delta: float) -> void:
 	match _phase:
 		"alku":
 			_fade.color.a = clampf(1.0 - (_t - 0.9) / 0.35, 0.0, 1.0)
-			if _t > 1.3:
+			_tulo(_t - 1.2)
+			if _t - 1.2 > TULO_KESTO:
 				_phase = "pesu"
-				_puhu("alku")
+				_puhu("alku", true)
 		"pesu":
 			_peli_t += delta
 			_ohjaus(delta)
@@ -337,6 +416,9 @@ func _sekoitus() -> float:
 func _lampo(delta: float) -> void:
 	_naapuri_t -= delta
 	if _naapuri_t <= 0.0:
+		if KOHDAT[_valittu].id == "omat_jalat" and _hankaa:  # "Mihin sää katosit?" ei jää naapurin alle
+			_naapuri_t = 3.0
+			return
 		_naapuri = 19.0
 		_naapuri_t = randf_range(NAAPURI_VALI.x, NAAPURI_VALI.y)
 		_jono.clear()
@@ -362,6 +444,14 @@ func _lampo(delta: float) -> void:
 
 
 func _pesu(delta: float) -> void:
+	# Helena näyttää ensin mallia itsellään, kun kohta valitaan ensimmäisen kerran; pelaaja voi aloittaa heti.
+	var osa: String = KOHDAT[_valittu].osa
+	if not _naytetty.has(osa) and not autopilot and (_jono.is_empty() or testi_ohjaus):
+		_naytetty[osa] = true
+		_malli = osa
+		_malli_t = MALLI_KESTO
+		_jono.append(["he", MALLIT[osa]])
+	_malli_t = maxf(0.0, _malli_t - delta)
 	_vuoro += (_vuoro_kohde - _vuoro) * (1.0 - exp(-delta * 4.5))
 	var o: Dictionary = KOHDAT[_valittu]
 	var alla := (1.0 - _vuoro) if o.kuka == "me" else _vuoro
@@ -402,6 +492,7 @@ func _asento(delta: float) -> void:
 	me.set_override("spine_01", Vector3.RIGHT, -0.5 * _kyykky)
 	me.rotation.y = PI - KULMA
 	he.rotation.y = PI + KULMA
+	he.position.y = -0.62 * _nousu
 	for k: String in ["me", "he"]:
 		var c: Node3D = _h[k]
 		var s := 1.0 if k == "me" else -1.0
@@ -428,6 +519,7 @@ func _asento(delta: float) -> void:
 
 ## Sankarin kädet pesevät valittua kohtaa (oma tai Helenan tukka tai hartiat) pienin pyörivin liikkein.
 func _kadet() -> void:
+	_helenan_malli()
 	var me: Node3D = _h.me
 	if not _hankaa or _phase != "pesu":
 		for lr: String in ["_l", "_r"]:
@@ -455,12 +547,39 @@ func _kadet() -> void:
 		if o.osa == "tukka":
 			kohta = c.bone_position("Head") + Vector3(cx * 0.115, 0.11, 0.05) + p
 		else:
-			kohta = c.bone_position("upperarm_l" if cx < 0.0 else "upperarm_r") + Vector3(-cx * 0.02, 0.09, 0.0) + p
+			kohta = c.bone_position("upperarm_l" if cx < 0.0 else "upperarm_r") + Vector3(cx * 0.03, 0.075, -0.02) + p
 		if o.kuka == "me" and o.osa == "hartiat":  # kädet ristiin omille hartioille
 			kohta = c.bone_position("upperarm_r" if sx < 0.0 else "upperarm_l") + Vector3(sx * 0.04, 0.05, -0.1) + p
 		kohta = tf * kohta
 		me.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, kohta, me.bone_position("upperarm" + lr) + Vector3(sx * 0.45, -0.35, -0.15))
 		me.set_open_hand(lr, 0.6)
+
+
+## Helena näyttää itsellään, miten valittu kohta pestään (kädet näkyvät verhon kirkkaassa yläosassa).
+func _helenan_malli() -> void:
+	var he: Node3D = _h.he
+	if _malli_t <= 0.0 or _malli == "jalat" or _phase != "pesu" or (_hankaa and KOHDAT[_valittu].kuka == "he"):
+		for lr: String in ["_l", "_r"]:
+			he.clear_ik_chain("arm" + lr)
+			he.set_open_hand(lr, 0.0)
+		return
+	var t := MALLI_KESTO - _malli_t
+	for lr: String in ["_l", "_r"]:
+		var sx := -1.0 if lr == "_l" else 1.0
+		var p := Vector3(cos(t * 7.0 + sx), sin(t * 7.0 + sx), 0) * 0.014
+		var olka: Vector3 = he.bone_position("upperarm" + lr)
+		match _malli:
+			"tukka":
+				he.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, he.bone_position("Head") + Vector3(sx * 0.115, 0.1, 0.04) + p, olka + Vector3(sx * 0.45, 0.1, -0.2))
+			"hartiat":
+				var toinen: Vector3 = he.bone_position("upperarm_r" if sx < 0.0 else "upperarm_l")
+				he.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, toinen + Vector3(sx * 0.04, 0.05, -0.1) + p, olka + Vector3(sx * 0.3, -0.35, -0.3))
+			"selka":
+				if sx > 0.0:  # kameran puoleinen (vasen) käsi
+					he.clear_ik_chain("arm_r")
+				else:
+					he.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", olka + Vector3(0.06, 0.05, 0.1) + p, olka + Vector3(-0.2, 0.5, -0.35))
+		he.set_open_hand(lr, 0.6)
 
 
 # --- Loppu --------------------------------------------------------------------------------------------------------------
