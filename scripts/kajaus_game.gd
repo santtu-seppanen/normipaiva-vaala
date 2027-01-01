@@ -132,7 +132,7 @@ var _lamp_off := B.unshaded(Color(0.3, 0.05, 0.05))
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	seed(seed_i if seed_i != 0 else int(Time.get_ticks_usec()))
 	_load_songs()
 	_make_requests()
@@ -272,7 +272,7 @@ func _process(delta: float) -> void:
 		step = -1
 	elif Input.is_action_just_pressed("right"):
 		step = 1
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_st != "loppu"):
 		_end(true)
 		return
 	_step(minf(delta, 0.25), Input.is_action_just_pressed("interact"), step)
@@ -883,7 +883,7 @@ func _build_hud() -> void:
 
 func _keys_text() -> String:
 	var e := Settings.cap("interact")
-	var q := Settings.cap("mount")
+	var q := Lopetus.cap()
 	match state():
 		"soi_puhelin":
 			return "%s vastaa puhelimeen   %s lopeta" % [e, q]

@@ -84,7 +84,7 @@ var _order: Array = []  # paenneet järjestyksessä
 
 func _ready() -> void:
 	layer = 6
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.randomize()
 	_build()
 	_ui = Control.new()
@@ -578,7 +578,7 @@ func _process(delta: float) -> void:
 			_bubble_t[s] -= delta
 			if _bubble_t[s] <= 0.0:
 				_bubbles[s] = ""
-	if Input.is_action_just_pressed("mount") and _phase != "loppu" and _phase != "valmis":
+	if _phase != "loppu" and _phase != "valmis" and Lopetus.pyydetty():
 		_finish({"luovutti": true, "kiva": "loyly"})
 		return
 	match _phase:
@@ -626,7 +626,7 @@ func _race(delta: float) -> void:
 		_throw_t = THROW_EVERY
 		_heat += 1
 		_throw_anim = 0.0
-		get_tree().create_timer(0.75).timeout.connect(func() -> void:
+		get_tree().create_timer(0.75, false).timeout.connect(func() -> void:
 			if not is_instance_valid(_steam):
 				return
 			_steam.restart()
@@ -763,11 +763,11 @@ func _say(s: int, text: String) -> void:
 func _update_keys() -> void:
 	match _phase:
 		"kisa":
-			_keys.set_text("%s hengitä ulos (vihreällä)   %s lopeta" % [Settings.cap("interact"), Settings.cap("mount")])
+			_keys.set_text("%s hengitä ulos (vihreällä)   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()])
 		"loppu":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))
 		_:
-			_keys.set_text("%s lopeta" % Settings.cap("mount"))
+			_keys.set_text("%s lopeta" % Lopetus.cap())
 
 
 func _draw_ui() -> void:

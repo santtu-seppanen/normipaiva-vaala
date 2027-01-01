@@ -792,8 +792,8 @@ func _process(delta: float) -> void:
 
 
 func _read_input() -> void:
-	if Input.is_key_pressed(KEY_ESCAPE) or Input.is_action_just_pressed("mount"):
-		_finish(true)
+	if Lopetus.pyydetty(phase != "loppu"):
+		_finish(phase != "loppu")
 		return
 	for a in ["interact", "jump", "left", "right", "back", "forward"]:
 		if Input.is_action_just_pressed(a):
@@ -830,15 +830,15 @@ func _apply(_delta: float) -> void:
 func _hint_text() -> String:
 	match phase:
 		"puhe":
-			return "%s korjaa huojuntaa   %s pidätä nauru   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("back"), Settings.cap("mount")]
+			return "%s korjaa huojuntaa   %s pidätä nauru   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("back"), Lopetus.cap()]
 		"vala":
-			return "%s pidä pohjassa joukon vuorolla   %s lopeta" % [Settings.cap("interact"), Settings.cap("mount")]
+			return "%s pidä pohjassa joukon vuorolla   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()]
 		"loppu":
 			return "%s jatka" % Settings.cap("interact")
 		"marssi":
 			return ""
 	return "%s asento   %s käännös / katse   %s katse eteen / mars   %s lakki   %s lopeta" % [Settings.cap("interact"), Settings.pair("left", "right"),
-		Settings.cap("forward"), Settings.cap("back"), Settings.cap("mount")]
+		Settings.cap("forward"), Settings.cap("back"), Lopetus.cap()]
 
 
 # --- Kamera ---------------------------------------------------------------------------------------------------------

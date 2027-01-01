@@ -642,7 +642,7 @@ func _pelastus() -> void:
 
 func _ohje(g, mita: String) -> void:
 	var t: String = g._ohje()
-	var osat: Array = [Settings.cap("mount")] + ([Settings.cap("interact", "Hiiri vasen")] if mita == "interact" else [Settings.pair("left", "right")])
+	var osat: Array = [Lopetus.cap()] + ([Settings.cap("interact", "Hiiri vasen")] if mita == "interact" else [Settings.pair("left", "right")])
 	var kaikki := true
 	for o: String in osat:
 		if not t.contains(o) and not t.begins_with("ODOTA"):
@@ -721,9 +721,7 @@ func _epaonnistumiset() -> void:
 	tulos.clear()
 	g.finished.connect(func(r: String, st: Dictionary) -> void: tulos.append([r, st]))
 	await _odota(func() -> bool: return g._vaihe == "tartu", 5.0, "tartu")
-	Input.action_press("mount")
-	await _frames(2)
-	Input.action_release("mount")
+	await load("res://tools/testit/pida.gd").f(get_tree())
 	_ok(g._loppu == "lopetti", "F: Rami hoitaa")
 	await _odota(func() -> bool: return main._kuristus_game == null, 20.0, "luovutus")
 	_ok(not tulos.is_empty() and tulos[0][0] == "lopetti", "tulos lopetti")

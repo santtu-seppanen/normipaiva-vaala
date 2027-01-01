@@ -319,6 +319,8 @@ const MWINE_WAKE := {
 }
 const WcGame := preload("res://scripts/wc_game.gd")
 const SuihkuGame := preload("res://scripts/suihku_game.gd")
+const SuihkuKaksin := preload("res://scripts/suihku_kaksin_game.gd")
+const HelenaKohtaukset := preload("res://scripts/helena_kohtaukset.gd")
 const ShopChaser := preload("res://scripts/shop_chaser.gd")
 ## Pöntöllä kysytään: ykkönen vai kakkonen.
 const WC_ASK := ["No nii. Onko pikkunen vai isompi hätä?", "Mitäs sää, ykköstä vai kakkosta?",
@@ -3722,11 +3724,12 @@ const VAPAAT_SISATILAT := ["in_shop", "in_siitari", "in_apteekki", "in_urheiluta
 	"in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa", "in_talo"]
 
 
-## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (minipeli lopettaa itse, ks. esc_lopettaa) ja sisätiloissa ja
+## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (tauolla on "Lopeta minipeli", lopetus.gd) ja sisätiloissa ja
 ## Kajaanissa, kun hahmo on vapaana (ei keskustelua, valikkoa eikä välianimaatiota; sisätilan minipeli pitää tilan, mutta
 ## ottaa hahmolta ohjauksen). Ennen vain ulkona, kaupassa ja mökissä: Kajaanissa ja muissa sisätiloissa Esc ei tehnyt mitään.
 func esc_valikko_ok() -> bool:
-	if state in ["ulkona", "in_shop", "in_mokki", "minigame"]:
+	if state in ["ulkona", "in_shop", "in_mokki", "minigame"] or Lopetus.kaynnissa() \
+			or not get_tree().get_nodes_in_group("minipeli").is_empty():
 		return true
 	if not state in VAPAAT_SISATILAT or cutscene.busy or _talk_box.is_open() or _item_menu.is_open():
 		return false
@@ -4225,7 +4228,7 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 
 ## Rynnäkkökivääriammunnan kertausharjoitus (rk_ammunta_game.gd): Hoikankankaan varuskunnan ampumarata KASARMI 1:n takana
 ## (kohde "ammunta", retki_varuskunta.gd _build_rata) arkisin klo 8–16, kerran päivässä, ei humalassa. Harjoitus vie
-## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), Esc ei anna palkintoa.
+## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), kesken lopetus ei anna palkintoa.
 const RkAmmuntaGame := preload("res://scripts/rk_ammunta_game.gd")
 var _ammunta_day := -1
 var _varuskunta_kajaanista := true  # varuskunnassa taksilla Kajaanista (paluu Kajaaniin); false = jatko tallennuksesta (Kajaani rakennetaan paluussa)
@@ -4950,7 +4953,7 @@ func _on_lotto_drawn(r: Dictionary, had_coupon: bool) -> void:
 
 
 ## Sotilaskotisisaren apuna (#111 idea 19, sotku_game.gd): sotilaskodin sivuovelta vuoro linjastolle klo 10–20, kerran
-## päivässä. Vapaaehtoistyö: palkkana munkkikahvit, ja hyvä vuoro tuo mainetta. Esc = vuoro jää kesken.
+## päivässä. Vapaaehtoistyö: palkkana munkkikahvit, ja hyvä vuoro tuo mainetta. Lopetus = vuoro jää kesken.
 const SotkuGame := preload("res://scripts/sotku_game.gd")
 var _sotku_game: CanvasLayer
 var _sotku_day := -1
@@ -5617,7 +5620,7 @@ func _on_bingo_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
-## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); Esc = vuoro jää väliin.
+## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); lopetus = vuoro jää väliin.
 var _kipina_game: CanvasLayer
 
 
@@ -9297,12 +9300,13 @@ func _vinkki_keys() -> void:
 
 
 ## Valintapyörän (valintapyora.gd) saa auki, kun hahmo on vapaana jalan tai ajossa: samat ehdot kuin Walkmanilla ja puhelimella,
-## eikä maailmassa pelattava minipeli (ryhmä esc_lopettaa) ole kesken. Muualla Tab avaa repun heti kuten ennen.
+## eikä maailmassa pelattava minipeli (ryhmä minipeli) ole kesken. Muualla Tab avaa repun heti kuten ennen.
 func pyora_ok() -> bool:
 	return state in NIGHT_STATES and _hud.visible and not get_tree().paused and not cutscene.busy and not _talk_box.is_open() \
 		and not _item_menu.is_open() and not _paper.visible and not _journal.visible and not _matkaopas.visible and not menu.visible \
 		and not CamCtl.typing and not CamCtl.need_mouse and not CamCtl.free_mouse and not CamCtl.loading and not Touch.active \
-		and get_tree().get_nodes_in_group("esc_lopettaa").is_empty()
+		and not Lopetus.kaynnissa() and get_tree().get_nodes_in_group("minipeli").is_empty() \
+		and get_tree().get_nodes_in_group("esc_oma").is_empty()
 
 
 func _headphones_keys() -> void:
@@ -16404,6 +16408,8 @@ func _on_talo_acted(kind: String) -> void:
 				else "Mummon nojatuoli muutti mukana. Hetki hiljaisuutta omassa kämpässä.", 3.0)
 		"jaakaappi":
 			_show_message("Jääkaapissa on maitoa, leipää ja kaljaa. Ja kaikki on omaa.", 3.0)
+		"suihku":
+			_talo_suihku()
 		"makuuhuone":
 			_show_message("Toinen huone on täynnä muuttolaatikoita kattoon asti. Nukutaan vielä tässä.", 3.0)
 		"tv":
@@ -16418,6 +16424,82 @@ func _on_talo_acted(kind: String) -> void:
 			tilat.add("vireys", 0.15)
 			tilat.add("humala", -0.1)
 			_show_message("Oma sauna lämpesi puolessa tunnissa. Löylyt, pesu ja jäähyt rappusilla.", 4.0)
+
+
+## Kajaanin kämpän suihku. Kun Helena on kotona (loppu 6), kerran päivässä yhdessä ja sen jälkeen aamukahvit (cutscene.gd
+## helena_aamu); muuten suihku yksin.
+func _talo_suihku() -> void:
+	var yhdessa: bool = rikos_osa("muutto_kajaani").helena_kotona() and _once_today("helena_suihku")
+	_advance_clock(35.0 if yhdessa else 12.0)
+	tilat.add("humala", -0.05)
+	talo_int.busy = true
+	talo_int.walker.controls_enabled = false
+	_hud.visible = false
+	_hint.text = ""
+	if not yhdessa:  # sama peli kuin mökin suihkussa (suihku_game.gd) kämpän suihkunurkassa
+		talo_int.walker.visible = false
+		var nurkka := Node3D.new()
+		nurkka.name = "Suihkunurkka"
+		talo_int.add_child(nurkka)
+		nurkka.position = Vector3(0, 0, -40.0)
+		var y := SuihkuGame.new()
+		y.drunk = _hand_shake()
+		y.kerrostalo = true
+		if rikos_osa("muutto_kajaani").helena_kotona():  # Helena huutaa ohjeet oven takaa
+			y.huutelijat = [{"nimi": "Helena", "paikka": nurkka.global_position + Vector3(2.6, 1.5, 2.4), "mista": "oven takaa"}]
+		y.finished.connect(_talo_suihku_yksin_ohi.bind(nurkka))
+		HelenaKohtaukset.suihkunurkka(nurkka).add_child(y)
+		return
+	tilat.add("vireys", 0.15)
+	state = "cutscene"
+	var piiloon: Array = [talo_int.walker]
+	var vieras: Node3D = talo_int.guest_at("ikkuna")
+	if vieras != null:
+		piiloon.append(vieras)
+	talo_int.walker.visible = false
+	var g := SuihkuKaksin.new()  # oma huone kämpän takana (kylpyhuone ei näy yläkamerassa)
+	g.position = Vector3(0, 0, -40.0)
+	g.finished.connect(_talo_aamukahvit.bind(piiloon))
+	talo_int.add_child(g)
+
+
+func _talo_suihku_yksin_ohi(r: Dictionary, nurkka: Node3D) -> void:
+	nurkka.queue_free()
+	talo_int.busy = false
+	talo_int.walker.visible = true
+	talo_int.walker.controls_enabled = true
+	talo_int.walker.activate()
+	talo_int.block_interact(0.5)
+	_hud.visible = true
+	if not r.done:
+		_show_message("Hana kiinni ennen kuin ehdit pestä mitään.", 2.0)
+		return
+	if _once_today("suihku"):
+		tilat.add("vireys", lerpf(0.05, 0.15, r.puhtaus))
+		tilat.add("stressi", 0.05)
+	_show_message("Puhdas joka paikasta. Peilistä kattoo ihan kelpo tyyppi." if r.kaikki else "Suihku virkistää. Pestyä %d/5." % r.pesty, 3.0)
+
+
+## Suihkun jälkeen aamukahvit ikkunan luona (cutscene.gd helena_aamu) ja päivän hyödyt.
+func _talo_aamukahvit(r: Dictionary, piiloon: Array) -> void:
+	cutscene.hide_nodes.append_array(piiloon)
+	cutscene.helena_aamu(talo_int, Looks.player(), func() -> void:
+		for n in piiloon:
+			cutscene.hide_nodes.erase(n)
+		state = "in_talo"
+		talo_int.busy = false
+		talo_int.walker.visible = true
+		talo_int.walker.controls_enabled = true
+		talo_int.walker.activate()
+		talo_int.block_interact(0.5)
+		_hud.visible = true
+		tilat.add("moraali", 0.2)
+		tilat.add("stressi", 0.2)
+		tilat.first("helena_suihku", 0.3)
+		quests.tarina.muuta("helena", 2.0 if r.kaikki else 1.0)
+		_show_message("Puhtaita molemmat, ja kahvi maistuu. %s" % ("Helena: \"Huomenna sää säädät lämmön paremmin.\"" if r.kylma > 1 \
+			else "Ihan normipäivää." if r.kaikki else "Saippuaa jäi vähän sinne tänne."), 3.5)
+		_save_game())
 
 
 ## Uusi päivä kotoa (talo tai kämppä, v "" = _kajaani_koti()): päivä vaihtuu kuten Valjuksessa (_kajaani_morning), sitten
@@ -16895,7 +16977,7 @@ func _helena_paapeli() -> void:
 	cutscene.sauna_guest = "helena"
 	if not tynnyri:
 		mokki.sauna_katto_esiin()  # V-239 a
-		cutscene.sauna_relax(mokki.sauna_frame(), false, loppu, {}, true)
+		cutscene.sauna_relax(mokki.sauna_frame(), false, _kiulupesu(loppu), {}, true)
 		return
 	var frame: Transform3D = vl.barrel_frame()
 	var ground_l := func(p: Vector3) -> Vector3:
@@ -16904,7 +16986,12 @@ func _helena_paapeli() -> void:
 	var cast := {"santtu_look": Mokki.SANTTU_LOOK, "kalle_look": Cutscene.HELENA, "toinen": "Helena", "otsikko": "PAAPELI",
 		"ala": "Helena tapaa Santun.", "puut": _laavun_puut}
 	cutscene.tynnyri_saapuminen(frame, ground_l, cast, h.PAAPELI_SAAPUU, func() -> void:
-		cutscene.sauna_relax(frame, false, loppu, Cutscene.SAUNA_TYNNYRI, true))
+		cutscene.sauna_relax(frame, false, _kiulupesu(loppu), Cutscene.SAUNA_TYNNYRI, true))
+
+
+## Löylyjen jälkeen Helenan kanssa kiulupesu (cutscene.gd helena_kiulu), sitten jalkeen.
+func _kiulupesu(jalkeen: Callable) -> Callable:
+	return func() -> void: cutscene.helena_kiulu(Looks.player(), jalkeen)
 
 
 ## Mopomatka loppuu ilman viestiä ja tallennusta (päivä vaihtuu heti perään).
@@ -17422,7 +17509,7 @@ func _uitto_sauna() -> void:
 	helena_vaalassa = helena_vaalassa or (hosa != null and hosa.saunaan())  # Helena mopon takana asemalta
 	cutscene.sauna_guest = "helena" if helena_vaalassa else ""
 	var with_helena := helena_vaalassa
-	cutscene.sauna_relax(vl.uitto_sauna_frame(), false, func() -> void:
+	var loppu := func() -> void:
 		walker_out.stamina = 100.0
 		walker_out.exhausted = false
 		_uitto_sauna_t = Time.get_ticks_msec() / 1000.0
@@ -17437,7 +17524,8 @@ func _uitto_sauna() -> void:
 		helena_vaalassa = false
 		cutscene.sauna_guest = ""
 		if with_helena and hosa != null:
-			hosa.sauna_ohi(),
+			hosa.sauna_ohi()
+	cutscene.sauna_relax(vl.uitto_sauna_frame(), false, _kiulupesu(loppu) if with_helena else loppu,
 		{"title": "UITON SAUNA", "intro": "Vanha hirsisauna Oulujärven rannalla. Kiuas hehkuu ja piipusta nousee savu.", "muualla": true}, true)
 
 
@@ -17776,7 +17864,7 @@ func _start_pingis() -> void:
 		player.activate_camera()
 		player.controls_enabled = true
 		_hud.visible = true
-		if game.luovutti:  # Esc kesken (V-345): ei tuloksen tiloja eikä ensikertaa
+		if game.luovutti:  # lopetus kesken (V-345): ei tuloksen tiloja eikä ensikertaa
 			mokki.say("Joko loppu puhti? Mailat jää kannolle.")
 			_show_message("Lopetit pihapingiksen kesken (%d–%d)." % [me, him], 3.0)
 			return
@@ -23889,7 +23977,7 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_ruutu", "viinakatkot":
+		"tarina_ruutu", "viinakatkot", "helena_hetket":
 			# Ruudun tavoiterivi ja vapaat pihahommat (tarina_ruutu.gd); Rosvon ja tynnyrisaunan viinakätköt (viinakatkot.gd).
 			var saved_tr := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var trt: Node = load("res://tools/testit/%s.gd" % scene).new()
@@ -24065,6 +24153,17 @@ func _maybe_screenshot() -> void:
 				await vpt.run()
 			get_tree().quit()
 			return
+		"mokkilopetus", "lopetus_vaala":
+			# Minipelien yhteinen lopetus: F pohjassa, Esc taukoon (tools/testit/lopetus.gd).
+			var lop: Node = load("res://tools/testit/lopetus.gd").new()
+			lop.main = self
+			lop.shot_dir = path.get_base_dir()
+			add_child(lop)
+			if scene == "mokkilopetus":
+				await lop.run()
+			else:
+				await lop.vaala()
+			get_tree().quit()
 		"mokkiliikkuminen", "mokkiliikkuminen_vene", "mokkiliikkuminen_ralli":
 			# Kävely, FPS-näkymä, mopo, muskelivene ja ralliauto oikeilla näppäimillä ja hiirellä (tools/testit/liikkuminen.gd).
 			var lkt: Node = load("res://tools/testit/liikkuminen.gd").new()
@@ -31278,7 +31377,7 @@ func _maybe_screenshot() -> void:
 					print("PINGIS t=%d phase=%s rounds=%s rally=%d" % [i / 60, pg._phase, pg._rounds, pg._rally])
 			print("PINGIS end state=", state, " msg=", _msg.text)
 		"mokkipingis_esc":
-			# V-345: Esc lopettaa pihapingiksen kesken: tila ja ohjaus palautuvat, ei tuloksen tiloja, taukovalikko ei aukea.
+			# V-345: pihapingis lopetetaan kesken (F pohjassa, lopetus.gd): tila ja ohjaus palautuvat, ei tuloksen tiloja.
 			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z - 1.1))
 			for i in 10:
 				await get_tree().physics_frame
@@ -31292,23 +31391,14 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5).timeout
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_peli.png"))
-			# --odota=N: peli seisoo N peliruutua ennen Esciä (seisovan pelin virheet, esim. kertyvä asennon kierto).
+			# --odota=N: peli seisoo N peliruutua ennen lopetusta (seisovan pelin virheet, esim. kertyvä asennon kierto).
 			for a in OS.get_cmdline_user_args():
 				if a.begins_with("--odota="):
 					for i in int(a.trim_prefix("--odota=")):
 						await get_tree().process_frame
 					print("PINGIS ESC odotettu %s ruutua" % a.trim_prefix("--odota="))
 			print("PINGIS ESC ohje: ", pg._help.get("_text") if is_instance_valid(pg) else "-")
-			var esc := InputEventKey.new()
-			esc.keycode = KEY_ESCAPE
-			esc.physical_keycode = KEY_ESCAPE
-			esc.pressed = true
-			Input.parse_input_event(esc)
-			for i in 5:
-				await get_tree().process_frame
-			var esc_up := esc.duplicate()
-			esc_up.pressed = false
-			Input.parse_input_event(esc_up)
+			await load("res://tools/testit/pida.gd").f(get_tree())
 			for i in 5:
 				await get_tree().process_frame
 			var auki: bool = get_children().any(func(c): return c is PingisGame)
@@ -31316,7 +31406,7 @@ func _maybe_screenshot() -> void:
 				st0, state, auki, player.controls_enabled, hud0, _hud.visible, menu.visible, f0, tilat.firsts.size(), _msg.text])
 			if auki or state != st0 or not player.controls_enabled or _hud.visible != hud0 or menu.visible \
 					or tilat.firsts.size() != f0 or not "kesken" in _msg.text:
-				print("TESTI VIKA pingiksen Esc-lopetus ei palauttanut tilaa")
+				print("TESTI VIKA pingiksen lopetus ei palauttanut tilaa")
 			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			get_tree().quit()
 		"mokkielukat", "mokkielukat2":
@@ -34407,9 +34497,7 @@ func _maybe_screenshot() -> void:
 			_testi_hud = true  # --nohud piilottaisi HUDin joka ruudulla: palautus tarkistetaan näkyvästä
 			var raijan_paikka: Vector3 = ki.raija.global_position
 			await wait.call(60)
-			Input.action_press("mount")
-			await wait.call(2)
-			Input.action_release("mount")
+			await load("res://tools/testit/pida.gd").f(get_tree())
 			await wait.call(4)
 			print("ATK keskeytys: peli kiinni %s, pelaaja näkyy %s, mittarit %s, Raija siirtyi %.2f m" % [_atk_game == null, ki.walker.visible,
 				_hud.visible, ki.raija.global_position.distance_to(raijan_paikka)])

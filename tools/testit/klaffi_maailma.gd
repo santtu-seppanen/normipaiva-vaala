@@ -252,7 +252,7 @@ func _syote() -> void:
 	await _paina("bell")
 	await _lepoon(g)
 	_ok(g._cells.count("") == 9, "Q tyhjensi ruudukon")
-	await _paina("mount")
+	await load("res://tools/testit/pida.gd").f(get_tree())
 	var n := 0
 	while main._klaffi_game != null and n < 600:
 		await get_tree().process_frame

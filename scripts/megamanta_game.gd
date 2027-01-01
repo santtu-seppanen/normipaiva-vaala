@@ -10,7 +10,7 @@ extends Node3D
 ## vuorotellen pureskelevat (CHEWS kertaa haukun jälkeen), sitten voi haukata taas. Jokainen haukku täyttää vatsaa ja
 ## nostaa polttoa (Mantan tulinen kastike); vatsa sulattaa ja poltto laantuu hitaasti, ja limu (eteen, pullo huulille)
 ## laskee polttoa ja vatsaa mutta vie hetken. Täysi vatsa: "Ei mahdu!", täysi poltto: "Suu palaa!", ja haaste päättyy.
-## Mounttaus (F) / Esc luovuttaa. Tulos haukkuina (BITES = yksi Mega Manta). finished(bites, reason).
+## F pohjassa luovuttaa. Tulos haukkuina (BITES = yksi Mega Manta). finished(bites, reason).
 ## Kehys = haastekehys (kajaani.manta_frame): origo pöydän keskellä lattian tasolla, -Z kioskin kylkeä kohti, X pöydän
 ## pituussuunta; kioskin etupääty on -back * X (back = kajaani.manta_ts). Hahmojen etu on -Z (character.gd).
 
@@ -142,7 +142,7 @@ var _people := {}
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
+	add_to_group("minipeli")
 	_build_scene()
 	_cam = Camera3D.new()
 	_cam.fov = 70.0
@@ -494,7 +494,7 @@ func _build_hud() -> void:
 
 func _set_keys() -> void:
 	_keys.set_text("%s haukkaa   %s pureskele vuorotellen   %s limua   %s luovuta" % [Settings.cap("jump"),
-		Settings.pair("left", "right"), Settings.cap("forward"), Settings.cap("mount")])
+		Settings.pair("left", "right"), Settings.cap("forward"), Lopetus.cap()])
 
 
 # --- Puheet --------------------------------------------------------------------
@@ -528,7 +528,7 @@ func _process(delta: float) -> void:
 	_jaw = maxf(0.0, _jaw - delta * 4.0)
 	_soda_t = maxf(0.0, _soda_t - delta)
 	_new_one = maxf(0.0, _new_one - delta * 3.0)
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty():
 		_say("heikkinen", "Mitä mää sanoin. Siviili.")
 		_finish("luovutus", "Luovutit: %s. Myyjä: \"Ens kerralla miedolla.\"" % mantas_text(_bites))
 		return
@@ -646,9 +646,9 @@ func _finish(reason: String, text: String) -> void:
 	_story = text
 	_keys.set_text("")
 	if legend and _bites > record:
-		get_tree().create_timer(1.1).timeout.connect(_legend_begin)
+		get_tree().create_timer(1.1, false).timeout.connect(_legend_begin)
 		return
-	get_tree().create_timer(2.4).timeout.connect(func() -> void:
+	get_tree().create_timer(2.4, false).timeout.connect(func() -> void:
 		finished.emit(_bites, _reason)
 		queue_free())
 

@@ -697,13 +697,17 @@ func _tilanne() -> String:
 	return "Kierros %d: %s. Palkinto: %s" % [a.kierros + 1, (_sarja().nimi as String).to_lower(), _sarja().palkinto] if _vaihe in ["alku", "peli"] else ""
 
 
+func _peli_kesken() -> bool:
+	return not _vaihe in ["alku", "tulos"]
+
+
 func _ohjeteksti() -> String:
 	match _vaihe:
 		"alku":
-			return "%s aloita kierros   %s lähde" % [Settings.cap("interact"), Settings.cap("mount")]
+			return "%s aloita kierros   %s lähde" % [Settings.cap("interact"), Lopetus.cap()]
 		"peli":
 			return "%s %s tussi   %s leimaa   %s katso taulua   %s huuda BINGO   %s lähde" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
-				Settings.cap("interact"), Settings.cap("bell"), Settings.cap("jump"), Settings.cap("mount")]
+				Settings.cap("interact"), Settings.cap("bell"), Settings.cap("jump"), Lopetus.cap()]
 		"tulos":
 			return "%s %s" % [Settings.cap("interact"), "illan tulos" if a.kierros + 1 >= Arvonta.ROUNDS.size() else "seuraava kierros"]
 		"loppu":

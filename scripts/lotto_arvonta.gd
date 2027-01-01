@@ -174,7 +174,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_flash = maxf(0.0, _flash - delta * 2.0)
-	if (not bot and Input.is_action_just_pressed("mount")) or (bot and bot_quit):
+	if (not bot and Lopetus.pyydetty()) or (bot and bot_quit):
 		_finish(false)
 		return
 	var want := clampi(int((_t - INTRO_S) / BALL_S) + 1, 0, 10) if _t > INTRO_S else 0
@@ -204,7 +204,7 @@ func _process(delta: float) -> void:
 		return
 	_tvc.queue_redraw()
 	_ui.queue_redraw()
-	_keys.set_text("%s lopeta katselu" % Settings.cap("mount"))
+	_keys.set_text("%s lopeta katselu" % Lopetus.cap())
 
 
 func _finish(watched: bool) -> void:

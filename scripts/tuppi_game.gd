@@ -67,7 +67,7 @@ var _hand_rects: Array = []  # [Rect2, kortti] käyttöliittymän kortit hiiren 
 
 func _ready() -> void:
 	layer = 6
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	game.rng.randomize()
 	_build_room()
 	_ui = Control.new()
@@ -239,7 +239,7 @@ func _process(delta: float) -> void:
 			if _bubble_t[s] <= 0.0:
 				_bubbles[s] = ""
 				_ui.queue_redraw()
-	if Input.is_action_just_pressed("mount") and _phase != "loppu":
+	if _phase != "loppu" and Lopetus.pyydetty():
 		_finish({"luovutti": true})
 		return
 	match _phase:
@@ -468,12 +468,12 @@ func _update_keys() -> void:
 	match _phase:
 		"ilmoitus":
 			_keys.set_text("%s rami / nolo   %s näytä   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"),
-				Settings.cap("mount")] if game.next_bidder() == 0 else "%s lopeta" % Settings.cap("mount"))
+				Lopetus.cap()] if game.next_bidder() == 0 else "%s lopeta" % Lopetus.cap())
 		"peli":
 			_keys.set_text("%s valitse kortti   %s pelaa   [Hiiri] klikkaa korttia   %s lopeta" % [Settings.pair("left", "right"),
-				Settings.cap("interact"), Settings.cap("mount")] if game.to_play() == 0 else "%s lopeta" % Settings.cap("mount"))
+				Settings.cap("interact"), Lopetus.cap()] if game.to_play() == 0 else "%s lopeta" % Lopetus.cap())
 		"jako", "loppu":
-			_keys.set_text("%s jatka   %s lopeta" % [Settings.cap("interact"), Settings.cap("mount")])
+			_keys.set_text("%s jatka   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()])
 		_:
 			_keys.set_text("")
 

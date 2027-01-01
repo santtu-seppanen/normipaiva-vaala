@@ -141,8 +141,8 @@ func _intro_text(extra := "") -> void:
 	_info.text = "%s%s: %s soittaa \"%s\".%s\nVäliseinän takana diskopuoli nuorisolle." % [
 		extra, head, band.capitalize(), _song, "\nTV kuvaa Kesäillan valssi -ohjelmaa! Hyvä tanssi pääsee lähetykseen." if tv else ""]
 	_keys.set_text("%s hae pari   %s diskopuolelle   %s tuoppi (6,50 mk)   %s toivo bändiltä   %s toivo DJ:ltä   %s ulos" % [
-		Settings.cap("interact"), Settings.cap("mount"), Settings.cap("eat"), Settings.cap("forward"), Settings.cap("back"),
-		Settings.cap("bell")])
+		Settings.cap("interact"), Settings.cap("bell"), Settings.cap("eat"), Settings.cap("forward"), Settings.cap("back"),
+		Lopetus.cap()])
 
 
 ## Bändin banderolli, pullot baarin hyllyille, juhannuskoristeet, TV-ryhmä ja diskon valolattia, peilipallo ja värivalot. Tiski,
@@ -268,7 +268,7 @@ func _capture_tv() -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	_layer.visible = true
 	for c in edessa:
 		if is_instance_valid(c):
@@ -410,6 +410,9 @@ func _process(delta: float) -> void:
 		var li := _lights[k]
 		li.light_energy = 1.5 + 2.0 * absf(sin(_t * 4.2 + k * 1.3))
 		li.position.x = Talo.DISKO.x + 2.4 + sin(_t * 0.8 + k * 1.6) * 4.8
+	if _menu < 0 and Lopetus.pyydetty():  # ulos lavalta milloin vain, sama näppäin kuin muissa minipeleissä
+		_leave()
+		return
 	match _phase:
 		"intro":
 			if _menu >= 0:
@@ -420,19 +423,15 @@ func _process(delta: float) -> void:
 				_open_menu("dj")
 			elif Input.is_action_just_pressed("interact"):
 				_start_dance("humppa")
-			elif Input.is_action_just_pressed("mount"):
+			elif Input.is_action_just_pressed("bell"):
 				_start_dance("disco")
 			elif Input.is_action_just_pressed("eat"):
 				_order()
-			elif Input.is_action_just_pressed("bell"):
-				_leave()
 		"dance":
 			_dance(delta)
 		"result":
 			if Input.is_action_just_pressed("interact"):
 				_back_to_hall()
-			elif Input.is_action_just_pressed("bell"):
-				_leave()
 
 
 func _leave() -> void:
@@ -506,7 +505,7 @@ func _start_dance(mode: String, track := "") -> void:
 	_partner.play("Dance", 0.2, 1.3 if mode == "disco" else 1.0)
 	_say((DISCO_LINES if mode == "disco" else PARTNER_LINES)[0])
 	_info.text = _song
-	_keys.set_text("%s vuorotellen, kun tahtimerkki sykähtää" % Settings.pair("left", "right"))
+	_keys.set_text("%s vuorotellen, kun tahtimerkki sykähtää   %s ulos" % [Settings.pair("left", "right"), Lopetus.cap()])
 
 
 # --- Toivekappaleet -----------------------------------------------------------------------------------------------
@@ -657,7 +656,7 @@ func _dance(_delta: float) -> void:
 			_say("Santtu: \"Kyllä kannatti tulla!\"" if s > 0.45 else "Santtu: \"Hyvin se meni. Melkein.\"")
 		_info.text = (("Diskon kunkku! Nuoret hurraa." if _mode == "disco" else "Humppasit kuin Humppaveikot itse! Parisi hymyilee.") if s > 0.75 else
 			("Ihan kelpo tanssi." if s > 0.45 else "Varpaat kärsivät, mutta ilta oli hauska."))
-		_keys.set_text("%s takaisin saliin (tanssi, baaritiski)   %s ulos" % [Settings.cap("interact"), Settings.cap("bell")])
+		_keys.set_text("%s takaisin saliin (tanssi, baaritiski)   %s ulos" % [Settings.cap("interact"), Lopetus.cap()])
 
 
 func _score() -> float:

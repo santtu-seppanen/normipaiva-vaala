@@ -133,7 +133,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.seed = 1836
 	_build_room()
 	_build_tables()
@@ -610,8 +610,8 @@ func tick(delta: float) -> void:
 	_t += delta
 	_pt += delta
 	_narr_t -= delta
-	if not bot and not auto and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and not auto and Lopetus.pyydetty(_phase != "loppu"):
+		_end(_phase != "loppu")
 		return
 	match _phase:
 		"alku":
@@ -1036,7 +1036,7 @@ func _update_keys() -> void:
 				act = "%s vaihda: %s" % [e, String(KIND_NAME[kind]).to_lower()]
 		elif _carry != "":
 			act = "%s tarjoile: %s" % [e, TABLES[int(n[1])].name]
-	var rest := "%s juoksu   %s lopeta" % [Settings.cap("sprint"), Settings.cap("mount")]
+	var rest := "%s juoksu   %s lopeta" % [Settings.cap("sprint"), Lopetus.cap()]
 	_keys.set_text(("%s   " % act if act != "" else "") + rest)
 
 

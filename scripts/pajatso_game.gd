@@ -8,7 +8,7 @@ extends "res://scripts/baarikone_game.gd"
 ## maksuvipu (W) tyhjentää voiton raon omista pylväistä ja niiden loputtua viereisistä. Raot: R (panos takaisin), 2, 3, 3, 12, 3, 3, 2, R.
 ## Välilyönti = peukalotuki (ei tärinää), S = snaiffaus (saatto jarruttaa), K = tönäisy (tilt, kolmannesta ulos), D = vaihtokone
 ## (5 mk = viisi markkaa).
-## Lähellä olevat huutelevat (huutelu.gd). F tai Esc lopettaa; tulos kentissä money, pot ja caught.
+## Lähellä olevat huutelevat (huutelu.gd). F pohjassa lopettaa; tulos kentissä money, pot ja caught.
 
 const Kone := preload("res://scripts/pajatso_kone.gd")
 const PRICE := 1.0
@@ -897,7 +897,7 @@ func _aanitaulu() -> Dictionary:
 
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var pois := "   %s lopeta" % Settings.cap("mount")
+	var pois := "   %s lopeta" % Lopetus.cap()
 	var t := ""
 	if _coin_state == "":
 		t = ("%s MAKSUVIPU (%d mk)   " % [Settings.cap("forward"), _pending_total()] if _pending_total() > 0 else "") + "%s syötä kolikko   %s vaihda vitonen" % [e, Settings.cap("right")] + pois

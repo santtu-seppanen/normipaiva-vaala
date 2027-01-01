@@ -116,6 +116,7 @@ LISTA = [
     tausta("nuotio", "nuotio/2", risti=1.0),
     tausta("ampiaiset", "ampiaiset/1", risti=0.8, taso=-20.0),
     tausta("hana_vesi", "hana/2", risti=0.6, taso=-21.0),
+    tausta("suihku_hankaus", "hankaus/1", risti=0.1, haku=0.06, taso=-23.0),  # saippuoivat kädet, vedotus ~2 kertaa sekunnissa
     tausta("hevonen", "hevonen/1", risti=0.6, taso=-20.0),
     # --- Kertaäänet ------------------------------------------------------------------------------------------------
     kerta("tolkki", "tolkki/1"),

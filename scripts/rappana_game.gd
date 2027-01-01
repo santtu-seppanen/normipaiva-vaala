@@ -95,7 +95,7 @@ func _init() -> void:
 
 
 func _ohje(t: String) -> String:
-	return "%s %s   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), t, Settings.cap("mount")]
+	return "%s %s   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), t, Lopetus.cap()]
 
 
 func _setup_watchers() -> void:
@@ -103,6 +103,10 @@ func _setup_watchers() -> void:
 		var p: Vector3 = watcher_spots[who]
 		watcher_spots[who] = Vector3(p.x, ground_y(Vector2(p.x, p.z)), p.z)
 	super()
+
+
+func _peli_kesken() -> bool:
+	return _loppu < 0.0
 
 
 func _start() -> void:

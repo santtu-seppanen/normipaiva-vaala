@@ -141,7 +141,7 @@ func _init() -> void:
 	watch_at = Vector3(0, 0, 0.55)
 	huojunta = 0.35
 	help_text = "%s väännä, aseta lauta, napauta naulaa (pohjassa: kova isku)   %s vedä vino naula pois   %s lopeta" % [
-		Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
+		Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()]
 
 
 ## Uusi korjauspäivä: SLOTS lahoa lautaa.
@@ -625,6 +625,10 @@ func _draw_mittari() -> void:
 	_mittari.draw_arc(c, r, a0, a0 + laaja * maxf(v, 0.02), 48, col, 6.0, true)
 
 
+func _peli_kesken() -> bool:
+	return not all_done
+
+
 func _gust_comment_ok() -> bool:
 	return not all_done
 
@@ -764,7 +768,7 @@ func _peukaloon() -> void:
 	Sfx.play("punch", 0.0, 0.7)
 	Sfx.play("grunt", -2.0)
 	_show_sub("Sinä: \"%s\"" % CURSES.pick_random())
-	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+	get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
 		if not _done:
 			_say_kind("thumb"))
 

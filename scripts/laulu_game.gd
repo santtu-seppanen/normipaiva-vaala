@@ -106,7 +106,7 @@ func _ready() -> void:
 	_keys.centered = true
 	add_child(_keys)
 	_keys.set_text("[Hiiri] tai %s ääni ylös ja alas · [Välilyönti] tai hiiren nappi laulaa · päästä ja hengitä · %s lopeta" % [
-		Settings.pair("forward", "back"), Settings.cap("mount", "Esc")])
+		Settings.pair("forward", "back"), Lopetus.cap()])
 	_vanha_hiiri = Input.mouse_mode
 	CamCtl.free_mouse = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -283,7 +283,7 @@ func _process(delta: float) -> void:
 	_nayta(delta)
 	if _t > _loppu:
 		_lopeta()
-	elif _t > 0.3 and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
+	elif Lopetus.pyydetty():
 		_lopeta()
 
 

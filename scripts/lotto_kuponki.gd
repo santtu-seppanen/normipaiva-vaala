@@ -710,7 +710,7 @@ func _tilanne() -> String:
 
 
 func _ohjeteksti() -> String:
-	var pois := "%s jätä kesken" % Settings.cap("mount")
+	var pois := "%s jätä kesken" % Lopetus.cap()
 	if _vaihe == "taytto":
 		if _antaa:
 			return "%s vie kupongin kassalle   %s %s takaisin ruudukkoon   %s" % [Settings.cap("interact"), Settings.pair("left", "right"), Settings.pair("forward", "back"), pois]

@@ -2,7 +2,7 @@ extends Node3D
 ## Tiskaus (Santun homma) minäkuvana mökin tiskialtaan ääreltä. Astia kerrallaan altaassa:
 ## hankaa A/D vuorotellen (tai hiirtä edestakaisin), kunnes astia on puhdas, ja nosta se: astia huuhtoutuu hanan alla ja nousee altaan
 ## yläpuolella olevaan astiankuivauskaappiin, ja vasen käsi hakee seuraavan likaisten pinosta (välilyönti tai E): pohjaton seinäkaappi, alaritilällä lautaset pystyssä, yläritilällä kupit
-## ja lasit alassuin, vesi valuu ritilöiden läpi altaaseen. Humalassa märkä astia lipsahtaa ja särkyy altaan reunaan. F / Esc lopettaa kesken.
+## ja lasit alassuin, vesi valuu ritilöiden läpi altaaseen. Humalassa märkä astia lipsahtaa ja särkyy altaan reunaan. F pohjassa lopettaa kesken.
 ## Pelillä on oma pieni näkymä (tiskipöytä, allas, hana, välitila ja teline) omalla näkyvyyskerroksellaan, joten mökin
 ## karkea keittiö ei näy kameralle. Origo = altaan keskikohta työtason pinnan korkeudella, pelaaja +Z:ssa katse -Z:aan.
 ## Rajapinta: dishes_left, drunk, washed, broken, signaalit finished(washed, broken) ja comment (Santun repliikki).
@@ -118,7 +118,7 @@ var _krash: Label
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
+	add_to_group("minipeli")
 	_prev_cam = get_viewport().get_camera_3d()
 	_build_scene()
 	_cam = Camera3D.new()
@@ -446,7 +446,7 @@ func _process(delta: float) -> void:
 			_krash.visible = false
 			_next()
 		return
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty():
 		_finish()
 		return
 	if Input.is_action_just_pressed("left"):
@@ -457,7 +457,7 @@ func _process(delta: float) -> void:
 		_lift()
 	_info_teksti(dishes_left)
 	_keys.set_text("%s hankaa (tai hiiri)   [%s / %s] kuivauskaappiin   %s lopeta" % [Settings.pair("left", "right"),
-		Settings.action_key("jump"), Settings.action_key("interact"), Settings.cap("mount")])
+		Settings.action_key("jump"), Settings.action_key("interact"), Lopetus.cap()])
 
 
 func _update_camera() -> void:
@@ -537,7 +537,7 @@ func _kiilto() -> void:
 ## Nostettavasta astiasta tippuu vettä altaaseen.
 func _tippuu() -> void:
 	for k in 7:
-		await get_tree().create_timer(0.05).timeout
+		await get_tree().create_timer(0.05, false).timeout
 		if _done or not is_instance_valid(_dish) or not _dish.visible:
 			return
 		var d := _mesh(self, B.sphere(randf_range(0.003, 0.0055), 6), _dish.position + Vector3(randf_range(-0.05, 0.05), -0.02, randf_range(-0.02, 0.03)), Color(0.8, 0.9, 0.98))

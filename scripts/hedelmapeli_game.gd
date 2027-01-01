@@ -4,7 +4,7 @@ extends "res://scripts/baarikone_game.gd"
 ## voittolinjaa: keski, ylä, ala ja viistot. Oikea etusormi painaa koneen omia nappeja: PELAA, LUKITUS 1–3, PIENI, SUURI (ilman voittoa
 ## panos − ja +) ja VOITONMAKSU. Tappion jälkeen rullia voi lukita, ei kahta kertaa peräkkäin. Voiton voi tuplata: kone arpoo luvun
 ## 1–13, PIENI on 1–6, SUURI 8–13 ja seiska häviää aina. Voitto siirtyy pelimarkoiksi seuraavassa pelissä, ja voitonmaksu pudottaa
-## kaikki markkoina kouruun, josta käsi kahmaisee ne. Säännöt ja nauhat: hedelma_voitot.gd. F tai Esc lopettaa (kone maksaa ensin).
+## kaikki markkoina kouruun, josta käsi kahmaisee ne. Säännöt ja nauhat: hedelma_voitot.gd. F pohjassa lopettaa (kone maksaa ensin).
 ## Tulos kentässä money.
 
 const Kone := preload("res://scripts/potti_kone.gd")
@@ -160,6 +160,10 @@ func _nappaimet() -> void:
 		if alas and not _numerot[i]:
 			_lukitse(i)
 		_numerot[i] = alas
+
+
+func _peli_kesken() -> bool:
+	return not _lopetus
 
 
 func _can_quit() -> bool:
@@ -803,7 +807,7 @@ func _tilanne() -> String:
 
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var pois := "   %s lopeta" % Settings.cap("mount")
+	var pois := "   %s lopeta" % Lopetus.cap()
 	match _vaihe:
 		"valmis":
 			var puuttuu := panos > pelit
@@ -821,7 +825,7 @@ func _ohjeteksti() -> String:
 		"pyorii":
 			return "%s pysäytä rullat" % e
 		"maksaa":
-			return "%s ohita" % Settings.cap("mount") if _lopetus else ""
+			return "%s ohita" % Lopetus.cap() if _lopetus else ""
 	return ""
 
 

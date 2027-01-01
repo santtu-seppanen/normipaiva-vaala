@@ -102,6 +102,7 @@ const FILES := {
 	"nuotio": [["nuotio.ogg"], true],
 	"ampiaiset": [["ampiaiset.ogg"], true],
 	"hana_vesi": [["hana_vesi.ogg"], true],
+	"suihku_hankaus": [["suihku_hankaus.ogg"], true],  # saippuoivat kädet (suihku_game.gd)
 	"hevonen": [["hevonen.ogg"], true],
 	# Kertaäänet.
 	"auto_kaynnistys": [["auto_kaynnistys.ogg"], false],  # Ladan starttimoottori ja moottori käyntiin
@@ -351,6 +352,7 @@ func music_play(fade := 1.5, from := 0.0, file := "", stream: AudioStream = null
 			add_child(_music)
 	if _music == null:
 		return
+	_music.stream_paused = false  # uusi kappale soi, vaikka edellinen jäi minipelin taukoon
 	if _music_tw != null:
 		_music_tw.kill()
 	if not _music.playing:
@@ -360,6 +362,12 @@ func music_play(fade := 1.5, from := 0.0, file := "", stream: AudioStream = null
 	_music_tw.tween_property(_music, "volume_db", MUSIC_DB, fade)
 	if OS.get_cmdline_user_args().has("--music-debug"):
 		print("MUSIC play ", _music.stream.resource_path)
+
+
+## Musiikki seisoo minipelin tauolla (menu.gd): muuten diskotanssin kappale karkaisi askelista.
+func music_tauko(on: bool) -> void:
+	if _music != null:
+		_music.stream_paused = on
 
 
 ## Soivan musiikin kohta sekunteina (äänilaitteen viive huomioituna, rytmipelien tahti) tai -1, jos ei soi.

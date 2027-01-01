@@ -159,7 +159,14 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   käsisuihkusta. Viisi kohtaa pestään: hiukset, kainalot, selkä, pallien alta sekä jalat ja varpaat. Valitse kohta [W/S] ja
   saippuoi [E] pohjassa suihkun sivussa (suihkun alla saippua huuhtoutuu heti); [välilyönti] astuu suihkun alle ja sivuun, ja
   kohta on pesty, kun kunnon vaahto on huuhdeltu pois. Kädet hankaavat valittua kohtaa (jalkoja ja palleja pestessä
-  kumarrutaan pesuhuoneeseen päin, ja vaahtopilvi peittää haaran). Termostaatti [A/D] reagoi viiveellä, mökin pieni varaaja
+  kumarrutaan pesuhuoneeseen päin, ja vaahtopilvi peittää haaran; kainalovaahto on kainalokuopassa), ja saippuoivista
+  käsistä kuuluu hankaus. Selkään käsi ei ylety, joten sekoittajan vieressä kromikoukussa roikkuu pitkävartinen koivuinen
+  selkäharja puuvillanarusta (esikuvana saunakauppojen 40 cm:n puuharjat): selkä valittuna hahmo astuu koukulle, ottaa
+  harjan ja harjaa alaselän takaa ylös lapaluiden väliin, ja muuta kohtaa tai termostaattia varten harja viedään takaisin
+  koukkuun. Santtu neuvoo: "Selkä! Ota se harja koukusta, kyllä sillä yletät." Vesi on oma pisarasimulaationsa: pisarat päättyvät hahmon pintaan (pää, kaula, vartalo, kädet ja
+  reidet kapseleina), osa kimpoaa roiskeeksi ja osa valuu vartaloa pitkin. Termostaatti [A/D]: hahmo kääntyy hanaa kohti
+  (sivusta astuu sen eteen), tarttuu nuppiin oikealla kädellä (`Ote.tartu`) ja nuppi kääntyy punaisine turvanappeineen;
+  käsi jää vartalon taakse, joten säädön ajaksi tilalaatikon alle tulee lähikuvaikkuna hanan takaa. Lämpö reagoi viiveellä, mökin pieni varaaja
   tyhjenee sitä nopeammin, mitä kuumempaa laskee, ja keittiön hana heittää lämpöä hetkeksi. Sivussa palelee, liian kuuma
   polttaa ja kylmä hytisyttää; ilme seuraa tuntumaa, kuumalla nousee höyryä. Santtu huutelee tuvasta: tietenkin "Muista
   pestä pallien alta!", ja muistuttaa uudestaan, jos pallit jäävät pesemättä. Tulos: virkistys kerran päivässä pestyjen
@@ -325,7 +332,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   heittoja keskeyttämättä. Humala, jonka pelaaja tuo mukanaan, huojuttaa kättä kuten kisassa. Hahmo ei kehity: treeni ei muuta
   käden huojuntaa, kisan ennätyksiä, "Tikkamestaria" eikä nosta moraalia tai keskittymistä.
 - **Pihapingis** Santtua vastaan (kenttä on etupihalla köydellä ja oransseilla kulmapaaluilla merkitty, `pingiskentta.gd`; mailat ovat kannolla köyden päässä mökin puolella) pelataan tällä kentällä ja on Street Fighter -tyylinen sivulta
-  nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
+  nähty ottelu; F pohjassa lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
   ([pihapingis.md](pihapingis.md)). Kainuun rönttöset leivotaan mökin keittiön työtasolla omin käsin (kolme kappaletta: kaulinta, täyte, rypytys, uuni ja
   voisula; tuvassa tai pihalla oleva huutelee ohjeita, ks. [minipelien-grafiikka.md](minipelien-grafiikka.md)).
 - **Helikopterikisa** (`helikopteri_game.gd`): saunan jälkeen (savusauna tai sisäsauna samana päivänä) Santulta voi
@@ -935,7 +942,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Poijun luona E aloittaa noston: verkkoa vedetään vuorokäsin (A ja D vuorotellen, sama käsi kahdesti lipsauttaa), ja
   laidan yli tuleva muikku irrotetaan E:llä jäälaatikkoon; jos vetää ohi, muikku putoaa järveen. Seassa on joskus ahven tai
   kiiski. Pohjaan takertunut verkko löysätään S:llä, väkisin vetäminen repii verkon ja kalat karkaavat. Laiturissa Aarne
-  punnitsee saaliin ja maksaa 3,40 mk/kg. Esc järvellä jättää verkot kesken ilman palkkaa.
+  punnitsee saaliin ja maksaa 3,40 mk/kg. F pohjassa järvellä jättää verkot kesken ilman palkkaa.
   Sahanrannan teiden varrella on pientaloja, aittoja ja rantamökkejä.
   **Lintubongaus** (#111 idea 7, `lintu_game.gd`): Sahanrannan luontopolun eteläpäästä rantaan, jossa luontopolun kyltti
   tolpassa ("Lintujen tarkkailupaikka", pelin keksimä: lintutornia ei Sahanrannassa ole). Klo 5–22 kerran päivässä E nostaa
@@ -1401,7 +1408,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (0,9–1,5 kertaa hintalappu tyypin mukaan): pyyntö sen alla = kauppa (mitta kaatuu pussiin, pussi ostajalle,
     kolikot), muuten ostaja korottaa puoliväliin rajaansa ja kärsivällisyys (kuplan palkki) vähenee, ja loppuun kulunut
     kärsivällisyys vie ostajan pois. Roskaiset marjat (yli 8 %) ostaja huomaa, ja raja laskee 1,5 kertaa roskaosuuden.
-    Myynti päättyy, kun tavara loppuu tai kahdeksan ostajaa on käynyt (F tai Esc pakkaa pöydän kesken): myymättömät
+    Myynti päättyy, kun tavara loppuu tai kahdeksan ostajaa on käynyt (F pohjassa pakkaa pöydän kesken): myymättömät
     palaavat ämpäriin ja koriin, tulot ovat rehellisiä ansioita, ja kello kulkee pelin aikana kuten muissa minipeleissä;
     pakatessa se täytetään pystytyksen ja punnituksen kestoon (20 min ja 8 min ostajaa kohti), jos peli oli sitä
     lyhyempi (sama tapa kuin Keisarin kyydissä ja salibandyssa).
@@ -1617,7 +1624,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     täytteinä pihvi, kebab, makkaraviipaleet, tomaatti, kurkku, kurkkusalaatti, jäävuorisalaattisilppu, raastettu juusto,
     oranssi ja tulinen punainen kastike ja valkoinen kastike yli laidan (tulkinta esikuvista, ei varmistettu, V-164);
     tarjottimella kolme lisää. Välilyönti haukkaa (pala katoaa, 8 haukkua = yksi Mega Manta), vasen ja oikea vuorotellen
-    pureskelevat, W juo limua (laskee polttoa ja vatsaa), F tai Esc luovuttaa; aikaa minuutti. Vatsamittari ja
+    pureskelevat, W juo limua (laskee polttoa ja vatsaa), F pohjassa luovuttaa; aikaa minuutti. Vatsamittari ja
     **polttomittari**: tulinen kastike nostaa polttoa joka haukulla, poltto laantuu hitaasti; täysi poltto "Suu palaa!"
     ja täysi vatsa "Ei mahdu!" päättävät haasteen. Tulos Mega Mantoina (esim. 2,1). Kommentoijat 3D-hahmoina pöydän
     ympärillä: myyjä (tulee luukulta, luukku tyhjenee), ennätyksen haltija jääkäri Heikkinen (Kainuun prikaatista
@@ -2116,7 +2123,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   painallukset menevät jonoon (enintään kolme odottaa), eikä puuta voi lisätä nopeammin kuin käsi ehtii. Liekit näkyvät
   avoimesta luukusta; suljetusta kamiinasta tulen kertovat venttiilin hehkuvat raot ja valo, ja yli 72 asteessa kylki ja hormi alkavat hehkua punaisina. Koivu on hyvä, mänty sylkee kipinöitä kankaaseen.
   Kuuma hiillos (yli 30°) ottaa puun itse, kylmä vaatii uuden sytytyksen. Nukkujat mutisevat unissaan tornihuhuja (osa tosia, osa
-  huonoja: märät havut ja venttiili kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), Esc = vuoro
+  huonoja: märät havut ja venttiili kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), lopetus = vuoro
   jää väliin (maine −2). Oma 3D-lavastus puolijoukkueteltan sisältä lähteiden mukaan (Takala 2014, Theseus; fi.wikipedia):
   kahdeksankulmainen teltta (Ø 5 m, 2,85 m, keskitolppa, seinätolpat, kankaan saumat, havut ja kynttilälyhty), Puolustusvoimien
   sylinterikamiina (lankarengasjalusta, kannessa saranoitu syöttöluukku ja hormin kaulus, kantokahvat, vetoventtiili, hormi katon
@@ -2249,7 +2256,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (punainen tuubitoppi ja shortsit) matkalaukkunsa vieressä: kaveri ei tullut hakemaan Kajaaniin, ja puhelin on tyhjä. Hän pyytää kyydin
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
-  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan.
+  Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan, ja lopuksi kiulupesu: kumpikin heittää
+  vettä toisen niskaan, alasti kuten saunassa muutenkin (`helena_kohtaukset.gd kiulupesu`, myös Paapelin vierailulla).
   Saunan jälkeen hän kuivattelee bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Kun hyvästit on sanottu ja
   pelaaja lähtee laiturilta, tai viimeistään klo 22, hän kävelee laiturilta rantaan ja pois. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Kun pelaaja nousee kyydin aikana selästä, Helena seisoo
@@ -2262,7 +2270,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   lavalla tanssiparisi) ja Paapelin vierailu +10 ("Tuu käymään Paapelissa": mopon takana mökille, Santtu tulee
   tynnyrisaunalle tarkastamaan, löylyt Helenan kanssa ja Santun sana kuistilla: "Tuo on liian hyvä sulle. Älä sössi.",
   luottamus +5). Kun vaiheet on tehty ja mittari on vähintään 45, Helena kertoo lähtevänsä Kajaaniin, ja pelaaja lupaa
-  tulla perästä ("Tuu sitte ku sulla on jotaki"): luku tehty, Helena odottaa Kajaanissa. Huumemyynti Vaalassa kantautuu
+  tulla perästä ("Tuu sitte ku sulla on jotaki") ja he halaavat Siitarin tanssilattialla (`helena_kohtaukset.gd`): luku tehty, Helena odottaa Kajaanissa. Huumemyynti Vaalassa kantautuu
   Helenalle kylän kautta: ensimmäisestä varoitus (−20, hän sanoo sen seuraavalla kerralla), toisesta hän lähtee
   aamujunalla. Takaisin vain velattomana ja kahden viikon jälkeen ilman huumekauppaa: kirje Kajaanista (lupaus kirjeitse).
 - **Luku 6 Oma kämppä (#169, `rikos/kamppa.gd`, sisätila `kamppa_interior.gd`, testit `aja.sh scene tarina_kamppa` ja
@@ -2337,7 +2345,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   - **Helena** (`rikos/helena.gd`): lupauksen jälkeen Helena istuu iltaisin 18–23 Pitkän Tanelin visapöydässä. Kolme iltaa:
     pubivisa yhdessä (+10, alle kaksi oikein +5), Runoviikon lausunta Helenan kuullen (hän seisoo yleisössä, +10 tai +5) ja
     ilta linnan raunioilla kutsuiltana klo 20 jälkeen (välianimaatio `cutscene.gd helena_linna`): "Kato. Kaks huonetta ja
-    keittiö. Tämä vois olla meiän." (+10, vuokrailmoitus reppuun). Rikottu kutsu −10 ("Mää ootin tunnin."). Huumemyynti tai
+    keittiö. Tämä vois olla meiän.", lippis pois ja ensisuudelma (+10, vuokrailmoitus reppuun). Rikottu kutsu −10 ("Mää ootin tunnin."). Huumemyynti tai
     kuriirikeikka seurustelun aikana −10 kerran päivässä. Ilman Helenaa asunnon voi kysyä Hotelli Valjuksen vastaanotosta,
     kun toimeentulo on.
 - **Luku 8 Muutto ja loput (#170, `quests.gd luku_muutto`, `rikos/muutto_kajaani.gd`, testi `aja.sh scene
@@ -2355,7 +2363,10 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   LOPPU-merkintä. Loppujen 1–3 ja 7 jälkeen herätään Paapelin kuistilla (1–3: velka ja kuumuus nollassa) ja ovi kysyy
   taas; loppujen 4–6 jälkeen jatketaan kämpän ovelta, ja kämppä on koti: ovesta ("Kotiin") kerrostaloyksiöön, jossa on
   Vaalan kämpän kalusteet, televisio ja purkamattomat muuttolaatikot (`kamppa_interior.gd` versio "kerrostalo"). Keskustan
-  kämpässä on myös makuuhuoneen ovi (kaks huonetta ja keittiö), ja lopun 6 jälkeen Helena on kotona ikkunan ääressä. Sängyllä
+  kämpässä on myös makuuhuoneen ovi (kaks huonetta ja keittiö), ja lopun 6 jälkeen Helena on kotona ikkunan ääressä. Kylpyhuoneen
+  ovesta pääsee suihkuun: yksin sama suihkupeli kuin mökillä (`suihku_game.gd`, lämmin vesi ei lopu, ja kotona oleva Helena huutaa ohjeet oven takaa), ja kun Helena on kotona, kerran päivässä **suihku kaksin** (`suihku_kaksin_game.gd`): vesi riittää
+  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (toinen pesee aina toista: tukka, hartiat ja yläselkä; Helena tulee pyyhkeessä, vetää verhon eteen ja näyttää uuteen kohtaan ensin mallia sankarille; verhon alaosa on maitomaista muovia) ja suihkun alla huuhdellaan. Helena tykkää
+  kuumemmasta vedestä kuin sankari, ja naapurin hana kylmentää veden. Sen jälkeen aamukahvit ikkunan luona. Sängyllä
   päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
   alkavat talosta. Omakotitalo ei muuta loppua, mutta jatko Paapelista (loput 1–3 ja 7) vie sen: 1 pankille,
   2 mopopojille, 3 ja 7 myyntiin (aamun tekstissä). Lopuissa 4–6 talo jää ("Hakakatu 14 on yhä sun").
@@ -2534,7 +2545,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
    johtoa jakajan navoista tulppiin sytytysjärjestyksessä 1-3-4-2 (navat myötäpäivään merkitystä ykkösestä); Q tai oikea
    nappi näyttää jakajan kannen läheltä ja laskee kädessä olevan johdon, väärällä tulpalla kone yskii. **Laturin hihna:**
    väännä laturia kangella ulospäin vetämällä hiirtä, ja kiristyspultti menee kiinni, kun kireys on vihreällä; liian
-   kireästä tulee moka, liian löysä vain luistaa. Kolmas moka aloittaa vaiheen alusta. Keskeytys (F tai Esc) säilyttää
+   kireästä tulee moka, liian löysä vain luistaa. Kolmas moka aloittaa vaiheen alusta. Keskeytys (F pohjassa) säilyttää
    valmiit vaiheet, ja ne näkyvät autossa myös pelin ulkopuolella (uusi akku, johdot paikoillaan). Amikset seisovat auton
    ympärillä ja huutelevat neuvoja, ja Jipe näyttää hallilamppua. Lopuksi Make starttaa ja kone käy, maine +1, ja amikset
    hiovat korin ja vetävät pohjamaalin.

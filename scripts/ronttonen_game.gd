@@ -12,7 +12,7 @@ extends Node3D
 ## Esikuva (docs/minipelien-grafiikka.md): pyöreä avoin piirakka, kuori ruista, täyte punaruskea (peruna, ruisjauho ja
 ## survottu puolukka sekaisin), reuna rypytetty käsin, paiston jälkeen voisula.
 ## Sijoitus: mokki_interior.gd:n lapsi kohdassa LEIVONTA. Pelin avaruus: origo työtason pinnalla leivinlaudan keskellä,
-## +X oikealle, -Z seinään (pelaajasta poispäin), +Z pelaajaan. F / Esc keskeyttää. Humalassa käsi huojuu.
+## +X oikealle, -Z seinään (pelaajasta poispäin), +Z pelaajaan. F pohjassa keskeyttää. Humalassa käsi huojuu.
 ## finished(ok) kertoo, valmistuiko erä; laatu (0..1) on luettavissa sen jälkeen.
 
 const Looks := preload("res://scripts/looks.gd")
@@ -216,7 +216,7 @@ var _pallo_lento := -1.0
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
+	add_to_group("minipeli")
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()
 	_cam.fov = FOV
@@ -1349,7 +1349,7 @@ func _vaihe(p: String) -> void:
 	_klikit.clear()
 	_kasari.visible = p in ["voitelu", "valmis"]
 	_suti.visible = _kasari.visible
-	var f := Settings.cap("mount")
+	var f := Lopetus.cap()
 	match p:
 		"alku":
 			_sano("alku", 3.0)
@@ -1421,7 +1421,7 @@ func _process(delta: float) -> void:
 	_huutelu.askel(delta)
 	_himmennys = move_toward(_himmennys, _himm_kohde, delta * 3.5)
 	_fade.color.a = _himmennys
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty():
 		_valmis(false)
 		return
 	if autopilot:

@@ -305,6 +305,11 @@ func run() -> void:
 	main._talk_box.close()
 	await _frames(4)
 	_ok(not si.helena.visible, "lupauksen jälkeen Helena lähti Siitarista")
+	_ok(main.state == "cutscene", "lupauksen halaus alkaa (%s)" % main.state)
+	var th := Time.get_ticks_msec()
+	while main.state == "cutscene" and Time.get_ticks_msec() - th < 40000:
+		await get_tree().process_frame
+	_ok(main.state == "in_siitari" and not si.helena.visible, "halauksen jälkeen Siitarissa ilman Helenaa (%s)" % main.state)
 	print("TH luku 5 lopussa: %s" % _rivit())
 	_ok(bool(_luku("5. Helena").get("done", false)) and not h.siitarissa(), "luku 5 tehty, Helena Kajaanissa")
 	# Tallennus.

@@ -230,8 +230,8 @@ func _ohjeteksti() -> String:
 	if _zoom > 0.5:
 		return "%s %s   %s zoomi   %s tarkennus   %s naksauta kieltä" % [Settings.cap("interact"), "laukaise" if _viritetty else "kelaa filmi", Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("bell")]
 	if not _viritetty and kuvia < FILMI:
-		return "%s kelaa filmi   %s pidä pohjassa: etsin   %s lopeta" % [Settings.cap("interact"), Settings.cap("jump"), Settings.cap("mount")]
-	return "%s pidä pohjassa: etsin   %s naksauta kieltä   %s lopeta" % [Settings.cap("jump"), Settings.cap("bell"), Settings.cap("mount")]
+		return "%s kelaa filmi   %s pidä pohjassa: etsin   %s lopeta" % [Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()]
+	return "%s pidä pohjassa: etsin   %s naksauta kieltä   %s lopeta" % [Settings.cap("jump"), Settings.cap("bell"), Lopetus.cap()]
 
 
 func _tilanne() -> String:

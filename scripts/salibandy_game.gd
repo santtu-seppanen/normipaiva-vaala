@@ -86,7 +86,7 @@ var _last_scorer := ""
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.seed = 9521
 	_build_hall()
 	_build_players()
@@ -527,8 +527,8 @@ func _process(delta: float) -> void:
 func tick(delta: float) -> void:
 	_narr_t -= delta
 	_pt += delta
-	if not bot and not auto and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and not auto and Lopetus.pyydetty(_phase != "loppu"):
+		_end(_phase != "loppu")
 		return
 	match _phase:
 		"alku":
@@ -1046,9 +1046,9 @@ func _update_keys() -> void:
 	elif _phase == "loppu":
 		_keys.set_text("%s jatka" % Settings.cap("interact"))
 	elif int(_ball.owner) == 0:
-		_keys.set_text("%s laukaus   %s syöttö   %s juoksu   %s lopeta" % [Settings.cap("interact"), Settings.cap("jump"), Settings.cap("sprint"), Settings.cap("mount")])
+		_keys.set_text("%s laukaus   %s syöttö   %s juoksu   %s lopeta" % [Settings.cap("interact"), Settings.cap("jump"), Settings.cap("sprint"), Lopetus.cap()])
 	else:
-		_keys.set_text("%s riisto   %s pyydä syöttöä   %s juoksu   %s lopeta" % [Settings.cap("interact"), Settings.cap("jump"), Settings.cap("sprint"), Settings.cap("mount")])
+		_keys.set_text("%s riisto   %s pyydä syöttöä   %s juoksu   %s lopeta" % [Settings.cap("interact"), Settings.cap("jump"), Settings.cap("sprint"), Lopetus.cap()])
 
 
 func _font() -> Font:

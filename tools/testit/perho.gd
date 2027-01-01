@@ -296,9 +296,7 @@ func run() -> void:
 	var saalis0: int = main.saalis.size()
 	var clock0: float = main.clock_min
 	for k in 3:  # F rannalla (yritetään muutaman kerran, jos painallus osuu ruutujen väliin)
-		Input.action_press("mount")
-		await _frames(2)
-		Input.action_release("mount")
+		await load("res://tools/testit/pida.gd").f(get_tree())
 		await _frames(2)
 		print("PH F painettu: tila %s" % (g._state if is_instance_valid(g) else "vapautettu"))
 		if not is_instance_valid(g) or g._state == "end":

@@ -79,12 +79,16 @@ func _init() -> void:
 
 
 func _ohje() -> String:
-	var lopeta := "%s lopeta" % Settings.cap("mount")
+	var lopeta := "%s lopeta" % Lopetus.cap()
 	if _vaihe == "kadessa":
 		return "%s lado kiukaaseen   %s takaisin lauteelle   %s" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), lopeta]
 	if tila.size() == Kiuas.PAIKKOJA and Kiuas.vanhoja(tila) == 0:
 		return "%s nosta kivi lauteelta   %s" % [Settings.cap("interact", "Hiiri vasen"), lopeta]
 	return "%s nosta rapautunut kivi pois   %s" % [Settings.cap("interact", "Hiiri vasen"), lopeta]
+
+
+func _peli_kesken() -> bool:
+	return _loppu < 0.0
 
 
 func _start() -> void:

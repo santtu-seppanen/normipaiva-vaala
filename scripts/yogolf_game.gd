@@ -166,7 +166,7 @@ func _asukas(q: Vector3) -> void:
 	k.text = HUUDOT[_rng.randi() % HUUDOT.size()]
 	Sfx.speak("muu", k.text)
 	Sfx.play_at(rata.to_global(q), "dog", -4.0)
-	get_tree().create_timer(4.5).timeout.connect(k.queue_free)
+	get_tree().create_timer(4.5, false).timeout.connect(k.queue_free)
 
 
 func _vilkuta(nimi: String) -> void:

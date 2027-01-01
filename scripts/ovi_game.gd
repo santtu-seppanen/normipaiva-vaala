@@ -106,7 +106,7 @@ func _ohje(t: String, toinen := "") -> String:
 	var r := "%s %s   " % [Settings.cap("interact", "Hiiri vasen"), t]
 	if toinen != "":
 		r += "%s %s   " % [Settings.cap("bell", "Hiiri oikea"), toinen]
-	return r + "%s lopeta" % Settings.cap("mount")
+	return r + "%s lopeta" % Lopetus.cap()
 
 
 func _setup_watchers() -> void:
@@ -114,6 +114,10 @@ func _setup_watchers() -> void:
 		var p: Vector3 = watcher_spots[who]
 		watcher_spots[who] = Vector3(p.x, TERASSI, p.z)
 	super()
+
+
+func _peli_kesken() -> bool:
+	return _loppu < 0.0
 
 
 func _start() -> void:

@@ -218,9 +218,7 @@ func _loppu() -> void:
 	var tulos := []
 	await _uusi()
 	_g.finished.connect(func(r: Dictionary) -> void: tulos.append(r))
-	Input.action_press("mount")
-	await _frames(3)
-	Input.action_release("mount")
+	await load("res://tools/testit/pida.gd").f(get_tree())
 	_ok(tulos.size() == 1 and tulos[0].quit, "lopetus kesken: quit (%s)" % str(tulos))
 	tulos.clear()
 	await _uusi()
