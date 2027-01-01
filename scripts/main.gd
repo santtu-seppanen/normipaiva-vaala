@@ -369,6 +369,7 @@ var arki: RefCounted  # luku 1 Arki: esittely, vieraan kanto, kuistin ilta (arki
 var kalle_keikka: RefCounted = KalleKeikka.new()  # Korpi-Kallen kantokeikka (kalle_keikka.gd, #162); game asetetaan _readyssä
 var tynnyri: RefCounted = TynnyriSauna.new()  # luku 3 Tynnyrisauna: tarvikkeet ja kuljetus (tynnyrisauna.gd, #164)
 var _journal: Control  # Normipäiväkirja ja reppu yhtenä vihkona (O / I), journal.gd
+var _pyora: CanvasLayer  # valintapyörä (Tab pohjassa), valintapyora.gd
 var _matkaopas: Control  # Matkaopas (B), matkaopas.gd; saadaan taksikuskilta
 var taneli_int: Node3D
 var retki_int: Node3D  # käynnissä olevan retken kohtaus (retket.gd), muuten null
@@ -484,7 +485,7 @@ var _msg_time := 0.0
 var _sus_box: Control
 var _sus_bar: ProgressBar
 var _minimap: Control
-var _inventory: Control  # reppu (I / Tab), inventory.gd
+var _inventory: Control  # reppu (I tai Tabin napautus), inventory.gd
 ## Santun RC-helikopteri (drone_game.gd): alusta mökin pihalla, Santtu tankkaa maassa, törmäys rikkoo päiväksi. Ilmakuvat kerätään
 ## kokoelmaksi (drone_photos), ja yksi kohteista on Korpi-Kallen pannu (m_kalle).
 const DRONE_CHARGE_S := 240.0  # tankkaus tyhjästä täyteen
@@ -662,6 +663,7 @@ const DialogueBox := preload("res://scripts/dialogue_box.gd")
 const TvKuva := preload("res://scripts/tv_kuva.gd")
 const TalkPrompt := preload("res://scripts/talk_prompt.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+const Valintapyora := preload("res://scripts/valintapyora.gd")
 var ball: Node3D
 var has_ball := false
 var _item_menu: PanelContainer
@@ -1155,6 +1157,9 @@ func _ready() -> void:
 	_matkaopas = Matkaopas.new()
 	_matkaopas.game = self
 	map_layer.add_child(_matkaopas)
+	_pyora = Valintapyora.new()
+	_pyora.game = self
+	add_child(_pyora)
 	_drone_parked = Node3D.new()
 	add_child(_drone_parked)
 	_drone_parked.position = _drone_pad(false) + Vector3(0, 0.16, 0)
@@ -9286,6 +9291,15 @@ func _vinkki_keys() -> void:
 		return
 	var ohita := ["hommat"] if hommat != null and hommat.active and hommat.all_done() else []
 	_show_message("Vinkki: " + Settings.key_hint(quests.seuraava_vinkki(tilat.firsts, quest_flag, ohita)), 7.0)
+
+
+## Valintapyörän (valintapyora.gd) saa auki, kun hahmo on vapaana jalan tai ajossa: samat ehdot kuin Walkmanilla ja puhelimella,
+## eikä maailmassa pelattava minipeli (ryhmä esc_lopettaa) ole kesken. Muualla Tab avaa repun heti kuten ennen.
+func pyora_ok() -> bool:
+	return state in NIGHT_STATES and _hud.visible and not get_tree().paused and not cutscene.busy and not _talk_box.is_open() \
+		and not _item_menu.is_open() and not _paper.visible and not _journal.visible and not _matkaopas.visible and not menu.visible \
+		and not CamCtl.typing and not CamCtl.need_mouse and not CamCtl.free_mouse and not CamCtl.loading and not Touch.active \
+		and get_tree().get_nodes_in_group("esc_lopettaa").is_empty()
 
 
 func _headphones_keys() -> void:
@@ -22255,7 +22269,7 @@ func _setup_input() -> void:
 var _hint_shown := ""
 
 
-## Näppäinohjerivin teksti: syö, reppu ja kartta; ulkona jalan juoksu, pyörällä spurtti, jarru ja kello.
+## Näppäinohjerivin teksti: valintapyörä, syö, reppu, kartta ja vinkki; ulkona jalan juoksu, pyörällä spurtti, jarru ja kello.
 ## Näppäimet asetuksista.
 func _help_text() -> String:
 	if cutscene.busy or not state in ["ulkona", "in_shop", "in_mokki", "in_taneli",
@@ -22267,11 +22281,18 @@ func _help_text() -> String:
 	var outside: bool = state == "ulkona"
 	if player == walker_out and outside:
 		parts.append(k.call("sprint", "juoksu"))
+	# Loput näppäimet (päiväkirja, Walkman, puhelin) näkyvät valintapyörässä: rivi pysyy yhdellä rivillä.
+	var pyora: bool = not Touch.active and Settings.action_key("wheel") != "—"
+	if pyora:
+		parts.append(k.call("wheel", "valintapyörä (pidä)"))
 	parts.append(k.call("eat", "syö"))
 	parts.append(k.call("inventory", "reppu"))
 	parts.append(k.call("map", "kartta"))
-	parts.append(k.call("journal", "päiväkirja"))
+	if not pyora:
+		parts.append(k.call("journal", "päiväkirja"))
 	parts.append(k.call("advice", "vinkki"))
+	if pyora:
+		return "   ".join(parts)
 	if headphones.found:
 		parts.append(k.call("headphones", "Walkman"))
 	if phone.found:
@@ -22286,9 +22307,15 @@ func _fix_hint_keys() -> void:
 		_hint_shown = Settings.key_hint(_hint.text)
 		_hint.text = _hint_shown
 	if _hint_bar != null:
-		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() and not _etsin_paalla else "")
+		_hint_bar.set_text(_hint.text if _hint.visible and _hint.is_visible_in_tree() and not _etsin_paalla and not _pyora_auki() else "")
 	if _help_bar != null:
-		_help_bar.set_text(_help_text() if not _etsin_paalla else "")
+		_help_bar.set_text(_help_text() if not _etsin_paalla and not _pyora_auki() else "")
+	if _msg != null:
+		_msg.self_modulate.a = 0.0 if _pyora_auki() else 1.0  # pyörä peittäisi viestin keskeltä; aika kuluu hitaasti, joten viesti ehtii lukea
+
+
+func _pyora_auki() -> bool:
+	return _pyora != null and _pyora.auki
 
 
 ## Kuvausoton ajaksi (rikos/getaway.gd, temput.gd) etsimen alta pois muu HUD: jäljelle jäävät viestit ja puhe, ja reitillä
@@ -23956,6 +23983,32 @@ func _maybe_screenshot() -> void:
 			vhi.main = self
 			add_child(vhi)
 			await vhi.run()
+		"mokkipyora", "mokkipyora_paikat":
+			# Valintapyörä (Tab) oikeilla näppäin- ja hiiritapahtumilla (tools/testit/valintapyora.gd).
+			var vpt: Node = load("res://tools/testit/valintapyora.gd").new()
+			vpt.main = self
+			vpt.shot_dir = path.get_base_dir()
+			add_child(vpt)
+			if scene == "mokkipyora_paikat":
+				await vpt.paikat()  # Kaisuan traktori ja Kajaani
+			else:
+				await vpt.run()
+			get_tree().quit()
+			return
+		"mokkiliikkuminen", "mokkiliikkuminen_vene", "mokkiliikkuminen_ralli":
+			# Kävely, FPS-näkymä, mopo, muskelivene ja ralliauto oikeilla näppäimillä ja hiirellä (tools/testit/liikkuminen.gd).
+			var lkt: Node = load("res://tools/testit/liikkuminen.gd").new()
+			lkt.main = self
+			lkt.shot_dir = path.get_base_dir()
+			add_child(lkt)
+			if scene == "mokkiliikkuminen_vene":
+				await lkt.vene()
+			elif scene == "mokkiliikkuminen_ralli":
+				await lkt.ralli()
+			else:
+				await lkt.run()
+			get_tree().quit()
+			return
 		"valikko_peru":
 			# Esinevalikon peruutus Q:lla joka valikossa (tools/testit/valikko_peru.gd).
 			var vpe: Node = load("res://tools/testit/valikko_peru.gd").new()
@@ -25392,6 +25445,7 @@ func _maybe_screenshot() -> void:
 				print("KALLE myynti %d: pontikka %d rahaa %.2f viesti '%s'" % [k, pontikka, money, _msg.text])
 		"mokkivaalajalan":
 			# Moposta jalan (F) lavan pihassa, kävely ovelle (vihje), rantaan (ei veteen), takaisin mopolle ja selkään.
+			Settings.values["walk_mode"] = 1  # botti kääntää kävelijää A/D:llä (vanha tapa)
 			_start_mopo()
 			var vl: Node3D = mopo_trip.vaala
 			var mp: CharacterBody3D = mopo_trip.mopo

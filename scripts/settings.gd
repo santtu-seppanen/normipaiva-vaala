@@ -28,17 +28,21 @@ const KEY_ROWS := [
 	[["left"], "Vasemmalle", [KEY_A, KEY_LEFT, 0]],
 	[["right"], "Oikealle", [KEY_D, KEY_RIGHT, 0]],
 	[["sprint"], "Juoksu / spurtti", [KEY_SHIFT, 0, 0]],
-	[["jump", "brake"], "Hyppy / jarru", [KEY_SPACE, 0, MOUSE_BASE + MOUSE_BUTTON_RIGHT]],
+	[["hop"], "Hyppy (jalan)", [KEY_SPACE, 0, 0]],
+	[["jump", "brake"], "Jarru, minipelien lisätoiminto", [KEY_SPACE, 0, MOUSE_BASE + MOUSE_BUTTON_RIGHT]],
 	[["interact"], "Toiminto", [KEY_E, 0, MOUSE_BASE + MOUSE_BUTTON_LEFT]],
 	[["mount"], "Pyörän selkään / pois", [KEY_F, 0, MOUSE_BASE + MOUSE_BUTTON_MIDDLE]],
 	[["eat"], "Syö", [KEY_T, 0, 0]],
 	[["bell"], "Soittokello / kello", [KEY_Q, 0, 0]],
 	[["map"], "Kartta", [KEY_M, 0, MOUSE_BASE + MOUSE_BUTTON_XBUTTON1]],
-	[["inventory"], "Reppu (vihkon reppusivu)", [KEY_I, KEY_TAB, MOUSE_BASE + MOUSE_BUTTON_XBUTTON2]],
+	[["wheel"], "Valintapyörä (napautus: reppu)", [KEY_TAB, 0, 0]],
+	[["inventory"], "Reppu (vihkon reppusivu)", [KEY_I, 0, MOUSE_BASE + MOUSE_BUTTON_XBUTTON2]],
 	[["journal"], "Päiväkirja (vihkon tarinasivu)", [KEY_O, 0, 0]],
 	[["advice"], "Vinkki: mitä seuraavaksi", [KEY_R, 0, 0]],
 	[["guide"], "Matkaopas", [KEY_B, 0, 0]],
 	[["camera"], "Kamera (FPS / 3. persoona)", [KEY_V, 0, 0]],
+	[["look_behind"], "Katso taakse (pidä pohjassa)", [KEY_C, 0, 0]],
+	[["steer_hold"], "Hiiriohjaus ajossa (pidä pohjassa)", [KEY_X, 0, 0]],
 	[["headphones"], "Walkman: soita / seis", [KEY_H, 0, 0]],
 	[["next_song"], "Walkman: seuraava kasetti", [KEY_N, 0, 0]],
 	[["phone"], "Puhelin: soita / tauko", [KEY_P, 0, 0]],
@@ -51,6 +55,8 @@ const KEY_ROWS := [
 	[["drone_home"], "RC-helikopteri: Santtu lentää kotiin", [KEY_H, 0, 0]],
 	[["drone_photo"], "RC-helikopteri: kuva", [KEY_P, KEY_ENTER, 0]],
 ]
+## Rivit, joilla saa olla sama näppäin, koska niitä ei käytetä samaan aikaan (kävely ja ajo, kävely ja RC-helikopteri).
+const SAMA_SALLITTU := [["hop", "jump"], ["headphones", "drone_home"], ["phone", "drone_photo"], ["look_behind", "drone_down"]]
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "Hiiri vasen", MOUSE_BUTTON_RIGHT: "Hiiri oikea", MOUSE_BUTTON_MIDDLE: "Rullan painallus",
 	MOUSE_BUTTON_WHEEL_UP: "Rulla ylös", MOUSE_BUTTON_WHEEL_DOWN: "Rulla alas", MOUSE_BUTTON_XBUTTON1: "Hiiri sivu 1",
 	MOUSE_BUTTON_XBUTTON2: "Hiiri sivu 2"}
@@ -74,11 +80,16 @@ var values := {
 	"vol_sfx": 0.9,
 	"vol_ambience": 0.8,
 	"vol_music": 0.8,
-	"mouse_sens": 1.0,
+	# Liikkuminen ja hiiri (cam_ctl.gd), valinnat kuten GTA V:ssä ja Red Dead Redemption 2:ssa:
+	"mouse_sens": 1.0,  # kolmas persoona
+	"mouse_sens_fps": 1.0,  # FPS-näkymä ja minipelien tähtäys
 	"invert_y": false,
-	"auto_recenter": true,
 	"mouse_look": true,
-	"mouse_steer": false,  # hiiri ohjaa kulkusuuntaa (FPS-tyyli), W/S eteen ja taakse
+	"walk_mode": 0,  # KAVELY: 0 kameran suuntaan, 1 hahmon suuntaan (A/D kääntää), 2 hiiri kääntää hahmoa
+	"run_toggle": false,  # juoksu: näppäin pohjassa tai yhdellä painalluksella päälle ja pois
+	"auto_recenter_walk": true,
+	"mouse_drive": false,  # hiiri ajossa: false = kiertää kameraa, true = ohjaa ajoneuvoa
+	"auto_recenter": true,  # kamera palaa taakse ajossa
 	"mouse_steer_indoor": false,  # sisätiloissa hiiri kääntää hahmoa (muuten W/A/S/D ruudun suuntiin, kursori vapaana)
 	# Päivitystarkistus (paivitys.gd, #527):
 	"update_asked": false,  # lupa kysytty päävalikossa (kerran)
@@ -89,6 +100,9 @@ var values := {
 	"update_found": {},  # kesken pelin löytynyt versio odottaa päävalikkoa
 	"keys": {},  # vaihdetut näppäimet: KEY_ROWS-rivin ensimmäinen toiminto -> [näppäin1, näppäin2, hiiri] (0 = ei mitään)
 }
+const KAVELY := ["Kameran suuntaan", "Hahmon suuntaan (A/D kääntää)", "Hiiri kääntää hahmoa"]
+const JUOKSU := ["Näppäin pohjassa", "Yksi painallus"]
+const HIIRI_AJOSSA := ["Kiertää kameraa", "Ohjaa ajoneuvoa"]
 var _hint_re := RegEx.create_from_string(r"\[(Shift\+)?([A-Z])\]")
 ## Tosi, jos tämä käynnistys tallensi yhteensopivan grafiikan pysyväksi (Windowsin varakäynnistin).
 var renderer_auto_saved := false
@@ -118,11 +132,14 @@ func _ready() -> void:
 		# Vanha kolmiportainen laatu (0 matala – 2 korkea): siirretään asteikolle, jonka alussa on erittäin matala.
 		if cfg.has_section_key("settings", "quality") and not cfg.has_section_key("settings", "quality_levels"):
 			values.quality = mini(values.quality + 1, QUALITY.size() - 1)
+		_siirra_liikkuminen(cfg)
 	# Windowsin varakäynnistin (Normipaiva (yhteensopiva).bat) käynnistää OpenGL:llä: muistetaan valinta,
 	# jotta jatkossa myös pelkkä Normipaiva.exe toimii koneilla, joilla Vulkan kaatuu.
 	if OS.get_name() == "Windows" and renderer_current() == 1 and renderer_saved() != 1:
 		set_renderer(1)
 		renderer_auto_saved = true
+	_siirra_tab()
+	_siirra_uudet()
 	apply()
 	apply_keys()
 
@@ -177,6 +194,59 @@ func save() -> void:
 	cfg.save(PATH)
 
 
+## Ennen valintapyörää vaihdetut näppäimet: Tab oli repun toinen näppäin, ja se siirtyy pyörälle (napautus avaa repun kuten
+## ennenkin). Jos pelaaja on antanut Tabin muulle toiminnolle, se jää sille ja pyörä on ilman näppäintä, kunnes sille valitaan.
+func _siirra_tab() -> void:
+	var k: Dictionary = values.keys
+	if k.is_empty() or k.has("wheel"):
+		return
+	var vapaa := true
+	for t: String in k:
+		var rivi: Array = (k[t] as Array).duplicate()
+		for i in rivi.size():
+			if int(rivi[i]) == KEY_TAB:
+				if t == "inventory":
+					rivi[i] = 0
+				else:
+					vapaa = false
+		k[t] = rivi
+	k["wheel"] = [KEY_TAB if vapaa else 0, 0, 0]
+
+
+## Ennen kävelytapoja (1/2027) tallennetut asetukset: "hiiri ohjaa kulkusuuntaa" jää päälle sekä kävelyyn että ajoon, ja uudet
+## säätimet alkavat vanhojen arvoista.
+func _siirra_liikkuminen(cfg: ConfigFile) -> void:
+	if cfg.has_section_key("settings", "walk_mode"):
+		return
+	if cfg.get_value("settings", "mouse_steer", false):
+		values.walk_mode = 2
+		values.mouse_drive = true
+	values.mouse_sens_fps = values.mouse_sens
+	values.auto_recenter_walk = values.auto_recenter
+
+
+## Ennen hypyn omaa riviä, taakse katsomista ja hiiriajoa vaihdetut näppäimet: hyppy jää sille näppäimelle, joka sillä oli
+## (oikea nappi oli vain oletus, joten se jää jarrulle), ja uusi rivi jää tyhjäksi, jos pelaaja käyttää sen näppäintä muuhun.
+func _siirra_uudet() -> void:
+	var k: Dictionary = values.keys
+	if k.is_empty() or k.has("hop"):
+		return
+	var h: Array = (k.get("jump", [KEY_SPACE, 0, 0]) as Array).duplicate()
+	if h.size() > 2 and int(h[2]) == MOUSE_BASE + MOUSE_BUTTON_RIGHT:
+		h[2] = 0
+	k["hop"] = h
+	for uusi: Array in [["look_behind", KEY_C], ["steer_hold", KEY_X]]:
+		var vapaa := true
+		for t: String in k:
+			if not _sama_sallittu(t, uusi[0]) and (k[t] as Array).any(func(x: Variant) -> bool: return int(x) == int(uusi[1])):
+				vapaa = false
+		k[uusi[0]] = [uusi[1] if vapaa else 0, 0, 0]
+
+
+static func _sama_sallittu(a: String, b: String) -> bool:
+	return SAMA_SALLITTU.any(func(p: Array) -> bool: return a in p and b in p)
+
+
 ## KEY_ROWS-rivin näppäimet [1, 2, 3] (fyysiset näppäinkoodit tai MOUSE_BASE + hiiren nappi, 0 = tyhjä). Vanhoissa
 ## tallennuksissa on kaksi paikkaa: kolmas (hiiri) tulee oletuksista.
 func keys_of(row: int) -> Array:
@@ -198,7 +268,8 @@ func bind_key(row: int, slot: int, code: int) -> String:
 	if code != 0:
 		for r in table.size():
 			for s in SLOTS:
-				if table[r][s] == code and not (r == row and s == slot):
+				if table[r][s] == code and not (r == row and s == slot) \
+						and not _sama_sallittu(KEY_ROWS[r][0][0], KEY_ROWS[row][0][0]):
 					table[r][s] = 0
 					if r != row:
 						moved = KEY_ROWS[r][1]

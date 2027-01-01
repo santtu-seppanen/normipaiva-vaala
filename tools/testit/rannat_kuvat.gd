@@ -23,6 +23,7 @@ func run() -> void:
 	_mittaa(vl)
 	if shot_dir == "":
 		return
+	await _minikartta(vl)
 	var cam := Camera3D.new()
 	cam.fov = 55.0
 	cam.far = 4000.0
@@ -60,6 +61,24 @@ func run() -> void:
 		for i in 15:
 			await get_tree().process_frame
 		await Ruutu.kuva(self, shot_dir.path_join("rannat_%s.png" % nimi))
+
+
+## Satama minikartan leivotusta kuvasta: aallonmurtajien pitää näkyä siinä.
+func _minikartta(vl: Node3D) -> void:
+	var mk: Control = main._minimap
+	if mk.vaala == null:
+		mk.vaala = vl
+	if not mk._vaala_texs.has(vl.alue):  # tutka on testissä piilossa, joten se ei leivo kuvaansa itse
+		var piirto := RenderingServer.render_loop_enabled  # --nopea pitää piirron pois, ja leivonta odottaa piirrettyä ruutua
+		RenderingServer.render_loop_enabled = true
+		await mk._bake_vaala()
+		RenderingServer.render_loop_enabled = piirto
+	var img: Image = mk._vaala_texs[vl.alue][0].get_image()
+	var p: Vector2 = (Vector2(vl.data.satama.x, vl.data.satama.z) - mk._vaala_texs[vl.alue][1]) * mk.VAALA_TEX_SCALE
+	var r := Rect2i(Vector2i(p) - Vector2i(110, 70), Vector2i(220, 200)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	img = img.get_region(r)
+	img.resize(r.size.x * 4, r.size.y * 4, Image.INTERPOLATE_NEAREST)
+	img.save_png(shot_dir.path_join("rannat_minikartta.png"))
 
 
 ## Tasaisesti kartalta poimittuja rantapisteitä (Oulujärven rantaa kylän ulkopuolella).

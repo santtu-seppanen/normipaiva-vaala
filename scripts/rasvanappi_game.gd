@@ -337,7 +337,7 @@ func _camera_toggle() -> void:
 		Sfx.play("cloth", -12.0, 1.3)
 
 
-## Hiiriohjaus FPS-näkymässä, kun asetuksista on valittu hiiri ohjaa kulkusuuntaa (FPS-tyyli, ulkona tai sisällä):
+## Hiiriohjaus FPS-näkymässä kuten kävellessä (cam_ctl.gd), ellei kävelyksi ole valittu vanhaa "hahmon suuntaan" -tapaa:
 ## hiiren sivuliike kääntää konttaajaa, pystyliike kallistaa katsetta, A/D sivuttain ja vasen nappi tökkää.
 const DARK_MODES := ["sammutus", "pimea", "nimi", "vastaus", "nuolu", "puhelu"]
 const MOUSE_SENS := 0.0032  # kuten cam_ctl.gd
@@ -350,7 +350,7 @@ var _cam_saved: Array = []  # CamCtl: fps, yaw, pitch (V ja hiiri eivät saa muu
 
 func _mouse_fps() -> bool:
 	return _hall != null and _hall.fps and _mode in DARK_MODES and not Touch.active \
-		and (Settings.get_v("mouse_steer") or Settings.get_v("mouse_steer_indoor"))
+		and (int(Settings.get_v("walk_mode")) != 1 or Settings.get_v("mouse_steer_indoor"))
 
 
 func _mouse_capture() -> void:
@@ -369,9 +369,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused or not _mouse_on or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event is InputEventMouseMotion and _mode == "pimea":
-		var sens: float = MOUSE_SENS * Settings.get_v("mouse_sens")
+		var sens: float = MOUSE_SENS * Settings.get_v("mouse_sens_fps")
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
-		mouse_look(event.relative * Vector2(sens, sens * inv))
+		mouse_look(CamCtl.liike(event) * Vector2(sens, sens * inv))
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click = true
 

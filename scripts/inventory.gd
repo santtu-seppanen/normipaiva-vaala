@@ -1,5 +1,5 @@
 extends Control
-## Reppu (R tai Tab): Normipäiväkirjan (journal.gd) "Reppu"-sivu. Vihko, välilehdet, otsikko, näppäimet ja tauko ovat
+## Reppu (I tai Tabin napautus): Normipäiväkirjan (journal.gd) "Reppu"-sivu. Vihko, välilehdet, otsikko, näppäimet ja tauko ovat
 ## päiväkirjan: tämä Control on sen lapsi ja piirtää vain sivut (viivat, kierrerenkaat ja käsiala samat kuin päiväkirjassa).
 ## Vasemmalla sivulla polaroid pelaajan 3D-hahmosta (kääntyy katsomaan hiirtä) ja käsin kirjoitetut tiedot: rahat ja
 ## tilanne, kauppalista, jemmat ja tarinan tehtävät. Oikealla sivulla SLOTS tavaran taskut 4 x 4 -ruudukossa (eväät mukaan
@@ -850,6 +850,40 @@ static func _paint(img: Image, id: String, tint: Color) -> void:
 				_r(img, 4, 7 + k * 2, 8, 1, Color(0.55, 0.5, 0.42))
 			_r(img, 3, 11, 3, 3, Color(0.78, 0.14, 0.1))
 			_r(img, 8, 12, 4, 1, Color(0.15, 0.2, 0.55))
+		"kartta":  # taitettu maastokartta: metsää, järvi, tie ja punainen rasti (valintapyörä)
+			_r(img, 1, 3, 14, 11, Color(0.94, 0.9, 0.76))
+			_r(img, 2, 4, 3, 5, Color(0.55, 0.72, 0.42))
+			_r(img, 11, 4, 3, 3, Color(0.55, 0.72, 0.42))
+			_r(img, 7, 8, 7, 5, Color(0.42, 0.66, 0.88))
+			_r(img, 9, 7, 3, 1, Color(0.42, 0.66, 0.88))
+			_r(img, 2, 10, 4, 1, Color(0.55, 0.36, 0.2))
+			_r(img, 5, 11, 1, 2, Color(0.55, 0.36, 0.2))
+			_r(img, 5, 3, 1, 11, Color(0.8, 0.75, 0.6))
+			_r(img, 10, 3, 1, 11, Color(0.8, 0.75, 0.6))
+			for k in 3:
+				_r(img, 6 + k, 4 + k, 1, 1, Color(0.85, 0.1, 0.08))
+				_r(img, 8 - k, 4 + k, 1, 1, Color(0.85, 0.1, 0.08))
+		"paivakirja":  # Normipäiväkirja: ruskea nahkakansi, kierre vasemmalla, keltainen nimiö ja värilliset välilehdet
+			_r(img, 12, 2, 3, 3, Color(0.85, 0.35, 0.25))
+			_r(img, 12, 6, 3, 3, Color(0.25, 0.55, 0.75))
+			_r(img, 12, 10, 3, 3, Color(0.9, 0.7, 0.15))
+			_r(img, 3, 1, 10, 14, Color(0.42, 0.25, 0.14))
+			_r(img, 3, 1, 10, 1, Color(0.58, 0.38, 0.23))
+			_r(img, 5, 4, 6, 4, Color(0.95, 0.88, 0.62))
+			_r(img, 6, 5, 4, 1, Color(0.2, 0.22, 0.45))
+			_r(img, 6, 6, 3, 1, Color(0.2, 0.22, 0.45))
+			for y0 in [2, 5, 8, 11, 13]:
+				_r(img, 1, y0, 3, 1, Color(0.8, 0.82, 0.85))
+		"vinkki":  # hehkulamppu: keltainen kupu, hehkulanka ja kierrekanta
+			_c(img, 8.0, 6.0, 5.2, Color(1.0, 0.86, 0.3))
+			_c(img, 6.6, 4.6, 1.7, Color(1.0, 0.97, 0.8))
+			_r(img, 6, 10, 4, 2, Color(1.0, 0.78, 0.22))
+			_r(img, 7, 7, 1, 4, Color(0.75, 0.42, 0.08))
+			_r(img, 9, 7, 1, 4, Color(0.75, 0.42, 0.08))
+			_r(img, 8, 7, 1, 1, Color(0.75, 0.42, 0.08))
+			_r(img, 6, 12, 4, 1, Color(0.72, 0.74, 0.78))
+			_r(img, 6, 13, 4, 1, Color(0.5, 0.52, 0.56))
+			_r(img, 7, 14, 2, 1, Color(0.3, 0.3, 0.33))
 		"matkaopas":  # taskuopas: punainen kangaskansi, valkoinen sivureuna ja kultainen kompassiruusu
 			_r(img, 3, 1, 10, 14, Color(0.98, 0.95, 0.86))
 			_r(img, 2, 1, 10, 14, Color(0.72, 0.17, 0.14))
