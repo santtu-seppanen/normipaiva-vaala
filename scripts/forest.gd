@@ -181,7 +181,11 @@ static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByt
 	var nx: int = clear.get("nx", 0)
 	var nz: int = clear.get("nz", 0)
 	var thin: Dictionary = clear.get("thin", {})
-	var aukiot: Array = clear.get("aukiot", [])
+	var aukiot := {}  # 8 m:n ruutu -> siihen osuvat aukiot (yksi haku puuta kohden, vaikka aukioita olisi kymmeniä)
+	for au: Array in clear.get("aukiot", []):
+		for gx in range(floori((au[0].x - au[1]) / 8.0), floori((au[0].x + au[1]) / 8.0) + 1):
+			for gz in range(floori((au[0].y - au[1]) / 8.0), floori((au[0].y + au[1]) / 8.0) + 1):
+				aukiot.get_or_add(Vector2i(gx, gz), []).append(au)
 	for i in a.size() / 4:
 		var x := a[i * 4]
 		var z := a[i * 4 + 2]
@@ -198,7 +202,7 @@ static func _clear_trees(raw_a: PackedByteArray, clear: Dictionary) -> PackedByt
 			if d < 1.0:
 				var keep: float = lerpf(float(thin.keep), 1.0, d * d)
 				gone = float(absi(hash(Vector2i(roundi(x * 10.0), roundi(z * 10.0)))) % 1000) / 1000.0 >= keep
-		for au in aukiot:
+		for au: Array in aukiot.get(Vector2i(floori(x / 8.0), floori(z / 8.0)), []):
 			if Vector2(x, z).distance_squared_to(au[0]) < float(au[1]) * float(au[1]):
 				gone = true
 		if gone:

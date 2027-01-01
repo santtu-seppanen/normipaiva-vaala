@@ -1,6 +1,6 @@
 extends Node
 ## Vaalan kylän ja Oulujärven rantaviivat (tools/kartta/vaala_rannat.py, vaala.gd _lue_rannat) ilmasta ja rannalta. Mittaa rantaviivan
-## taittumat. Ajo: aja.sh scene rannat_kuvat.
+## taittumat. Ajo: aja.sh scene rannat_kuvat [--vain=satama].
 
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 
@@ -33,14 +33,21 @@ func run() -> void:
 	print("RANNAT satama %s, uitto %s, lava %s" % [sat, uit, vl.data.lava.keys()])
 	var paikat := {
 		"satama_ilma": [sat, Vector3(60, 90, 120), 0.0], "satama_murtaja": [sat + Vector2(-50, 60), Vector3(30, 45, 50), 0.0],
+		"satama_murtaja_karki": [sat + Vector2(-12, 138), Vector3(-9, 3.2, 11), 0.0], "satama_murtaja_juuri": [sat + Vector2(37, 62), Vector3(-3, 2.2, -11), 0.0],
 		"uitto_ilma": [Vector2(uit.x, uit.z), Vector3(70, 80, 100), 0.0], "uitto_ranta": [Vector2(uit.x, uit.z), Vector3(14, 4, 14), 0.0],
 	}
 	var rannat := _rantoja(vl)
 	for i in rannat.size():
 		paikat["ranta%d_ilma" % i] = [rannat[i], Vector3(50, 70, 80), 0.0]
 		paikat["ranta%d_lahi" % i] = [rannat[i], Vector3(12, 5, 14), 0.0]
+	var vain := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--vain="):
+			vain = arg.trim_prefix("--vain=")
 	var viime := Vector2.INF
 	for nimi: String in paikat:
+		if not nimi.begins_with(vain):
+			continue
 		var c: Vector2 = paikat[nimi][0]
 		var maa := Vector3(c.x, maxf(vl.h(c.x, c.y), vl.water_level), c.y)
 		if c != viime:  # kartta rakentuu mopon ympäriltä

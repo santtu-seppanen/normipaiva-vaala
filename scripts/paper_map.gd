@@ -1000,7 +1000,7 @@ func _load_nv() -> void:
 		x0 = vl._x0
 		z0 = vl._z0
 		cell = vl._cell
-		codes = vl._codes
+		codes = vl.kartan_koodit()
 	else:
 		var f := FileAccess.open(maasto_path, FileAccess.READ)
 		nx = f.get_32()

@@ -156,6 +156,24 @@ func _run() -> void:
 	print("KUPLAT vihje %s, kupla %s" % [vihje, va])
 	if v.text == "" or va.intersects(vihje):
 		_vika("kupla jäi toimintovihjeen päälle")
+	v.queue_free()
+	# Leveä ruutuviesti puhujan pään päällä (V-334): kupla menee hahmon viereen, ei vartalon päälle eikä jalkojen alle.
+	var paa := cam.unproject_position(Vector3(0, 2.1, 0))
+	Bubble.hud_rects = [Rect2(30.0, 20.0, vp.size.x - 60.0, paa.y)]
+	kuplat[0].text = "Halot on kuistin päässä, hae sieltä."
+	odotti = 0.0
+	while kuplat[0].text == "" and odotti < 8.0:
+		await get_tree().process_frame
+		odotti += get_process_delta_time()
+	for i in 5:
+		await get_tree().process_frame
+	var ka: Rect2 = kuplat[0]._alue(cam, ceilf(kuplat[0].text.length() / 17.0))
+	var olka := absf(cam.unproject_position(Vector3(0.25, 1.4, 0)).x - paa.x)
+	var lantio := cam.unproject_position(Vector3(0, 0.9, 0)).y
+	print("KUPLAT leveä viesti: kupla %s, puhuja x %.0f, lantio y %.0f" % [ka, paa.x, lantio])
+	if kuplat[0].text == "" or ka.intersects(Bubble.hud_rects[0]) or (ka.position.x < paa.x + olka and ka.end.x > paa.x - olka) or ka.position.y > lantio:
+		_vika("leveän viestin alta siirtynyt kupla ei ole puhujan vieressä")
+	await _shot("levea_viesti")
 	Bubble.hud_rects = []
 	print("KUPLAT valmis, %d vikaa" % vikoja)
 	get_tree().quit()

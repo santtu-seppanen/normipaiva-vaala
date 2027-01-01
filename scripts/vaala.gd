@@ -53,6 +53,7 @@ const Pihaesineet := preload("res://scripts/pihaesineet.gd")
 const Pihatyokalut := preload("res://scripts/pihatyokalut.gd")
 const Mankka := preload("res://scripts/mankka.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
+const Aallonmurtaja := preload("res://scripts/aallonmurtaja.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
 const Liikkeet := preload("res://scripts/vaala_liikkeet.gd")
@@ -292,6 +293,8 @@ func _init(p_alue := "") -> void:
 	_far = f.get_buffer(_fnx * _fnz * 4).to_float32_array()
 	if f.get_buffer(4) == "RAN1".to_ascii_buffer():
 		_lue_rannat(f)
+	if yksi and alue == "vaala":
+		Aallonmurtaja.maasto_pois(self, WATER)
 	for i in road.size():
 		var key := Vector2i(floori(road[i][0] / 20.0), floori(road[i][2] / 20.0))
 		if not _road_grid.has(key):
@@ -687,6 +690,7 @@ const MOKKI_FADE := 40.0
 ## Rannan vesipisteet ovat tätä matalammassa (piste q -> nosto pohjasta, m), jotta maan ja veden leikkaus seuraa järven oikeaa
 ## rantaviivaa (_pehmenna_ranta). Vedenpinta kohdassa q = _h[q] + 1,2 - nosto (_vesipinta).
 var _ranta_nosto := {}
+var _murtaja_ruudut := {}  # ruutu -> maankäyttö ennen kuin aallonmurtaja.gd muutti sen vedeksi
 var _nosto_ruudukko: Array = []  # ruudukko, jossa tiedoston nostot on annettu: [_nx, _x0, _z0] (ennen laajennusta)
 ## Maaston korkeusliukuma levenee tähän, kun reitti on kauempana (oikean alueen reunassa mökin korkeusmalli ja Vaalan
 ## maasto eroavat jopa 10 m: 40 m:n liukumasta tuli jyrkänne). Koodit (vesi, pelto) käyttävät silti MOKKI_FADE:a.
@@ -3493,8 +3497,18 @@ func boat_free(x: float, z: float) -> bool:
 	return true
 
 
+## Maankäytön ruudukko karttoja varten (tutka ja paperikartta): aallonmurtajat ovat maata, vaikka maastossa niiden ruudut ovat vettä.
+func kartan_koodit() -> PackedByteArray:
+	if _murtaja_ruudut.is_empty():
+		return _codes
+	var c := _codes.duplicate()
+	for q: int in _murtaja_ruudut:
+		c[q] = _murtaja_ruudut[q]
+	return c
+
+
 ## Veneen alue: vesiruudut, joihin pääsee laiturilta 4-naapuruudun täytöllä, kun rannan ja kaikkien ei-vesiruutujen
-## viereiset ruudut, lavan aidan (3 m) ja Oulujoen sillan (20 m) ympäristö on jätetty pois.
+## viereiset ruudut, lavan aidan (3 m) ja Oulujoen sillan (20 m) ja satama-altaan aallonmurtajien (6 m) ympäristö on jätetty pois.
 func _boat_mask() -> PackedByteArray:
 	if _memo.has(alue + "/boat"):
 		return _memo[alue + "/boat"]
@@ -3513,6 +3527,8 @@ func _boat_mask() -> PackedByteArray:
 	for br in data.bridges:
 		for q in range(int(br[0]), int(br[1]) + 1):
 			_sat_block(blocked, Vector2(road[q][0], road[q][2]), 20.0)
+	if not _murtaja_ruudut.is_empty():
+		Aallonmurtaja.venelta_pois(func(p: Vector2, r: float) -> void: _sat_block(blocked, p, r))
 	var mask := PackedByteArray()
 	mask.resize(_nx * _nz)
 	var d := Vector2(sd.dir[0], sd.dir[1])
@@ -3660,6 +3676,7 @@ func _build_satama() -> void:
 	Muskelivene.build(satama_boat)
 	_veneen_koydet(satama_boat, dock, satama_boat_tf)
 	_sat_shore(d, root, wy)
+	Aallonmurtaja.rakenna(self)
 	_sat_park(sd, d, side, yaw)
 	# Kyltti kahdella tolpalla pihan ja laiturin rajalla.
 	var sp := root - d * 4.0 + side * 5.6

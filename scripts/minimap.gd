@@ -279,7 +279,7 @@ func _bake_vaala() -> void:
 		Color(0.4, 0.48, 0.32), Color(0.5, 0.5, 0.42), Color(0.5, 0.5, 0.42), Color(0.45, 0.42, 0.38)]
 	var px := PackedByteArray()
 	px.resize(nx * nz * 3)
-	var codes: PackedByteArray = vaala._codes
+	var codes: PackedByteArray = vaala.kartan_koodit()
 	for q in nx * nz:
 		var col: Color = pal[mini(codes[q], 7)]
 		px[q * 3] = int(col.r * 255.0)

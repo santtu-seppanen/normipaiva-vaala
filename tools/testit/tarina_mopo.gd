@@ -7,6 +7,7 @@ extends Node
 
 const Quests := preload("res://scripts/quests.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
+const Ruutu := preload("res://tools/testit/ruutu.gd")
 
 var main
 var vikoja := 0
@@ -22,6 +23,13 @@ func _ok(cond: bool, t: String) -> void:
 		print("TM OK " + t)
 	else:
 		_vika(t)
+
+
+func _kuvapolku(nimi: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			return a.substr(7).replace(".png", "_" + nimi + ".png")
+	return "user://tarina_mopo_" + nimi + ".png"
 
 
 func _t():
@@ -155,6 +163,11 @@ func run() -> void:
 	var mp = main.mopo_trip.mopo if main.mopo_trip != null else null
 	_ok(mp != null and main.player == mp, "K13 avainten jälkeen samassa istunnossa mopon selkään: player %s" % main.player.name)
 	if mp != null and main.player == mp:
+		await _odota(2.0)
+		var kam := get_viewport().get_camera_3d()
+		var vali: float = kam.global_position.distance_to(mp.global_position)
+		_ok(vali > 3.0, "V-647 kamera mahtuu mopon taakse mökin takana: %.1f m" % vali)
+		await Ruutu.kuva(self, _kuvapolku("mopon_selassa"))
 		main._mopo_dismount()
 		main._mopo_home()
 	await _odota(0.3)
