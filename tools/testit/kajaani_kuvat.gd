@@ -10,6 +10,7 @@ const B := preload("res://scripts/build.gd")
 
 var out := "user://kajaani"
 var only := ""
+var kujat := false  # --kujat (--vrt:n kanssa): kävely kujien läpi (kajaanin_kujat.gd) ennen kuvia
 var vrt := ""  # --vrt=<json>: vertailukuvat [{"nimi", "kamera": [x, z, korkeus maasta], "kohde": [x, z, korkeus maasta], "fov"}]
 var cam: Camera3D
 var k: Node3D
@@ -19,6 +20,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vain="):
 			only = a.trim_prefix("--vain=")
+		elif a == "--kujat":
+			kujat = true
 		elif a.begins_with("--vrt="):
 			vrt = a.trim_prefix("--vrt=")
 		elif not a.begins_with("--"):
@@ -542,6 +545,8 @@ func _run() -> void:
 		shots.append(["torikoju%02d" % i, kt * Vector3(1.0, 1.75, 1.75), kt * Vector3(-0.25, 0.75, 0.0), 62.0])
 	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
 	if vrt != "":
+		if kujat:
+			await load("res://tools/testit/kajaanin_kujat.gd").kavelyt(self, k)
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):
 			var vk: Array = e.get("kamera", [0.0, 0.0, 1.7])
 			var vo: Array = e.get("kohde", [0.0, 0.0, 4.0])
@@ -745,6 +750,8 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 	cam.current = true
 	cam.fov = fov
 	cam.look_at_from_position(from, to)
+	if k != null and not k.active:
+		k._cull(1.0)  # paikallaan olevat hahmot näkyviin myös ilman liikennettä (--vrt)
 	for i in 6:
 		await get_tree().process_frame
 	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/" + name + ".png")
@@ -818,6 +825,8 @@ func _sight_blocked(a: Vector2, b: Vector2, skip: int) -> bool:
 
 
 func _in_building(p: Vector2) -> bool:
+	if Kajaani.Kujat.kaytavassa(p):
+		return false
 	for poly: PackedVector2Array in k._bld_polys:
 		if Geometry2D.is_point_in_polygon(p, poly):
 			return true

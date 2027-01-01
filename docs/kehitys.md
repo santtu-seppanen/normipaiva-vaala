@@ -163,6 +163,11 @@ rako naulaan alle 2 mm, käsi ei laudan sisällä) ja kuvaa ne viidestä suunnas
 Santun kasvava pino ja pihan pinon aloitettu osa 0, 5, 20, 30 ja 50 halolla. Tuohi, kaarna ja puun syyt tulevat kuvista
 yhdellä materiaalilla (`Halkopino.aine`, `shaders/halko.gdshader`), ja kuoren puoli on kaareva. Sylissä kannettavat: `kanto_kuvat.tscn --vain=halot`.
 
+`tools/testit/aja.sh tscn tools/testit/kajaanin_kujat.tscn`: Kajaanin kujat ja Seurahuoneen julkisivu (`kajaani_kujat.gd`) ilman muuta
+kaupunkia (n. 2 min): kävely kummankin kujan läpi molempiin suuntiin, Club 96:n ovelle ja ylemmälle terassille, istujien läpimenot ja
+13 kuvaa. Samat kävelyt talojen seinien kanssa koko kaupungissa: `kajaani_kuvat.tscn --vrt=<json> --kujat`. Talon läpi kulkeva aukko
+tehdään tauluun `Kujat.AUKOT` (akseli, leveys, yläreuna): seinät, ikkunat, näyteikkunat, ovi ja A-telineet väistävät sen.
+
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 `tools/testit/aja.sh tscn tools/testit/ote_varret.tscn [--sateet=12.5,16] [--mallit=vanha,sivuava] [--hahmot=mies,nainen]`: otteet ohuista
 varsista (ratti, kahva, maila): sormien jaosten raot varteen (VARSI-rivit) ja lähikuvat kämmenen ja rystysten puolelta.

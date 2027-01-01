@@ -1556,7 +1556,14 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     **Torin sankkorallin**: getaway-reitti torilta Raatihuoneen ja Koskikaran kautta kirjastolle tarkastuspisteineen (seuraava rengas ja reitti sille näkyvät pienoiskartassa), aikaraja pituus/14,5 + 12 s + 3 s jokaisesta jyrkästä kulmasta, ei partiota;
     Kimmo kuvaa mopolla perästä. Valmis: Temppukasetti (Kajaani), maine +2 ja legendaarinen hetki "Paikallinen
     VHS-kuuluisuus" (`vhs_kuuluisuus`).
-  - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis, kyltti Kauppakadun puolella.
+  - Seurahuone, Kauppakatu 11 (Pitkänen 1945): valkoinen 4-kerroksinen funkis (kuva 2021): toisessa kerroksessa pyöreäpäinen
+    erkkeri ja yhtenäinen lasinauha, pohjoispäässä pyöreäkulmainen porrastorni lipputankoineen, kyltti erkkerin otsassa.
+  - Luotikuja (`kajaani_kujat.gd`): kuja Kauppakadulta Välikadulle Kauppakatu 13:n läpi (kuva 2010-luvulta). Oranssi kulkuaukko,
+    punaiset lasipaneelit, silta kujan yli, punainen kaarimarkiisi, tikkaat ja kummallakin reunalla terassi kaiteineen,
+    rottinkituoleineen ja istujineen. Kyltit RAVINTOLA ja GRILLI ovat nimettömiä, koska kuvan ravintolat ovat 90-lukua uudempia.
+  - City-käytävä (`kajaani_kujat.gd`): Kauppakatu 26:n pilarikäytävä, alempi piha, yhdeksän askelmaa, ylempi piha ja aukko
+    Pohjolankadulle (kuvat 2010-luvulta). Club 96, VIDEOFILMA ja MAKUUNI, sininen aurinkovarjo ja terassi muurin päällä.
+    Kummastakin kujasta pääsee kävellen läpi; sisätiloja ei ole.
   - Wuoren kirjakauppa, Kauppakatu 24 (kuva 1989): valkoinen klinkkerijulkisivu, 3 kerrosta, WUOREN KIRJAKAUPPA.
   - Kauppakatu 26, Wuoren naapuri (kuvat 1989): okrankeltainen 2-kerroksinen, punavalkoiset markiisit, SUUTARI-pysty-
     kyltti, SUUTARI-ESKO, KIOSKI · GRILLI ja MATTO-PEKKA (talon pohja on OSM:n nykyinen).

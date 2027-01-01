@@ -35,6 +35,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kartta import tm35  # noqa: E402
+import kajaani_kujat  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "assets", "kajaani")
@@ -1016,6 +1017,7 @@ def main():
         n_keep = sum(1 for b in buildings if b["id"] in prev)
         buildings = [prev.get(b["id"], b) for b in buildings]
         print("säilytetty talot: %d, uudet %d" % (n_keep, len(buildings) - n_keep))
+    buildings, roads = kajaani_kujat.korjaa(buildings, roads)  # Luotikujan ja City-käytävän korttelit kantakartasta
     # Puut ja nimetyt pisteet (nimiä ei näytetä peliin sellaisenaan: nykyiset liikkeet eivät ole 90-luvulta).
     trees, pois = [], []
     for nid, t in d.node_tag.items():

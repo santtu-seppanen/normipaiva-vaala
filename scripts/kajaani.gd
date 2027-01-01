@@ -28,6 +28,7 @@ const Ikkunat := preload("res://scripts/ikkunat.gd")
 const Raystaat := preload("res://scripts/raystaat.gd")
 const Kierto := preload("res://scripts/kierto.gd")
 const Liikkeet := preload("res://scripts/vaala_liikkeet.gd")
+const Kujat := preload("res://scripts/kajaani_kujat.gd")
 const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
 const MeshBundle := preload("res://scripts/mesh_bundle.gd")
@@ -80,10 +81,27 @@ const SIGNS := {
 ## kellaririvit ovat pääkerroksen korkuisia), "kellari_ikkuna" kellaririvien ikkunat matalina sokkeli-ikkunoina (korkeus
 ## kertoimena, yläreuna lattiatasossa; kuvan "sokkelin kellari-ikkunat eivät ole kerros"), "hip" aumakatto (flat false), "naytto" ilmansuunnat, joiden seinille näyteikkunat myös ilman katua. Kuvan kerrosluku ja katto voittavat laserin (_build_buildings). Lähteet docs/pelin-sisalto.md.
 const BUILDING_LOOKS := {
-	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen funkis, tasakatto (kuva 2021): Kauppakadun siivessä
+	# Seurahuone, Kauppakatu 11 (Eino Pitkänen 1945): valkoinen funkis (kuva 2021): Kauppakadun siivessä
 	# liikekerros, lasinauhakerros ja kaksi ikkunariviä, kulmaosassa liikekerros ja kolme ikkunariviä = 4 kerrosta
-	# (Kauppakatu_11_Kajaani_20210421.jpg, rivit pystysuorilta seinäpätkiltä, käyttäjä hyväksynyt; laser 15,9 m).
-	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 4, "flat": true, "shop": true, "awn_y": 2.85},
+	# (Kauppakatu_11_Kajaani_20210421.jpg, rivit pystysuorilta seinäpätkiltä, käyttäjä hyväksynyt; laser 15,2 m). Loiva
+	# aumakatto (laser: harja 2,6 m räystäästä). Lasinauha, erkkeri ja porrastorni: kajaani_kujat.gd _seurahuone.
+	37901713: {"col": Color(0.94, 0.94, 0.91), "kind": PLASTER, "levels": 4, "flat": false, "hip": true, "rise": 2.6, "lape": 6.3, "shop": true, "awn_y": 2.7,
+		"win": Vector2(1.0, 1.25), "gap": 0.88, "frame": 0},
+	# Luotikujan kortteli (tools/kartta/kajaani_kujat.py): Kauppakatu 13 on okra nelikerroksinen talo, jossa on tiheä rivi
+	# kapeita ruskeapuitteisia ikkunoita (Kauppakatu_15_Kajaani_20210421.jpg oikea reuna), ja Välikadun siipi persikanvärinen
+	# (Bar_alley-kuvan sillan laseista heijastuva talo). Kujan matalat siivet: pihaseinät kajaani_kujat.gd:ssä.
+	-131: {"col": Color(0.83, 0.68, 0.45), "kind": PLASTER, "levels": 4, "flat": false, "shop": true, "awn": -1, "frame": 1, "win": Vector2(0.58, 1.1), "gap": 0.97},
+	37896419: {"col": Color(0.86, 0.72, 0.56), "kind": PLASTER, "levels": 4, "flat": false, "shop": true, "awn": -1, "frame": 1, "win": Vector2(0.95, 1.05), "gap": 1.2},
+	-134: {"col": Color(0.9, 0.89, 0.86), "kind": PLASTER, "levels": 4, "flat": false, "awn": -1, "frame": 0, "win": Vector2(0.95, 1.05), "gap": 1.15},
+	-132: {"col": Color(0.3, 0.3, 0.31), "kind": PLASTER, "levels": 1, "win_levels": 0, "flat": true, "shop": false, "ovet": false},
+	-133: {"col": Color(0.3, 0.3, 0.31), "kind": PLASTER, "levels": 1, "win_levels": 0, "flat": true, "shop": false, "ovet": false},
+	# City-käytävän kortteli (Kauppakatu 26): pihan matalat siivet vaaleaa rappausta ja Pohjolankadun siipi harmaanvalkoinen
+	# (City-passage_in_Kajaani.jpg, Discotheque_Club_96_in_Kajaani.jpg).
+	-264: {"col": Color(0.84, 0.81, 0.73), "kind": PLASTER, "levels": 1, "win_levels": 0, "flat": true, "shop": false, "ovet": false},
+	-263: {"col": Color(0.84, 0.81, 0.73), "kind": PLASTER, "levels": 1, "win_levels": 0, "flat": true, "shop": false, "ovet": false},
+	231000628: {"col": Color(0.84, 0.81, 0.73), "kind": PLASTER, "levels": 1, "flat": true, "shop": false, "ovet": false, "frame": 2},
+	-261: {"col": Color(0.84, 0.81, 0.73), "kind": PLASTER, "levels": 1, "flat": true, "shop": true, "awn": -1, "frame": 2},
+	-262: {"col": Color(0.82, 0.82, 0.8), "kind": PLASTER, "levels": 2, "flat": true, "shop": true, "awn": -1, "frame": 2},
 	# Hotelli Valjus, Kauppakatu 20 (kuva 1989): 2 kerrosta (käyttäjä, #124): katutason näyteikkunat ja yksi korkea
 	# ikkunakerros (alaosassa mustat ROSIS CLUB -markiisit), niiden yllä korkea vaalea profiilipeltiotsa ilman ikkunoita
 	# ("otsa": laserkorkeus 14,4 m pidetään).
@@ -339,7 +357,7 @@ const FACADE_SIGNS := {
 	# City_Hall_Pohjolankatu_13_Kajaani_20210623.jpg 2021).
 	571430612: [{"text": "KAUPUNGINTALO", "tyyppi": "irto", "fontti": "funkis", "bg": Color(0.72, 0.12, 0.11), "fg": Color(0.97, 0.97, 0.95), "reuna": Color(0.72, 0.12, 0.11),
 		"katu": "Pohjolankatu", "y": 3.3, "koko": 0.42, "font": 90, "katos": true}],
-	37901713: [{"text": "SEURAHUONE", "tyyppi": "irto", "fontti": "antiikva", "levy": true, "bg": Color(0.55, 0.08, 0.1), "fg": Color(1.0, 0.92, 0.7), "katu": "Kauppakatu", "y": 3.72, "koko": 0.5, "font": 90}],
+	37901713: [{"text": "SEURAHUONE", "tyyppi": "irto", "fontti": "antiikva", "levy": true, "bg": Color(0.55, 0.08, 0.1), "fg": Color(1.0, 0.92, 0.7), "katu": "Kauppakatu", "y": 3.72, "ulos": 0.52, "koko": 0.5, "font": 90}],  # erkkerin otsassa
 	# Valjus 1989 kuvan mukaan: sininen "hotelli VALJUS" räystäällä, pystykyltti APTEEKKI, otsalaudoissa punaiset
 	# "Vaatehuone" ja "APTEEKKI", toisen kerroksen markiiseissa ROSIS CLUB.
 	706391238: [
@@ -538,6 +556,8 @@ var _win_frames: Array[Transform3D] = []
 var _skip_edges: Array = []  # BUILDING_LOOKS "umpiseina": seinien keskipisteet, joille ei tehdä tavallisia ikkunoita
 var _shop_dirs: Array = []  # BUILDING_LOOKS "naytto": ilmansuunnat (COMPASS), joiden seinille näyteikkunat ilman katua (torin laita)
 var _skip_win := PackedVector2Array()  # ikkunasarakkeet, joiden alin ikkuna jätetään pois (teatterin ovet)
+var _aukot: Array = []  # rakennettavan talon kulkuaukot ja ikkunattomat seinänpätkät (kajaani_kujat.gd)
+var _ei_ikkunoita: Array = []
 ## Talojen vaihtelu (#kajaani-testi K14): ikkunoiden puitteet, ovien värit ja parvekkeet tyyleittäin (FRAME_COLS,
 ## DOOR_COLS, BALCONY_COLS); _style ja _door_style asetetaan talo kerrallaan ennen _windows/_door_for-kutsuja.
 var _frames_s: Array = [[], [], [], [], []]
@@ -590,6 +610,7 @@ func _init() -> void:
 	_tasaa_rannat()
 	_dig_canal()
 	_pave_downtown()
+	Kujat.maasto(self)
 
 
 ## Rantapolku (OSM 37898139) kulkee Linnansillan eteläpään alta. OSM:n viiva osuu kohtaan, jossa pelin maatuki ja tien
@@ -2873,13 +2894,14 @@ func _prism(pts: PackedVector2Array, y0: float, y1: float, col: Color, kind: flo
 	for i in pts.size():
 		var a := pts[i]
 		var b := pts[(i + 1) % pts.size()]
-		var A := Vector3(a.x, y0, a.y)
-		var Bv := Vector3(b.x, y0, b.y)
-		var C := Vector3(b.x, y1, b.y)
-		var D := Vector3(a.x, y1, a.y)
-		_quad(_walls, A, Bv, C, D)
-		if collide:
-			_wall_faces.append_array([A, Bv, C, A, C, D])
+		for o: Array in Kujat.seinan_osat(a, b, y0, y1, _aukot):  # kulkuaukon kohdalla seinä alkaa aukon yläreunasta
+			var A := Vector3(o[0].x, o[2], o[0].y)
+			var Bv := Vector3(o[1].x, o[2], o[1].y)
+			var C := Vector3(o[1].x, y1, o[1].y)
+			var D := Vector3(o[0].x, y1, o[0].y)
+			_quad(_walls, A, Bv, C, D)
+			if collide:
+				_wall_faces.append_array([A, Bv, C, A, C, D])
 
 
 ## Kattojen muoto talojen jälkeen tehtäville katon osille (piiput, kattolyhdyt): katon todellinen korkeus pisteessä,
@@ -3051,6 +3073,8 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 				var m := int(L / 3.2)
 				for w in m:
 					var q := a + dir * (L * (w + 0.5) / m) + out * 0.04
+					if Kujat.aukossa(q, 1.45, y0, _aukot) or Kujat.ikkunaton(q, 0, _ei_ikkunoita):
+						continue
 					if h(q.x + out.x * 0.5, q.y + out.y * 0.5) > y0 + 0.35:
 						continue  # rinteessä maan alla
 					# Markiisi näyteikkunan yllä (1989 kuvat): kalteva kangas 1,3 m ulos; raidallisessa joka toinen valkoinen.
@@ -3071,7 +3095,7 @@ func _windows(pts: PackedVector2Array, y0: float, levels: int, storey: float, sh
 				continue
 			for w in n:
 				var q := a + dir * (L * (w + 0.5) / n) + out * 0.04
-				if lv == 0 and q.distance_to(door) < 1.4:
+				if lv == 0 and q.distance_to(door) < 1.4 or Kujat.ikkunaton(q, lv, _ei_ikkunoita) or lv <= 0 and Kujat.aukossa(q, 0.8, y0, _aukot):
 					continue
 				var skip := false
 				for sq in _skip_win:
@@ -3374,6 +3398,8 @@ func _build_buildings() -> void:
 			continue
 		_bld_polys.append(pts)
 		_bld_ids.append(id)
+		_aukot = Kujat.aukot(id)
+		_ei_ikkunoita = Kujat.ei_ikkunoita(id)
 		_prism(pts, base, top, col, kind, storey if levels > 1 else 0.0)
 		if lk.is_empty() and (kind == WOOD or kind == BOARD):  # kuvien mukaan tehdyissä taloissa nurkat ovat kuvan mukaiset
 			Raystaat.nurkat(_raystaat.era(pts[0]), pts, base + 0.7, top - 0.05, Raystaat.VALKO)
@@ -3401,7 +3427,14 @@ func _build_buildings() -> void:
 		win = lk.get("win", win)
 		gap = float(lk.get("gap", gap))
 		_style = int(lk.get("frame", _style))
-		var door: Array = _door_for(pts, base + 0.25, bool(lk.get("ovet", true)), true)  # "ovet": false = omat ovet (teatteri)
+		var ovi: Array = Kujat.ovi(id)  # oma paikka, kun seinän keskellä on kulkuaukko
+		var door: Array = _door_for(pts, base + 0.25, bool(lk.get("ovet", true)) and ovi.is_empty(), true)  # "ovet": false = omat ovet (teatteri)
+		if not ovi.is_empty():
+			door = ovi
+			var op: Vector2 = ovi[0]
+			var oo: Vector2 = ovi[1]
+			(_doors_s[_door_style] as Array).append(Transform3D(Basis(Vector3.UP, atan2(oo.x, oo.y)),
+				Vector3(op.x + oo.x * 0.05, h(op.x + oo.x * 0.8, op.y + oo.y * 0.8), op.y + oo.y * 0.05)))
 		var dm: Vector2 = door[0]
 		var dout: Vector2 = door[1]
 		var shop: bool = core and not house and levels >= 2 and type in ["yes", "commercial", "retail", "apartments", "office"] \
@@ -3419,6 +3452,8 @@ func _build_buildings() -> void:
 		_cellar_win = float(lk.get("kellari_ikkuna", 0.0))
 		_windows(pts, floor_y + sokkeli, mini(int(lk.get("win_levels", levels)), levels), storey, shop, door[0], win, int(lk.get("awn", absi(sid) % 4)),
 			float(lk.get("awn_y", 3.05)), gap)
+		_aukot = []
+		_ei_ikkunoita = []
 		_win_push_below = -INF
 		_cellar_storey = 0.0
 		_cellar_win = 0.0
@@ -8843,6 +8878,7 @@ func _build_details() -> void:
 	var root := Node3D.new()
 	root.name = "Yksityiskohdat"
 	add_child(root)
+	Kujat.rakenna(self)
 	for id: int in _bld_info:
 		var lk: Dictionary = BUILDING_LOOKS.get(id, {})
 		if not (lk.has("sokkeli_col") or lk.has("raystas") or lk.has("kaaret") or lk.has("pystynauhat") or lk.has("liikekerros")
@@ -11679,6 +11715,8 @@ func _build_street_props() -> void:
 			while t < seg:
 				var side := 1.0 if (n_ad % 2 == 0) else -1.0
 				var p := a + d * t + d.orthogonal() * side * (half + 2.3)
+				while Kujat.suulla(p):
+					p += d
 				# Jalkakäytävällä liikkeen edessä: ei talon sisällä, mutta talo alle 4 m päässä ulospäin.
 				if p.distance_to(KESKUSTA) < 330.0 and _no_building(p, 0.8) and not _no_building(p + d.orthogonal() * side * 3.0, 1.2) \
 						and not _on_carriageway(p, 0.4):
