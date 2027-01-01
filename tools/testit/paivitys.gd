@@ -30,8 +30,10 @@ class Peli extends Node3D:
 	func aktivoi_kamera() -> void:
 		pass
 
+	var lopetettu := 0
+
 	func lopeta_peli() -> void:
-		pass
+		lopetettu += 1
 
 	func aloita_paiva_alusta() -> void:
 		pass
@@ -202,6 +204,7 @@ func _ready() -> void:
 	await _pelin_aikana()
 	await _kanavat()
 	await _kasin()
+	await _kaksoisklikkaus()
 	print("PV valmis, vikoja %d" % vikoja)
 	get_tree().quit()
 
@@ -461,3 +464,48 @@ func _kasin() -> void:
 	await _nappain(KEY_ESCAPE)
 	await _haku()
 	_ok(menu._mode == "main" and not "Uusi versio" in _tekstit(), "käsin: Esc ennen tulosta palaa päävalikkoon")
+
+
+func _klikkaa(p: Vector2) -> void:
+	for alas in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.position = p
+		ev.global_position = p
+		ev.pressed = alas
+		get_viewport().push_input(ev, true)
+	await _ruutuja(2)
+
+
+func _nappi(teksti: String) -> Button:
+	for b: Button in _napit(menu._root):
+		if b.text == teksti:
+			return b
+	return null
+
+
+## Alavalikon "Takaisin" kahdesti samaan kohtaan: jälkimmäinen klikkaus voi osua päävalikon "Lopeta"-nappiin eikä saa sulkea
+## peliä. Hetken päästä "Lopeta" toimii.
+func _kaksoisklikkaus() -> void:
+	_nollaa({"update_auto": false})
+	var osui := 0
+	for sivu: Array in [["Asetukset", menu._settings], ["Tekijät", menu._credits], ["Lataa peli", func(k: String) -> void: menu._slots("load", k)]]:
+		(sivu[1] as Callable).call("sub_main")
+		await _ruutuja(3)
+		var takaisin := _nappi("Takaisin")
+		if takaisin == null:
+			_ok(false, "%s: ei Takaisin-nappia" % sivu[0])
+			continue
+		var p := takaisin.get_global_rect().get_center()
+		await _klikkaa(p)
+		_ok(menu._mode == "main", "%s: Takaisin palaa päävalikkoon" % sivu[0])
+		var lopeta := _nappi("Lopeta")
+		osui += int(lopeta != null and lopeta.get_global_rect().has_point(p))
+		await _klikkaa(p)
+		_ok(peli.lopetettu == 0, "%s: kaksoisklikkaus ei sulje peliä" % sivu[0])
+	print("PV Lopeta samassa kohdassa kuin Takaisin: %d / 3 sivua" % osui)
+	menu.open_main()
+	await get_tree().create_timer(0.6).timeout
+	await _ruutuja(2)
+	await _klikkaa(_nappi("Lopeta").get_global_rect().get_center())
+	_ok(peli.lopetettu == 1, "Lopeta sulkee pelin")

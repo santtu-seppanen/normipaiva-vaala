@@ -33,7 +33,7 @@ static func kayta_valmista() -> bool:
 	return OS.has_feature("template") or "--valmis-valimuisti" in OS.get_cmdline_user_args()
 
 
-## Selaimen omat nopeutukset (valmiit puut ja vesi välimuistissa, maaston törmäys neliöinä): vain selaimessa, sen
+## Selaimen omat nopeutukset (valmiit puut ja vesi välimuistissa): vain selaimessa, sen
 ## leivonnassa (tools/selain_valimuistit.gd asettaa leivonta) ja kokeilulipulla. Työpöytäversio laskee nämä itse.
 static var leivonta := false
 

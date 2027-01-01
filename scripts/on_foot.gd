@@ -107,15 +107,24 @@ func _ready() -> void:
 	add_child(_cam)
 
 
+## Kamera päälle ja heti paikalleen. Muuten se siirtyisi vasta seuraavassa fysiikkaruudussa, ja väliin jäisi kuva vanhasta
+## paikasta: uuden pelin alussa harmaa ruutu 8,5 km maan alta, kunnes pihan ensimmäinen kuva oli piirretty.
 func activate_camera() -> void:
 	_cam.current = true
-	_cam_ready = false
+	kamera_paikalleen()
 
 
-## Kamera heti seuraamaan pelaajaa, vaikka peli on tauolla (main.gd _piirra_piha).
 func kamera_paikalleen() -> void:
-	_update_camera(0.0)
+	if is_inside_tree():
+		_update_camera(0.0)
 	_cam_ready = false
+
+
+## Alun paikka maan pintaan (main.gd _ready, peli tauolla): hahmo ei putoa 0,3 m pelin ensimmäisillä ruuduilla.
+func laske_maahan() -> void:
+	move_and_collide(Vector3.DOWN * 0.6)
+	_ilmassa = 0.0
+	_body.play("Idle", 0.0)
 
 
 func _process(delta: float) -> void:

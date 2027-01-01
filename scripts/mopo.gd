@@ -124,6 +124,9 @@ func set_carrying(_on: bool) -> void:
 func activate_camera() -> void:
 	_cam.current = true
 	_cam_ready = false
+	if is_inside_tree():  # heti paikalleen kuten on_foot.gd: ei kuvaa vanhasta paikasta ennen fysiikkaruutua
+		_update_camera(0.0)
+		_cam_ready = false
 
 
 ## Getaway-video (#77, rikos/getaway.gd): VHS-C-videokamera teipattuna peltitelineeseen ohjaustangon keskelle,
@@ -366,6 +369,10 @@ func _physics_process(delta: float) -> void:
 	var k := clampf(absf(speed) / (car_max if car else MAX_SPEED), 0.0, 1.0)
 	Moottori.aja(_engine, speed, maxf(throttle, 0.0), delta)
 	_engine.volume_db = move_toward(_engine.volume_db, lerpf(-11.0, -2.0, maxf(k, 0.6 if throttle > 0.0 else 0.0)), 24.0 * delta)
+	_update_camera(delta)
+
+
+func _update_camera(delta: float) -> void:
 	var eye: Vector3 = _rider.to_global(_rider.bone_position("Head")) + Vector3.UP * 0.1
 	# Kännissä kuva huojuu (katse keinuu hitaasti sivulta toiselle).
 	var dd := clampf(drunk * DRUNK_GAIN, 0.0, 1.0)
