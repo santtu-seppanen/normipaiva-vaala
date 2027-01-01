@@ -2543,6 +2543,7 @@ var _idea_t := 0.0
 
 func _quest_ideas() -> void:
 	_tynnyri_nakyma()
+	_hommat_vapaus()
 	var valmis: String = quests.update_done(tilat.firsts, quest_flag, day, [])
 	if valmis != "":
 		Sfx.palaute(valmis)
@@ -2647,7 +2648,9 @@ func quest_flag(name: String) -> bool:
 		"drone_all":
 			return _drone_photo_count(_mokki_drone_names()) >= _mokki_drone_names().size()
 		"santtu_5":
-			return hommat != null and hommat.reviews.any(func(r: Dictionary) -> bool: return r.stars == 5)
+			# Tähtiä saa vain luvussa 1; sen jälkeen riittää, että jokainen pihahomma on tehty kerran.
+			return hommat != null and (hommat.reviews.any(func(r: Dictionary) -> bool: return r.stars == 5) or (hommat.vapaa \
+				and Hommat.TASKS.keys().all(func(t: String) -> bool: return t == "saunakorjaus" or "homma_" + t in tilat.firsts)))
 		"viina_all":
 			return viina_found.size() >= Mokki.VIINA.size()
 		"asema_all":
@@ -11367,7 +11370,7 @@ func _santtu_hommat_later(who: String) -> bool:
 
 
 func _santtu_offers_lava() -> bool:
-	return hommat.active and hommat.all_done() and _santtu_lava_day != day and not _santtu_riding and _mopo_auki()
+	return hommat.active and (hommat.vapaa or hommat.all_done()) and _santtu_lava_day != day and not _santtu_riding and _mopo_auki()
 
 
 ## Santun tervehdys luottamuksen sävyn mukaan; rajan 50 ylityksen jälkeen kerran LINE_50 (#158). tone = false: vain
@@ -11381,9 +11384,6 @@ func _santtu_trust_hello(tone := true) -> String:
 					return "Mene nukkumaan. Huomenna puhutaan."  # Kallen pullolta suoraan avaimia pyytämään (#166)
 				_anna_avaimet()
 				return SANTTU_AVAIMET
-			"luottamus":
-				if _once_today("santtu_melekein"):
-					return SANTTU_MELEKEIN
 	if t.lippu("varkaus_kertomatta") and _once_today("santtu_varkaus"):  # varastus (#166): kolmena päivänä muistutus
 		var n := 0
 		while n < TynnyriSauna.SANTTU_VARKAUS.size() - 1 and t.lippu("varkaus_%d" % n):
@@ -11402,7 +11402,6 @@ func _santtu_trust_hello(tone := true) -> String:
 
 
 const SANTTU_AVAIMET := "Tässä. Mopon avaimet. Sää oot tehny töitä. Pijä se ehjänä, ja bensat maksat ite."
-const SANTTU_MELEKEIN := "Melekein. Vielä pari päivää hommia."
 
 
 ## Santtu antaa mopon avaimet (#160): asettaa lipun mopo_avaimet ja nostaa näytöksen 2 pelissä (myös varastus, #166).
@@ -11520,10 +11519,10 @@ func _talk_hello(who: String) -> String:
 			return rh
 	if _santtu_hommat_later(who):
 		return SANTTU_FIRST_DAY
-	if who == "santtu" and _santtu_offers_lava():
+	if who == "santtu" and not hommat.vapaa and _santtu_offers_lava():  # vapailla hommilla vain valikossa: vihjeet ensin
 		return SANTTU_LAVA_HELLO
 	if who == "santtu":
-		# Kertaluontoiset (avaimet, Melekein, varkaus, rajan 50 rivi) voittavat tarinavihjeen, vihje sävytervehdyksen.
+		# Kertaluontoiset (avaimet, varkaus, rajan 50 rivi) voittavat tarinavihjeen, vihje sävytervehdyksen.
 		var beat := _santtu_trust_hello(false)
 		if beat != "":
 			return beat
@@ -11543,7 +11542,7 @@ func _talk_open_info(who: String) -> String:
 		return fk.talk_info() if fk != null else ""
 	match who:
 		"santtu":
-			if hommat.active:
+			if hommat.active and not hommat.vapaa:
 				return "Santun hermot: %s %s" % [hommat.bar(), hommat.mood()]
 		"kauppias":
 			return interior.price_note()
@@ -11790,7 +11789,7 @@ func _talk_options(who := "") -> Array:
 			if not _mopo_auki() and _at_mokki():  # näytös 1: mitä seuraavaksi (prologin vaihe, heippalappu, vihje)
 				o.append(_opt("mitas_nyt", "Mitäs nyt tehtäis?"))
 			if hommat.active:
-				o.append(_opt("hommat", "Mitä hommia vielä on?"))
+				o.append(_opt("hommat", "Oisko pihahommia?" if hommat.vapaa else "Mitä hommia vielä on?"))
 				if not hommat.beer_used and not hommat.beer_tasks().is_empty():
 					var drinks := [["kalja", "Tarjoa kalja", beers], ["pontikka", "Tarjoa Korpi-Kallen pontikkaa", pontikka],
 						["viina", "Tarjoa kätköviinaa", viina_pullot]]
@@ -12996,7 +12995,7 @@ func _mokki_logic() -> void:
 			_hint.text = "%s Mopo (avaimet Santulla)" % Settings.cap("mount")
 		else:
 			_hint.text = "%s Mopon selkään: Vaalaan Siitariin 11,6 km%s" % [Settings.cap("mount"),
-				"  · Santun hommat kesken!" if hommat.active and not hommat.all_done() else ""]
+				"  · Santun hommat kesken!" if hommat.active and not hommat.vapaa and not hommat.all_done() else ""]
 		if e or Input.is_action_just_pressed("mount"):
 			_mount_mopo()
 		return
@@ -13573,10 +13572,13 @@ func _hommat_leave_mokki() -> void:
 ## Aamu mökillä: päivän hommat arvotaan ja ne kirjoitetaan Santun lappuun (ruskealla kynällä).
 func _hommat_morning() -> Array:
 	tilat.ensure("humala")
+	_hommat_vapaus()
 	hommat.start_day(day)
 	_hommat_prepare()
 	if not hommat.active:
 		return []
+	if hommat.vapaa:
+		return ["Pihalla on hommia, jos huvittaa. Maksan %s mk kappaleelta." % _eur(Hommat.VAPAA_PALKKA)]
 	quests.heard["hommat"] = true  # Santun lappu on hommavaiheen vihje: vaihe päiväkirjaan heti aamulla (V-231)
 	var rows: Array = ["Tämän päivän hommat:"]
 	for r in hommat.lappu_rows():
@@ -13587,6 +13589,32 @@ func _hommat_morning() -> Array:
 	rows.append("Jos hommat jää tekemättä, mulla menee hermot. Kalja auttaa.")
 	rows.append("")
 	return rows
+
+
+## Testit, jotka kokeilevat päivän listaa, hermoja ja häätöä näytöksessä 2.
+const TESTIT_HOMMALISTA := ["mokkihommat", "saunakorjaus", "saunakorjaus_pelaa", "mokkipa", "mokkisanttulava", "tallennus_jatko", "luottamus"]
+
+
+## Pihahommat vapautuvat, kun luku 1 Arki on tehty (Kaisua aukeaa) tai Vaalassa on käyty: ne eivät edistä tarinaa, vaan
+## niistä saa rahaa ja mainetta (santun_hommat.gd vapaa). Auki joka päivä, vaikka yö olisi nukuttu muualla.
+func _hommat_vapaus() -> void:
+	if hommat == null or _hommalista_testi:
+		return
+	if not hommat.vapaa:
+		if quests.tarina.naytos < 2 and not quests.luku_tehty(Quests.CHAPTERS[0], tilat.firsts, quest_flag):
+			return
+		hommat.vapauta()
+		if not quests.tarina.lippu("hommat_vapaa"):
+			quests.tarina.aseta_lippu("hommat_vapaa")
+			if quests.tarina.naytos == 1:
+				_queue_message("Santtu: \"Sää oot hommas tehny. Pihalla saa auttaa, jos huvittaa: viis markkaa kappale.\"", 4.5)
+	if not hommat.active and mokki != null and mokki.built:
+		hommat.start_day(day)
+		_hommat_prepare()
+
+
+var _hommalista_testi: bool = Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool:
+	return a.begins_with("--scene=") and a.trim_prefix("--scene=") in TESTIT_HOMMALISTA)
 
 
 ## Pihan esineet päivän hommien mukaan: ampiaispesä, huussin kärpäset, lahot laudat, pitkä nurmikko, likainen
@@ -13863,7 +13891,9 @@ func _dock_fix_local() -> Vector3:
 
 ## Vihjeen pääte lisähommalle (vapaat pihahommat): "  · lisähomma", listahommalle ja suljetulle tyhjä.
 func _lisa_vihje(id: String) -> String:
-	return "  · lisähomma" if hommat.lisa_auki(id, day) else ""
+	if not hommat.lisa_auki(id, day):
+		return ""
+	return "  · pihahomma %s mk" % _eur(Hommat.VAPAA_PALKKA) if hommat.vapaa else "  · lisähomma"
 
 
 ## Tuvan vihjeen lisähommapääte (mokki_interior.gd hint): PA-kytkentä ja kahvit tai tiskit (kahvi lisähommana vain
@@ -13896,7 +13926,12 @@ func _hommat_lisa_tehty(id: String) -> void:
 	tilat.add("stressi", 0.1)
 	tilat.first("homma_" + id, 0.2)
 	Sfx.palaute("onnistuminen")
-	if arki.santtu_poissa():
+	if hommat.vapaa:  # luvun 1 jälkeen: rahaa ja mainetta, ei luottamusta
+		_santtu_line(hommat.line(id, "valmis"))
+		ansio(Hommat.VAPAA_PALKKA, "rehellinen", false)
+		maine = clampf(maine + Hommat.VAPAA_MAINE, 0.0, 100.0)
+		_queue_message("Pihahomma tehty: %s! Santtu maksoi %s mk, maine +%d." % [nimi, _eur(Hommat.VAPAA_PALKKA), int(Hommat.VAPAA_MAINE)], 3.0)
+	elif arki.santtu_poissa():
 		var k: Dictionary = hommat.lisa_kertyma
 		if k.is_empty():
 			k.merge({"mk": 0.0, "paiva": day})
@@ -14141,7 +14176,7 @@ func _santtu_chatter(dt: float) -> void:
 	_santtu_chat_t = randf_range(10.0, 18.0)
 	var sc: Vector3 = mokki.santtu.global_position
 	var d := Vector2(player.global_position.x - sc.x, player.global_position.z - sc.z).length()
-	if hommat.active and not hommat.all_done():
+	if hommat.active and not hommat.vapaa and not hommat.all_done():
 		_santtu_chat_t = randf_range(16.0, 26.0)
 		var lv: int = hommat.level()
 		if d > HUUTO_M:
@@ -14354,6 +14389,8 @@ func _on_santtu_menu(id: String) -> Array:
 			var left: Array = hommat.undone()
 			if left.is_empty():  # lista tehty: Santtu ehdottaa lisähommaa (vapaat pihahommat) tai käskee ottaa rennosti
 				return [hommat.ehdotus(day), ""]
+			if hommat.vapaa:
+				return [hommat.line(left[0], "anna"), ""]
 			return [hommat.line(left[0], "anna"), "Hommat: " + ", ".join(left.map(func(t): return Hommat.TASKS[t].nimi)) +
 				"   ·   Hermot: %s %s" % [hommat.bar(), hommat.mood()]]
 		"kalja", "viina", "pontikka":
@@ -14613,13 +14650,13 @@ func _kalle_rosvo(id: String) -> void:
 
 
 ## Avaimet löylyjen jälkeen (#166): ehto täynnä -> välianimaatio pihassa ("Nyt sää oot valmis.") ja näytös 2; muuten
-## Santun syy (luottamus: "Melekein", luvut kesken: mitä puuttuu).
+## Santun syy (luvut kesken: mitä puuttuu).
 func _tynnyri_avaimet() -> void:
 	var syy: String = quests.mopo_avaimet_ehto(tilat.firsts, quest_flag)
 	if syy != "ok" or _mopo_auki():
 		_tynnyri_vaihe = ""
 		if not _mopo_auki():
-			_queue_message("Santtu: " + (SANTTU_MELEKEIN if syy == "luottamus" else TynnyriSauna.SANTTU_LUVUT_KESKEN), 4.5)
+			_queue_message("Santtu: " + TynnyriSauna.SANTTU_LUVUT_KESKEN, 4.5)
 		_save_game()
 		return
 	_tynnyri_vaihe = "avaimet"
@@ -15078,7 +15115,7 @@ func _naytos1_esto(msg: String) -> bool:
 func _mount_mopo() -> void:
 	if _naytos1_esto(MOPO_LUKOSSA):
 		return
-	if hommat.active and not hommat.all_done():
+	if hommat.active and not hommat.vapaa and not hommat.all_done():
 		_hommat_snitch()
 	_mopo_board()
 
@@ -15262,6 +15299,7 @@ func _make_mopo_trip() -> void:
 					int(OSTAJA_AUKI.x / 60.0), int(OSTAJA_AUKI.y / 60.0)]
 			return closed_text({"kmarket": "kauppa", "siitari": "siitari", "lava": "lava", "apteekki": "apteekki", "urheilutalo": "urheilutalo"}[id]) if id in ["kmarket", "siitari", "lava", "apteekki", "urheilutalo"] else ""
 		mopo_trip.door_hidden = func(id: String) -> bool: return (id == "kokko" and not _juhannus()) or (id == "viski" and "viski" in viina_found) or \
+			(id.begins_with("viina_") and id.trim_prefix("viina_") in viina_found) or \
 			(id == "katko" and asema_katkot.get("vaala", 0) != 1) or (id == "portti" and (_lava_pass_now() != "" or not _portsari_toissa())) or (id == "klaffipoyta" and klaffipoyta) or \
 			(id.begins_with("kolmio_") and _kolmio_door_hidden(id)) or (id.begins_with("kamppa_") and rikos_osa("kamppa").ovi() != id) or \
 			(id == "laavu" and _porukka_leirissa())  # Joni ja Esa nuotiolla: istuminen ja makkara heidän puheessaan
@@ -16902,14 +16940,14 @@ func _on_mokki_exited() -> void:
 ## Kerrossängyssä nukkuminen: päivä päättyy ja uusi alkaa mökin kuistilta (mökki on turvapaikka).
 func _on_mokki_slept() -> void:
 	arki.yo_nukuttu()  # ensimmäinen yö nukuttu: prologi päättyy, aamulla heippalappu (arki.gd)
-	if hommat.active and not hommat.all_done() and not arki.santtu_poissa():  # asioilla oleva Santtu ei hermostu
+	if hommat.active and not hommat.vapaa and not hommat.all_done() and not arki.santtu_poissa():  # asioilla oleva Santtu ei hermostu
 		hommat.add_hermo(Hommat.HERMO_SLEEP)
 		if hommat.furious():
 			mokki_int.say("Nukkumaan ja hommat kesken? Ei käy! Pekka tulee hakemaan.", false)
 			_hommat_evict()
 			return
 		mokki_int.say("Hommat jäi kesken... No, nuku nyt. Huomenna parempi.", false)
-	if hommat.active:
+	if hommat.active and not hommat.vapaa:
 		var st: int = hommat.stars_now()
 		# Myös ennen klo 12 paluuta nukuttu heippapäivä arvostellaan: lapun lupaus "Ku tuun, kahon mitä on tehty", ja
 		# päivä lasketaan luvun 1 kolmeen hommapäivään (muuten aamulla tehty päivä hukkuisi).
@@ -17986,9 +18024,9 @@ func _on_vaala_door(id: String) -> void:
 			tilat.first("ranta_rosvo", 0.2)
 			_show_message(ROSVO_TEXT + ("" if "viski" in viina_found else
 				"\nPatsaan takana kivien välissä kiiltää jotain..."), 6.0)
-		"viski":
+		_ when id == "viski" or id.begins_with("viina_"):
 			for i in Mokki.VIINA.size():
-				if Mokki.VIINA[i].id == "viski":
+				if Mokki.VIINA[i].id == id.trim_prefix("viina_"):
 					_open_viina(i)
 
 
@@ -22658,27 +22696,43 @@ func _msg_hud_ohi() -> void:
 		_msg.offset_bottom += dy
 
 
+## "Tavoite: ..." tarinan seuraavasta askeleesta, "" = ei avointa askelta.
+func _tavoite() -> String:
+	var rivit: Array = arki.tavoite_rivit()
+	if not rivit.is_empty():
+		return rivit[0]
+	var t: String = quests.tavoite(tilat.firsts, quest_flag, [hommat.active and not hommat.vapaa, hommat.done.size(), hommat.tasks.size()])
+	return "Tavoite: " + t if t != "" else ""
+
+
+## Lähin löytämätön viinakätkö Neittävällä (myös mopolla ja järviseudulla). Vaalassa ja Kajaanissa ei ole kätköjä.
+func _viina_rivi() -> String:
+	if player == null or mokki == null or _kajaanin_puolella() or not state in ["ulkona", "in_mokki"] or \
+			not (_at_mokki() or (mopo_trip != null and mopo_trip.alue == "neittava")):
+		return ""
+	var n: Array = _viina_nearest()
+	if n[0] < 0:
+		return ""
+	var pp := Vector2(player.global_position.x, player.global_position.z)
+	var deg := Compass.bearing_deg(pp, Vector2(n[1].x, n[1].z))
+	return "Viinakätkö %d / %d: %d m  %s %d°" % [viina_found.size() + 1, Mokki.VIINA.size(), roundi(n[2]), Compass.dir_name(deg), roundi(deg)]
+
+
 func _update_hud() -> void:
 	_avoid_note()
 	# Rahat, kauppalista, tavarat, jemmat ja mittarit ovat repussa (R): päänäkymässä vain matkan tiedot.
 	# Mökillä pääpelin tehtävät eivät näy.
 	var at_mokki := _at_mokki()
 	var lines: Array[String] = []
-	# Ensimmäinen ilta (prologi): tavoiterivi ja illan askareet, kunnes ensimmäinen yö on nukuttu (arki.gd).
-	if state in ["ulkona", "in_mokki"]:
-		for r in arki.tavoite_rivit():
-			lines.append(r)
-	if at_mokki and _compass.visible and _compass.has_cache:
-		var pp := Vector2(player.global_position.x, player.global_position.z)
-		var deg := Compass.bearing_deg(pp, _compass.cache)
-		lines.append("Viinakätkö %d / %d: %d m  %s %d°" % [viina_found.size() + 1, Mokki.VIINA.size(),
-			roundi(pp.distance_to(_compass.cache)), Compass.dir_name(deg), roundi(deg)])
-	if at_mokki and hommat.active and state in ["ulkona", "in_mokki"]:
-		var lisat: String = " · lisät %d" % hommat.lisat.size() if not hommat.lisat.is_empty() else ""
-		if arki.santtu_poissa():  # heippapäivä: Santtu Vaalassa, hermot eivät kiristy
-			lines.append("Santun hommat %d / %d · Santtu tulee klo 12%s" % [hommat.done.size(), hommat.tasks.size(), lisat])
-		else:
-			lines.append("Santun hommat %d / %d · hermot %s%s" % [hommat.done.size(), hommat.tasks.size(), hommat.bar(), lisat])
+	# Ruudulla on vain tarinan seuraava askel (quests.gd tavoite, prologissa arki.gd), lähin viinakätkö ja itse aloitettu
+	# kantotyö. Hommalista, hermot ja sivutehtävät ovat repussa, Santun puheissa ja päiväkirjassa.
+	if state == "ulkona" or state.begins_with("in_"):
+		var tav := _tavoite()
+		if tav != "":
+			lines.append(tav)
+		var vk := _viina_rivi()
+		if vk != "":
+			lines.append(vk)
 	if at_mokki and (hommat.active or arki.prologi()) and state in ["ulkona", "in_mokki"]:
 		if _carry in ["sanko", "halot", "kahvi", "kivet"]:
 			lines.append("Kädessä: %s%s" % [{"sanko": "huussin sanko", "halot": "syli halkoja", "kahvi": "Santun kahvit", "kivet": "sanko kiuaskiviä"}[_carry],
@@ -22893,15 +22947,18 @@ func inventory_info() -> Dictionary:
 		if not hommat.reviews.is_empty():
 			info.lines.append("Santun arvostelut: %s (%d)" % [Hommat.stars(roundi(hommat.review_avg())), hommat.reviews.size()])
 		if hommat.active:
-			info.lines.append("Santun hermot: %s %s" % [hommat.bar(), hommat.mood()])
-			info.list_title = "Santun hommat"
-			for t in hommat.tasks:
-				info.list.append(Hommat.TASKS[t].nimi + ("  ✔" if t in hommat.done else ""))
+			if not hommat.vapaa:
+				info.lines.append("Santun hermot: %s %s" % [hommat.bar(), hommat.mood()])
+				info.list_title = "Santun hommat"
+				for t in hommat.tasks:
+					info.list.append(Hommat.TASKS[t].nimi + ("  ✔" if t in hommat.done else ""))
 			# Vapaat pihahommat: auki olevat ja tänään tehdyt yhdellä rivillä omalla otsikolla (inventory.gd lisa_title,
 			# lisa_list; kahvi ei, kun Santtu on Vaalassa).
 			var lr: String = hommat.lisa_rivi(day, ["kahvi"] if arki.santtu_poissa() else [])
 			if lr != "":
 				info.lisa_title = "Lisähommat (Santtu maksaa %s mk/kpl)" % _eur(Hommat.LISA_PALKKA)
+				if hommat.vapaa:
+					info.lisa_title = "Pihahommat (%s mk/kpl ja mainetta, vapaaehtoisia)" % _eur(Hommat.VAPAA_PALKKA)
 				info.lisa_list = [lr]
 		info.tasks = []
 		return info
@@ -23482,7 +23539,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "tarina_ruutu"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -23690,6 +23747,19 @@ func _maybe_screenshot() -> void:
 			await pzt.run()
 			if not saved_pz.is_empty():
 				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_pz)
+			else:
+				DirAccess.remove_absolute(SAVE_PATH)
+			get_tree().quit()
+			return
+		"tarina_ruutu", "viinakatkot":
+			# Ruudun tavoiterivi ja vapaat pihahommat (tarina_ruutu.gd); Rosvon ja tynnyrisaunan viinakätköt (viinakatkot.gd).
+			var saved_tr := FileAccess.get_file_as_bytes(SAVE_PATH)
+			var trt: Node = load("res://tools/testit/%s.gd" % scene).new()
+			trt.main = self
+			add_child(trt)
+			await trt.run()
+			if not saved_tr.is_empty():
+				FileAccess.open(SAVE_PATH, FileAccess.WRITE).store_buffer(saved_tr)
 			else:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()

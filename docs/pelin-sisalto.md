@@ -43,7 +43,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
      ne korvaa sitä kesken). Ensimmäinen puhe (puheikkuna) kertoo illan: halot nuotiolle, iltakahvit tuvan keittimellä ja
      ylempi punkka tuvan kerrossängystä (liput `ilta_auki` ja `ilta_esitelty`). Prologissa Santun valinnoissa ei ole
      "Mitä kuuluu?" -juttuja eikä harmaita valintoja.
-  2. **Illan askareet** (vapaa järjestys, HUD "Illan askareet:" ja ✔ tehdyille): halot pinosta nuotioon (tai saunan
+  2. **Illan askareet** (vapaa järjestys, HUD:ssa yksi kerrallaan: "Tavoite: Kanna halot nuotiolle", sitten "Keitä iltakahvit ja vie Santulle"): halot pinosta nuotioon (tai saunan
      pesään; ensikerta `arki_halko` kirjataan latoessa) ja iltakahvit: tuvan keitin, kuppi käteen ulos mennessä ("Iltakahvit!
      Vie kuppi Santulle kannolle.") ja Santun valikosta "Anna kahvit" ("Ahh. Musta ja kuuma, niinku pittää.", lippu
      `ilta_kahvi`). Merkit: halkopino tai nuotio (halot sylissä) ja tuvan ovi tai Santtu (kuppi kädessä). Kun molemmat
@@ -51,7 +51,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
      lähtevänsä aamulla asioille ja jättävänsä lapun.
   3. **Nukkumaan:** HUD "Tavoite: Mene nukkumaan (kerrossänky tuvassa)" ja merkki tuvan ovella, kun askareet on tehty tai
      kello on 22. Klo 22 ruutuviesti mökillä mainitsee kerrossängyn.
-  HUD: tavoiterivit ovat kellon alla; pitkän rivistön (askareet ja "Kädessä") kohdalle osuva ruutuviesti siirtyy
+  HUD: tavoiterivit ovat kellon alla; rivistön (tavoite, viinakätkö ja "Kädessä") kohdalle osuva ruutuviesti siirtyy
   rivistön oikealle puolelle, ja puhekuplat väistävät kelloa, rivistöä, oikean yläkulman tilapalkkeja ja ruutuviestiä
   (`bubble.gd hud_rects`). Tutkassa tavoitemerkit piirretään muiden merkkien päälle valkoisella reunalla.
   Prologin aikana kauppa-auto ei tule (kannon, nälän ja savustimen vihjeet sanovat "huomenna"), sivutehtävien ideaviestit odottavat jonossa (`arki.idea_jono`) heippalappuun asti
@@ -72,7 +72,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Lapun ollessa ruudulla kellon alla olevat HUD-rivit siirtyvät lapun oikealle puolelle.
   Santtu on Vaalassa klo 12 asti (`arki.santtu_poissa`): ei näy pihalla, ei katso eikä kommentoi hommia, pihapelit häntä vastaan
   odottavat (tikkaa voi silti treenata yksin), ja hermot eivät kiristy mistään (myös paljun tulva, rikotut astiat ja läikkyminen: `santun_hommat.gd
-  poissa_fn`; HUD "Santun hommat 0 / 2 · Santtu tulee klo 12"). Kahvihomman kuppia ei keitetä tyhjälle kannolle
+  poissa_fn`; HUD "Tavoite: Santun pihahommat 0 / 2"). Kahvihomman kuppia ei keitetä tyhjälle kannolle
   ("Santtu on Vaalassa klo 12 asti: keitä hänen kuppinsa, kun hän on kotona.", ei kahvimerkkiä), tervahaudan terva menee
   Santun tynnyriin lapun hinnalla, avainvihje käskee kysymään Santulta, ja ennen klo 12 nukutunkin yön hommat Santtu arvostelee palattuaan (päivä lasketaan luvun 1 hommapäiviin).
   Jos kaikki hommat tehdään poissaolon aikana, Santtu maksaa palkkion palatessaan (`arki.palkkio`, viimeistään aamulla).
@@ -89,8 +89,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Hommia on päivässä 2, 3 ja sitten 4 (`santun_hommat.gd HOMMIA_N`), ja kesken jäänyt saunakorjaus jatkuu seuraavana
   päivänä (`sauna_edistys`, tallennetaan).
 - **Mopo Santulla (näytös I, #160):** alussa mopo seisoo pihassa, mutta avaimet ovat Santulla ("Mopo on mun. Ansaitse se.").
-  Vaala, taksiretket ja juna ovat kiinni. Santtu antaa avaimet, kun Arki, Kaisua ja Tynnyrisauna on tehty ja luottamus on vähintään 50 (tynnyrisaunan ensilöylyjen
-  jälkeen pihalla: "Nyt sää oot valmis.", muuten jutellessa); muuten "Melekein. Vielä pari päivää hommia." Avaimet voi myös
+  Vaala, taksiretket ja juna ovat kiinni. Santtu antaa avaimet, kun Arki, Kaisua ja Tynnyrisauna on tehty; luottamusta ei vaadita (tynnyrisaunan ensilöylyjen
+  jälkeen pihalla: "Nyt sää oot valmis.", muuten jutellessa). Avaimet voi myös
   varastaa kuistin naulasta yöllä (22–05, ei ensimmäisenä yönä): Vaala aukeaa heti, mutta luottamus putoaa 20, kuumuus nousee 10 ja Santtu muistaa
   sen kolmena päivänä. Avainten jälkeen ilmoitus "NÄYTÖS II VAALA" ja päiväkirjaan uusi luku. Häätö vie yöksi Kaisuan latoon, ja sammuminen ja WASTED
   herättävät mökin kuistilta. Ks. [tarinarunko.md](tarinarunko.md) "Tila pelissä".
@@ -187,7 +187,13 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   lopuksi hän arvostelee hommat (1–5 tähteä: kaikki tehty 5, vähintään kolme neljäsosaa 4, puolet 3, jotain 2,
   ei mitään 1). Liian huono arvostelu tai pettymys saa Santun häätämään pelaajan:
   silloin yö vietetään Vaalan Gasthausissa. Täydet tähdet ovat päiväkirjan tehtävä "Viisi tähteä Santulta".
-  **Vapaat pihahommat:** lista tarkoittaa "vähintään nämä" ("Muutki pihahommat käy, niistä maksan erikseen." aamulapussa
+  **Luvun 1 jälkeen vapaaehtoisia:** lista, hermot, häätö ja tähdet kuuluvat vain lukuun 1 Arki. Kun Kaisua aukeaa (tai
+  Vaalassa on käyty), pihahommat eivät enää edistä tarinaa (`santun_hommat.gd vapaa`, `main.gd _hommat_vapaus`): niitä voi
+  tehdä milloin vain, ja jokaisesta saa 5 mk (`VAPAA_PALKKA`) ja mainetta +1 (`VAPAA_MAINE`), ei luottamusta. Lepo on sama
+  kuin lisähommilla. "Viisi tähteä Santulta" kuittautuu silloin, kun jokainen pihahomma on tehty kerran.
+  **Ruudulla** on vain tarinan seuraava askel ("Tavoite: ...", `quests.gd TAVOITE` ja `tavoite`), Neittävällä lähin
+  viinakätkö ja itse aloitettu kantotyö. Hommalista, hermot ja lisähommat ovat repussa, sivutehtävät päiväkirjassa.
+  **Vapaat pihahommat (luku 1):** lista tarkoittaa "vähintään nämä" ("Muutki pihahommat käy, niistä maksan erikseen." aamulapussa
   ja heippalapussa). Hommapäivänä muut pihahommat (lisähommat, `santun_hommat.gd lisat`) saa tehdä milloin vain samoin
   kuin listahommat: piha on niiden osalta tekemättä (pesä räystäässä, pitkä nurmi, likainen palju, tiskit, PA sekaisin,
   `avoin`), vihjeen perässä lukee "· lisähomma", ja Santtu tulee katsomaan. Saunakorjaus on vain listalla ja savusaunan
@@ -199,7 +205,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   (`luottamus.gd lisahomma`, enintään kolme päivässä, +4,5), mutta vain jos listasta on tehty vähintään puolet
   (3 tähteä): listan ohittamista ei paikata lisähommilla. Hermot nousevat yhä vain listasta: lisähommana sammunut saunan tuli, tulviva palju,
   läikkynyt sanko ja rikotut astiat tuovat Santun moitteen mutta eivät hermoja.
-  Lisähommat eivät nosta tähtiä eivätkä näy HUD:n "n / m":ssä: HUD:iin tulee " · lisät n", repun Santun hommien alle oma
+  Lisähommat eivät nosta tähtiä eivätkä näy HUD:ssa: repun Santun hommien alle oma
   otsikko "Lisähommat (Santtu maksaa 3,00 mk/kpl):" auki olevista ja tehdyistä (✔), ja arvostelun perään "Teki vielä kaksi
   lisähommaa pyytämättä." (päivä, jona tehtiin vain lisähommia ja lista jäi, saa oman yhden tähden tekstin:
   "Teki kaksi lisähommaa, mutta lapun hommat jäi.") Kun lista on tehty, Santtu ehdottaa kysyttäessä ("Mitä hommia vielä on?", näytöksessä 1 myös "Mitäs nyt
@@ -416,8 +422,9 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   torimaksun (ks. Kajaani, Kauppatori). Keksittyä: hinnat ja tiheydet (arvioita pelin hintatasolla, V-282), Eilan päiväraja,
   Toivo, hänen autonsa ja repliikit, poiminta-ajat, sappitattien osuus ja se, että juuri näillä soilla kasvaa hillaa.
 - **Viiniä ja viinakätköjä:** pihan saaviin tehdään kotiviiniä (marjat ämpäristä, hiiva, sokeri); valmis viini on mökkibileet
-  (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Mökin metsissä on vanhoja viinakätköjä (seitsemäs
-  Ranta-Rosvolla), joiden paikat näkyvät minikartalla löydettyään.
+  (onnellinen loppu, jonka jälkeen viinin teko lukitaan lupauksella). Viinakätköjä on 13 (`mokki.gd VIINA`): kuusi mökin
+  metsissä, viski Ranta-Rosvon patsaan takana, kolme Rosvon metsässä ja kolme Keskimmäisen tynnyrisaunan metsässä. Lähimmän suunta ja
+  matka näkyvät Neittävällä aina ruudulla (ennen mopon avaimia vain kävelyalueen kätköt).
 - **RC-helikopteri:** etupihan reunalla pingiskentän päätyrajan ja kompostin välissä on Santun bensamoottorisen radio-ohjattavan
   helikopterin alusta (jalan E, heti pelin alusta): vaakasuora vanerilava tolppien päällä rinteessä (`kopterialusta.gd`), kanisteri ja radio-ohjain. Kopteri on 90-luvun 30-luokan bensakopteri
   (`kopterimalli.gd`): punainen kuomu, takaa avoin runko moottoreineen, stabilointitanko ja keulan alle teipattu filmikamera. W/S/A/D liikkuu, hiiri tai Q/E kääntää, Space nousee, C laskee, Shift = täysi
@@ -2536,7 +2543,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
 - **Tarina** etenee luvuittain järjestyksessä: 1. Arki (Santun hommat ja savusaunan korjaus), 2. Kaisua (Kaisuan tilan työt),
   3. Tynnyrisauna (tarvikkeet, korjaus ja ensilöylyt, #164–#166) ja 4. Vaala (Siitari, Oulujärven lava, kiihdytys); seuraava luku näkyy,
   kun edellinen on tehty, ja sen ensimmäinen rivi vasta, kun Santtu on vihjannut siitä (Kaisua, Tynnyrisauna). Näytöksessä I
-  Vaala näkyy luvun 3 jälkeen pelkkänä lukkorivinä ("Mopon avaimet on Santulla. Tee hommia, niin hän luottaa."). Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus sanoin (esim.
+  Vaala näkyy luvun 3 jälkeen pelkkänä lukkorivinä ("Mopon avaimet on Santulla. Ne saa, kun Arki, Kaisua ja tynnyrisauna on tehty."). Tarina-sivun yläreunassa on tarinarivi: näytös, kesken oleva luku ja Santun luottamus sanoin (esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen"). Vanhassa tallennuksessa, jossa on jo käyty Vaalassa, tekemättömät Paapelin luvut
   näkyvät "(ohitettu)". Tila ja näytökset: [tarinarunko.md](tarinarunko.md). Seuraavaan vaiheeseen vihjataan puheissa (Santtu, Siitarin baarimikko, aidan takana porukka).
 - **Santun luottamus** (0–100, alkaa 0:sta, `scripts/luottamus.gd`): Santun päiväarvostelu 1★ −4, 2★ −2, 3★ +3, 4★ +5, 5★ +8;
@@ -2544,8 +2551,8 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   +2 ja mestarilitrat (34 l+) +1 kerran päivässä; pontikan osto Korpi-Kallelta −2 kerran päivässä; Santtu huomaa Kallen
   kantokeikan (näkee kuorman tai haistaa savun) −2 kerran päivässä; huumekaupan yliannos −8 ja
   pidätys −10. Lukua ei näytetä: Santun tervehdys ja tarinarivi kertovat sävyn (alle 25 epäluuloinen, 25–49 lämpenevä, 50+ luottaa
-  sinuun), ja kun luottamus ensimmäisen kerran nousee 50:een, Santtu sanoo kerran "Mopo on lähempänä ku luulet." Rehellinen
-  ansio (vähintään 5 mk, ei Santun hommista, Kaisualta eikä tervasta) +2 kerran päivässä. Mopon avaimiin tarvitaan 50. Juoru
+  sinuun), ja kun luottamus ensimmäisen kerran nousee 50:een, Santtu sanoo kerran "Sää oot ollu ihan luotettava." Rehellinen
+  ansio (vähintään 5 mk, ei Santun hommista, Kaisualta eikä tervasta) +2 kerran päivässä. Mopon avaimiin sitä ei tarvita. Juoru
   (−5) on taulussa ilman kutsujaa.
 - **Sivutehtävät:** pontikka, ilmakuvat, Teron kädenveto Pitkässä Tanelissa, Santun viisi tähteä, viina- ja rahakätköt,
   eräjorma (kalaa ja riistaa savustimeen), tikkamestari, pihapingismestari, pummilla lavalle, rasvanappi, rakaleiman kopio,

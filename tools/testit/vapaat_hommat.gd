@@ -230,7 +230,7 @@ func _v2_v3() -> void:
 		"V2 Santtu maksoi heti %.2f mk" % (raha1 - raha0))
 	_ok(is_equal_approx(l1 - l0, 0.0) and is_equal_approx(Luottamus.SYYT.lisahomma.d, 1.5),
 		"V2 luottamus ei heti %+.2f (tulee arviossa)" % (l1 - l0))
-	_ok(("Santun hommat 0 / 3 · hermot %s · lisät 1" % h.bar()) in hud, "V2 HUD lisät 1: '%s'" % hud.replace("\n", " | "))
+	_ok("Tavoite: Santun pihahommat 0 / 3" in hud and not "lisät" in hud, "V2 HUD vain tavoite: '%s'" % hud.replace("\n", " | "))
 	_ok(h.stars_now() == tahdet0 and not h.all_done(), "V2 tähdet ennallaan (%d -> %d)" % [tahdet0, h.stars_now()])
 	_ok(is_equal_approx(hermo1, 30.0 - Hommat.HERMO_DONE / 2.0), "V2 hermot laskevat puolet listahommasta (30 -> %.1f)" % hermo1)
 	_ok(_viesteissa("Lisähomma tehty: Nurmikko! Santtu maksoi 3,00 mk."), "V2 viesti 'Lisähomma tehty: Nurmikko! Santtu maksoi 3,00 mk.'")
@@ -262,8 +262,8 @@ func _v2_v3() -> void:
 	_ok(Hommat.LISA_LUOTTAMUS_MAX == 3 and is_equal_approx(arvio_d[0], Luottamus.SYYT.tahti_2.d)
 		and is_equal_approx(arvio_d[1], Luottamus.SYYT.tahti_3.d + 3.0 * Luottamus.SYYT.lisahomma.d),
 		"V3 arvio: 2 tähteä vain tahti (%+.2f), 3 tähteä tahti + 3 × 1,5 (%+.2f)" % arvio_d)
-	_ok(h.lisat.size() == 4 and "· lisät 4" in main._stats.text and not main.mokki.wasp_nest.visible,
-		"V3 lisät 4 HUDissa, pesä hävitetty")
+	_ok(h.lisat.size() == 4 and not "lisät" in main._stats.text and not main.mokki.wasp_nest.visible,
+		"V3 lisähommia 4, pesä hävitetty")
 
 
 ## V4: lepo. Jatkaa V2/V3:n päivästä (nurmi, ranni, laituri ja ampiaiset lisänä); puut listalta.
@@ -701,7 +701,7 @@ func _v5() -> void:
 	_ok(a.santtu_poissa() and main.money == raha0 and _luott() == l0 and float(k.get("mk", 0.0)) == 6.0
 		and int(k.get("paiva", -1)) == main.day, "V5 Vaalassa: ei rahaa eikä luottamusta heti, kertymä %s" % [k])
 	_ok(_viesteissa("Lisähomma tehty: Rännit! Santtu maksaa, kun tulee Vaalasta klo 12."), "V5 viesti: Santtu maksaa palatessaan")
-	_ok("Santun hommat 0 / 2 · Santtu tulee klo 12 · lisät 2" in hud, "V5 heippapäivän HUD: '%s'" % hud.replace("\n", " | "))
+	_ok("Tavoite: Santun pihahommat 0 / 2" in hud, "V5 heippapäivän HUD: '%s'" % hud.replace("\n", " | "))
 	var rivi := _lisarivi()
 	_ok(rivi.contains("Rännit ✔") and rivi.contains("Laituri ✔") and not "Kahvit" in rivi, "V5 repun rivi '%s'" % rivi)
 	_viestit_pois()

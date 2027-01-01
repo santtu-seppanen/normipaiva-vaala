@@ -236,7 +236,7 @@ func _heippapaiva() -> void:
 	main._update_hud()
 	await _odota(0.4)
 	main._update_hud()
-	_ok("Santtu tulee klo 12 · lisät 1" in main._stats.text, "a: HUD '%s'" % main._stats.text.replace("\n", " | "))
+	_ok("Tavoite: Santun pihahommat" in main._stats.text, "a: HUD '%s'" % main._stats.text.replace("\n", " | "))
 	_ok("Lisähomma tehty: Rännit! Santtu maksaa, kun tulee Vaalasta klo 12." in main._msg.text
 		or main._msg_queue.any(func(v: Array) -> bool: return "Santtu maksaa, kun tulee Vaalasta" in String(v[0])),
 		"a: viesti lisähommasta, maksu paluussa ('%s')" % main._msg.text.left(60).replace("\n", " / "))
@@ -287,7 +287,7 @@ func _leikkuri() -> void:
 	print("VK c: vihje '%s', HUD '%s'" % [vihje, main._stats.text.replace("\n", " | ")])
 	_ok(vihje.begins_with("[E] Käynnistä Santun vanha leikkuri (leikattu ") and vihje.ends_with(")  · lisähomma"),
 		"c: leikkurin vihje lisähommana '%s'" % vihje)
-	_ok(("Santun hommat 0 / %d · hermot" % h.tasks.size()) in main._stats.text and "· lisät 1" in main._stats.text,
+	_ok(("Tavoite: Santun pihahommat 0 / %d" % h.tasks.size()) in main._stats.text,
 		"c: HUD '%s'" % main._stats.text.replace("\n", " | "))
 	var img := await _kuva("c_leikkuri")
 	_ruutu("c")
@@ -315,8 +315,8 @@ func _leikkuri() -> void:
 	await _odota(0.5)
 	main._update_hud()
 	print("VK d: viesti '%s', HUD '%s', kupla '%s'" % [main._msg.text, main._stats.text.replace("\n", " | "), m._bubble.text])
-	_ok(main._msg.text == "Lisähomma tehty: Nurmikko! Santtu maksoi 3,00 mk." and "· lisät 2" in main._stats.text,
-		"d: viesti ja HUD lisät 2")
+	_ok(main._msg.text == "Lisähomma tehty: Nurmikko! Santtu maksoi 3,00 mk." and h.lisat.size() == 2,
+		"d: viesti ja lisähommia 2")
 	await _kuva("d_lisa_tehty")
 	_ruutu("d")
 

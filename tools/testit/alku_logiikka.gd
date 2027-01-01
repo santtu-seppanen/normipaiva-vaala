@@ -213,12 +213,12 @@ func _k2() -> void:
 	var r6: String = main._stats.text
 	var vali := func(s: String) -> String: return s.replace("\n", " | ").left(90)
 	_ok(r1.begins_with("Tavoite: Puhu Santulle"), "K2 puhu: '%s'" % vali.call(r1))
-	_ok(r2.begins_with("Illan askareet:\n• Kanna halot nuotiolle\n• Keitä iltakahvit ja vie Santulle"), "K2 askareet: '%s'" % vali.call(r2))
-	_ok(r3.begins_with("Illan askareet:\n• Kanna halot nuotiolle  ✔\n• Keitä iltakahvit ja vie Santulle") and not "Santulle  ✔" in r3,
+	_ok(r2.begins_with("Tavoite: Kanna halot nuotiolle"), "K2 askareet: '%s'" % vali.call(r2))
+	_ok(r3.begins_with("Tavoite: Keitä iltakahvit ja vie Santulle"),
 		"K2 halot ✔: '%s'" % vali.call(r3))
 	_ok(r4.begins_with("Tavoite: Mene nukkumaan (kerrossänky tuvassa)"), "K2 askareet tehty -> nukkumaan: '%s'" % vali.call(r4))
 	_ok(r5.begins_with("Tavoite: Mene nukkumaan") and yo_vaihe == "nukkumaan", "K2 klo 22.30 ja klo 1 nukkumaan (%s)" % yo_vaihe)
-	_ok(not "Tavoite" in r6 and not "Illan askareet" in r6, "K2 yön jälkeen ei tavoiteriviä: '%s'" % vali.call(r6))
+	_ok(r6.count("Tavoite") == 1 and not "Mene nukkumaan" in r6, "K2 yön jälkeen tarinan tavoite: '%s'" % vali.call(r6))
 
 
 ## K3: ensimmäinen puhe puheikkunassa: illan ohjeet, liput, valinnat; toinen puhe ja "Mitäs nyt tehtäis?".
@@ -563,7 +563,7 @@ func _k12_k13() -> void:
 	await _odota(1.0)
 	print("AL K13 häätö: yöt %d, prologi %s, vaihe '%s', tila %s" % [h.nights, a.prologi(), a.vaihe(), main.state])
 	main._update_hud()
-	_ok(h.nights == 0 and not a.prologi() and a.vaihe() == "" and a.tavoite_rivit().is_empty() and not "Tavoite" in main._stats.text,
+	_ok(h.nights == 0 and not a.prologi() and a.vaihe() == "" and a.tavoite_rivit().is_empty() and main._stats.text.count("Tavoite") == 1,
 		"K13 häätö nollaa yöt (%d), prologi ei ala uudestaan" % h.nights)
 	main._kauppa_auto_t = 0.0
 	main._kauppa_auto_day = -1

@@ -10461,6 +10461,15 @@ func _build_north() -> void:
 		put.call("_build_keskimmainen", "laavu", M.water_level(lay.wi), _keskimmainen_wl())
 		laavu_fire = to_game.call("laavu", rep.laavu_fire)
 		barrel_door = to_game.call("laavu", rep.barrel_door)
+	for av: String in ["rosvo", "laavu"]:  # viinakätköt Rosvon ja tynnyrisaunan metsässä (mokki.gd VIINA)
+		if not _north_anchor.has(av):
+			continue
+		put.call("build_viina_" + av, av, 0.0, 0.0)
+		var vp: Array = M.viina_positions()
+		for i in vp.size():
+			if M.VIINA[i].get("at", "") == av + "_metsa":
+				doors.append({"id": "viina_" + str(M.VIINA[i].id), "pos": to_game.call(av, Vector3(vp[i].x, 0, vp[i].y)), "out": Vector3.ZERO,
+					"text": "Avaa viinakätkö", "hint": "viinakätkölle", "walk": true, "r": 2.2})
 	_north_rep = rep
 	# Mopomatkan E-kohteet (mopo_trip.gd ovet, main.gd _on_vaala_door): samat kuin mökillä jalan.
 	if _north_anchor.has("rosvo"):

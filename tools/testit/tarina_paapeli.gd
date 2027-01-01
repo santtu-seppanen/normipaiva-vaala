@@ -3,7 +3,7 @@ extends Node
 ## Uudesta pelistä luvut 1. Arki, 2. Kaisua ja 3. Tynnyrisauna vaihe kerrallaan: ensikerrat ja liput asetetaan suoraan
 ## (pelin omat kohtaukset testaavat tarina_arki, kaisua_luku2, tynnyri_*), ja joka vaiheen jälkeen tarkistetaan
 ## pääpolun avoin vaihe, päiväkirjan näkyvät luvut ja avainten ehto (aina "luvut", vaikka luottamus olisi täynnä).
-## Lopuksi luottamus 49 -> Santun "Melekein", 50 -> avaimet, näytös 2, mopo auki, Vaala päiväkirjaan ja tallennus.
+## Lopuksi luvut tehty ja luottamus 0 -> avaimet, näytös 2, mopo auki, Vaala päiväkirjaan ja tallennus.
 ## Tasapaino: tyypillinen peli oikeilla main._luottamus-syillä päivä päivältä; avainten päivä tulostetaan ja tarkistetaan (tavoite 5–7).
 ## Rahat (V-251): sama tyypillinen peli ja ahkera peli markkoina pelin omista hinnoista ja Kaisuan peltojen pinta-aloista;
 ## tyypillisen loppusaldo tarkistetaan näytöksen II ensimmäisiä menoja (akku, viikko majapaikassa) vasten, ahkeran tulostetaan.
@@ -189,18 +189,16 @@ func run() -> void:
 	_vaihe("-", "T5 ensilöylyt")
 
 	# --- Avaimet ---
-	_t().aseta("luottamus", 49.0)
-	var e49: String = main.quests.mopo_avaimet_ehto(_f(), main.quest_flag)
-	var r49: String = main._santtu_trust_hello()
-	_ok(e49 == "luottamus" and r49 == main.SANTTU_MELEKEIN and not main._mopo_auki(), "M1 luottamus 49: ehto '%s', Santtu '%s'" % [e49, r49])
+	_t().aseta("luottamus", 0.0)
+	var e0: String = main.quests.mopo_avaimet_ehto(_f(), main.quest_flag)
+	_ok(e0 == "ok" and not main._mopo_auki(), "M1 luvut tehty, luottamus 0: ehto '%s'" % e0)
 	var d1: Dictionary = main.quests.build(_f(), main.quest_flag, [], func(_k: String) -> String: return "", main.day)
 	var vaala1: Array = d1.chapters.filter(func(c): return c.title == "4. Vaala")
 	_ok(vaala1.size() == 1 and vaala1[0].rows.size() == 1 and vaala1[0].rows[0][0] == Quests.MOPO_LUKKO_RIVI,
 		"M1 Vaala vain lukkorivinä %s" % [vaala1[0].rows if vaala1.size() == 1 else "puuttuu"])
-	_t().aseta("luottamus", 50.0)
 	var r50: String = main._santtu_trust_hello()
 	_ok(r50 == main.SANTTU_AVAIMET and _t().lippu("mopo_avaimet") and _t().naytos == 2 and main._mopo_auki(),
-		"M2 luottamus 50: Santtu '%s', näytös %d, mopo auki %s" % [r50, _t().naytos, main._mopo_auki()])
+		"M2 luottamus 0: Santtu '%s', näytös %d, mopo auki %s" % [r50, _t().naytos, main._mopo_auki()])
 	_ok("4. Vaala" in _luvut(), "M2 Vaala päiväkirjassa %s" % [_luvut()])
 	_vaihe("luku3/siitari", "M2 Vaalan ensimmäinen vaihe")
 	var r2: String = main._santtu_trust_hello()
@@ -254,7 +252,7 @@ func _tasapaino() -> void:
 			main._luottamus(s.get_slice(":", 0), s.get_slice(":", 1) if ":" in s else "")
 		var l: float = _t().arvo("luottamus")
 		rivi += "%d:%.0f " % [i + 1, l]
-		if avain_pv == 0 and i >= 6 and l >= Luottamus.RAJA_MOPO:
+		if avain_pv == 0 and i >= 6:  # luvut 1–3 valmiit ensilöylyissä, luottamusta ei vaadita
 			avain_pv = i + 1
 	main.day = day0
 	_ok(avain_pv >= 5 and avain_pv <= 7, "tasapaino: avaimet päivänä %d (tavoite 5–7)" % avain_pv)
