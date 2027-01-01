@@ -274,7 +274,7 @@ static func build_stall(n: Node3D) -> void:
 # --- Peli ---------------------------------------------------------------------------------------------------------
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	if seed_value != 0:
 		_rng.seed = seed_value
 	else:
@@ -428,8 +428,8 @@ func _process(delta: float) -> void:
 	_aune_t -= delta
 	if _done:
 		return
-	if not bot and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and Lopetus.pyydetty(not _over):
+		_end(not _over)
 		return
 	if _over:
 		if not bot and Input.is_action_just_pressed("interact") and _busy <= 0.0:
@@ -711,7 +711,7 @@ func _update_view() -> void:
 		_clean[k].visible = k < _perattu
 	_keys.set_text("%s liekki   %s perkaa   %s kalat kattilaan   %s lisää lientä   %s annostele   %s poistu" % [
 		Settings.pair("left", "right"), Settings.cap("bell"), Settings.cap("jump"), Settings.cap("back"), Settings.cap("interact"),
-		Settings.cap("mount")] if not _over else "%s kojulta pois" % Settings.cap("interact"))
+		Lopetus.cap()] if not _over else "%s kojulta pois" % Settings.cap("interact"))
 
 
 func _finish() -> void:

@@ -60,6 +60,7 @@ ylipäästetty, tasattu, häivytetty tai tehty silmukaksi. CC BY-SA -lähteistä
 | nuotio.ogg | [Roihuava kokko](https://archive.org/download/aporee_52843_60375/BurningLaurelLeaves.mp3), david.j.pitt, radio aporee | Public domain |
 | ampiaiset.ogg | [Kiihtynyt parvi läheltä (mehiläisiä)](https://archive.org/download/SSE_Library_ANIMALS/INSECT/ANMLInsc_Bees%20swarming_CS_USC.flac), USC / Sunset Editorial | CC0 |
 | hana_vesi.ogg | [Vesi altaaseen](https://archive.org/download/Red_Library_Water_2/R23-41-Water%20from%20Sink.flac), USC / Sunset Editorial | CC0 |
+| suihku_hankaus.ogg | [Someone washing their hands](https://cdn.freesound.org/previews/216/216003_4037656-hq.ogg), brainwaves8, Freesound 216003 | CC0 |
 | hevonen.ogg | [Hevoset ja vankkurit, valjaat kilisevät](https://archive.org/download/nps-yell-sounds-horsebackriders/01-Silver-Tip-Ranchs-Horse-Drawn-Wagon.mp3), Yellowstonen kansallispuisto | Public domain |
 | tolkki_0–3.ogg | [Neljä avausta](https://archive.org/download/SSE_Library_FOOD_DRINK/DRINKING/FOODDrnk_Opening%20a%20can%20of%20beer%20or%20soda%20with%20opener%3B_CS_USC.flac), USC / Sunset Editorial | CC0 |
 | korkki.ogg | [Kuohuviinin korkki](https://archive.org/download/SSE_Library_FOOD_DRINK/MISC/FOODMisc_Cork%20out%20of%20a%20champagne%20bottle_CS_USC.flac), USC / Sunset Editorial | CC0 |

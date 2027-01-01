@@ -13,7 +13,7 @@ extends "res://scripts/kasipeli.gd"
 ##   "solmu"     – lanka sulan läpi, pääsolmu ja sakset: E katkaisee langan.
 ##   "lakka"     – lakkaneula kulkee varren yllä: E pään kohdalla. Silmään lakka tukkii silmän, sulkaan se liimaa kuidut.
 ##   "valmis"    – valmis perho, tähdet ja Reijon tuomio.
-## Humalassa (drunk) pidin, sulka, kireys ja neula heiluvat. F / Esc keskeyttää.
+## Humalassa (drunk) pidin, sulka, kireys ja neula heiluvat. F pohjassa keskeyttää.
 ## Tulos: ok (perho valmis) ja fly {"type", "name", "quality", "hook", "thread", "feather", "loysat", "siirto", "kierto", "lakka"};
 ## sama sanakirja kelpaa perho_malli.gd valmis():lle, joten rannalla heitetään juuri se perho, joka sidottiin.
 
@@ -1145,7 +1145,7 @@ func _aanitaulu() -> Dictionary:
 
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var f := "   %s lopeta" % Settings.cap("mount")
+	var f := "   %s lopeta" % Lopetus.cap()
 	match _vaihe:
 		"valinta":
 			return "%s rivi   %s vaihtoehto   %s sitomaan" % [Settings.pair("forward", "back"), Settings.pair("left", "right"), e] + f

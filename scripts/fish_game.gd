@@ -229,7 +229,7 @@ func _process(delta: float) -> void:
 	match _state:
 		"row":
 			_hint.set_text("%s soutu   %s käännös   %s heitä virveli (pidä pohjassa)   %s takaisin laiturille" % [
-				Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.cap("interact"), Settings.cap("mount")])
+				Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
 			if Input.is_action_just_pressed("interact") and absf(_speed) < 0.6:  # aloittava E (pohjassa) ei heitä heti
 				_state = "charge"
 				_charge = 0.0
@@ -270,7 +270,7 @@ func _process(delta: float) -> void:
 				finished.emit(catch)
 				queue_free()
 				return
-	if _state in ["row", "wait"] and Input.is_action_just_pressed("mount"):
+	if _state in ["row", "wait"] and Lopetus.pyydetty():
 		_state = "end"
 		_end_t = 1.2
 		_rod.visible = false

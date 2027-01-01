@@ -1,6 +1,6 @@
 extends Node
 ## Vaalan kylän ja Oulujärven rantaviivat (tools/kartta/vaala_rannat.py, vaala.gd _lue_rannat) ilmasta ja rannalta. Mittaa rantaviivan
-## taittumat. Ajo: aja.sh scene rannat_kuvat.
+## taittumat. Ajo: aja.sh scene rannat_kuvat [--vain=satama].
 
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 
@@ -23,6 +23,7 @@ func run() -> void:
 	_mittaa(vl)
 	if shot_dir == "":
 		return
+	await _minikartta(vl)
 	var cam := Camera3D.new()
 	cam.fov = 55.0
 	cam.far = 4000.0
@@ -33,14 +34,21 @@ func run() -> void:
 	print("RANNAT satama %s, uitto %s, lava %s" % [sat, uit, vl.data.lava.keys()])
 	var paikat := {
 		"satama_ilma": [sat, Vector3(60, 90, 120), 0.0], "satama_murtaja": [sat + Vector2(-50, 60), Vector3(30, 45, 50), 0.0],
+		"satama_murtaja_karki": [sat + Vector2(-12, 138), Vector3(-9, 3.2, 11), 0.0], "satama_murtaja_juuri": [sat + Vector2(37, 62), Vector3(-3, 2.2, -11), 0.0],
 		"uitto_ilma": [Vector2(uit.x, uit.z), Vector3(70, 80, 100), 0.0], "uitto_ranta": [Vector2(uit.x, uit.z), Vector3(14, 4, 14), 0.0],
 	}
 	var rannat := _rantoja(vl)
 	for i in rannat.size():
 		paikat["ranta%d_ilma" % i] = [rannat[i], Vector3(50, 70, 80), 0.0]
 		paikat["ranta%d_lahi" % i] = [rannat[i], Vector3(12, 5, 14), 0.0]
+	var vain := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--vain="):
+			vain = arg.trim_prefix("--vain=")
 	var viime := Vector2.INF
 	for nimi: String in paikat:
+		if not nimi.begins_with(vain):
+			continue
 		var c: Vector2 = paikat[nimi][0]
 		var maa := Vector3(c.x, maxf(vl.h(c.x, c.y), vl.water_level), c.y)
 		if c != viime:  # kartta rakentuu mopon ympäriltä
@@ -53,6 +61,25 @@ func run() -> void:
 		for i in 15:
 			await get_tree().process_frame
 		await Ruutu.kuva(self, shot_dir.path_join("rannat_%s.png" % nimi))
+
+
+## Satama minikartan leivotusta kuvasta: aallonmurtajien pitää näkyä siinä.
+func _minikartta(vl: Node3D) -> void:
+	var mk: Control = main._minimap
+	var entinen: Variant = mk.vaala  # mökillä tutkan alue on Neittävä
+	mk.vaala = vl
+	if not mk._vaala_texs.has(vl.alue):  # tutka on testissä piilossa, joten se ei leivo kuvaansa itse
+		var piirto := RenderingServer.render_loop_enabled  # --nopea pitää piirron pois, ja leivonta odottaa piirrettyä ruutua
+		RenderingServer.render_loop_enabled = true
+		await mk._bake_vaala()
+		RenderingServer.render_loop_enabled = piirto
+	mk.vaala = entinen
+	var img: Image = mk._vaala_texs[vl.alue][0].get_image()
+	var p: Vector2 = (Vector2(vl.data.satama.x, vl.data.satama.z) - mk._vaala_texs[vl.alue][1]) * mk.VAALA_TEX_SCALE
+	var r := Rect2i(Vector2i(p) - Vector2i(110, 70), Vector2i(220, 200)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	img = img.get_region(r)
+	img.resize(r.size.x * 4, r.size.y * 4, Image.INTERPOLATE_NEAREST)
+	img.save_png(shot_dir.path_join("rannat_minikartta.png"))
 
 
 ## Tasaisesti kartalta poimittuja rantapisteitä (Oulujärven rantaa kylän ulkopuolella).

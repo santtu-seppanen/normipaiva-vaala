@@ -74,7 +74,7 @@ func _kysymys(nimi: String, lukittu: bool, rivi: int, tila: String) -> void:
 		await _nappain("bell")
 		return
 	await _ruutuja(5)
-	await _nappain("mount")  # kesken: F lopettaa pelin
+	await load("res://tools/testit/pida.gd").f(get_tree())  # kesken: F pohjassa lopettaa pelin
 	for i in 1200:
 		if not is_instance_valid(g):
 			break

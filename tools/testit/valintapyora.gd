@@ -96,7 +96,7 @@ func _ehdot() -> String:
 	return "tila %s, hud %s, tauko %s, välikuva %s, puhe %s, valikko %s, kartta %s, vihko %s, opas %s, päävalikko %s, hiiri %s/%s/%s, kosketus %s, peli %s" % [
 		main.state, main._hud.visible, get_tree().paused, main.cutscene.busy, main._talk_box.is_open(), main._item_menu.is_open(),
 		main._paper.visible, main._journal.visible, main._matkaopas.visible, main.menu.visible, CamCtl.need_mouse, CamCtl.free_mouse,
-		CamCtl.typing, Touch.active, get_tree().get_nodes_in_group("esc_lopettaa")]
+		CamCtl.typing, Touch.active, get_tree().get_nodes_in_group("minipeli")]
 
 
 func _sulje_kaikki() -> void:

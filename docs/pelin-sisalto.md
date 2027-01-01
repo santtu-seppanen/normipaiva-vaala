@@ -159,7 +159,14 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   käsisuihkusta. Viisi kohtaa pestään: hiukset, kainalot, selkä, pallien alta sekä jalat ja varpaat. Valitse kohta [W/S] ja
   saippuoi [E] pohjassa suihkun sivussa (suihkun alla saippua huuhtoutuu heti); [välilyönti] astuu suihkun alle ja sivuun, ja
   kohta on pesty, kun kunnon vaahto on huuhdeltu pois. Kädet hankaavat valittua kohtaa (jalkoja ja palleja pestessä
-  kumarrutaan pesuhuoneeseen päin, ja vaahtopilvi peittää haaran). Termostaatti [A/D] reagoi viiveellä, mökin pieni varaaja
+  kumarrutaan pesuhuoneeseen päin, ja vaahtopilvi peittää haaran; kainalovaahto on kainalokuopassa), ja saippuoivista
+  käsistä kuuluu hankaus. Selkään käsi ei ylety, joten sekoittajan vieressä kromikoukussa roikkuu pitkävartinen koivuinen
+  selkäharja puuvillanarusta (esikuvana saunakauppojen 40 cm:n puuharjat): selkä valittuna hahmo astuu koukulle, ottaa
+  harjan ja harjaa alaselän takaa ylös lapaluiden väliin, ja muuta kohtaa tai termostaattia varten harja viedään takaisin
+  koukkuun. Santtu neuvoo: "Selkä! Ota se harja koukusta, kyllä sillä yletät." Vesi on oma pisarasimulaationsa: pisarat päättyvät hahmon pintaan (pää, kaula, vartalo, kädet ja
+  reidet kapseleina), osa kimpoaa roiskeeksi ja osa valuu vartaloa pitkin. Termostaatti [A/D]: hahmo kääntyy hanaa kohti
+  (sivusta astuu sen eteen), tarttuu nuppiin oikealla kädellä (`Ote.tartu`) ja nuppi kääntyy punaisine turvanappeineen;
+  käsi jää vartalon taakse, joten säädön ajaksi tilalaatikon alle tulee lähikuvaikkuna hanan takaa. Lämpö reagoi viiveellä, mökin pieni varaaja
   tyhjenee sitä nopeammin, mitä kuumempaa laskee, ja keittiön hana heittää lämpöä hetkeksi. Sivussa palelee, liian kuuma
   polttaa ja kylmä hytisyttää; ilme seuraa tuntumaa, kuumalla nousee höyryä. Santtu huutelee tuvasta: tietenkin "Muista
   pestä pallien alta!", ja muistuttaa uudestaan, jos pallit jäävät pesemättä. Tulos: virkistys kerran päivässä pestyjen
@@ -325,7 +332,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   heittoja keskeyttämättä. Humala, jonka pelaaja tuo mukanaan, huojuttaa kättä kuten kisassa. Hahmo ei kehity: treeni ei muuta
   käden huojuntaa, kisan ennätyksiä, "Tikkamestaria" eikä nosta moraalia tai keskittymistä.
 - **Pihapingis** Santtua vastaan (kenttä on etupihalla köydellä ja oransseilla kulmapaaluilla merkitty, `pingiskentta.gd`; mailat ovat kannolla köyden päässä mökin puolella) pelataan tällä kentällä ja on Street Fighter -tyylinen sivulta
-  nähty ottelu; Esc lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
+  nähty ottelu; F pohjassa lopettaa sen kesken ilman tulosta (ei tiloja), ja peli jatkuu pihalla. Liikkeet lasketaan pallon radasta
   ([pihapingis.md](pihapingis.md)). Kainuun rönttöset leivotaan mökin keittiön työtasolla omin käsin (kolme kappaletta: kaulinta, täyte, rypytys, uuni ja
   voisula; tuvassa tai pihalla oleva huutelee ohjeita, ks. [minipelien-grafiikka.md](minipelien-grafiikka.md)).
 - **Helikopterikisa** (`helikopteri_game.gd`): saunan jälkeen (savusauna tai sisäsauna samana päivänä) Santulta voi
@@ -926,6 +933,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
 - **Satama ja Sahanranta:** Sahanrannantie vie satamaan ja Uitontie Uiton saunalle (hirsisauna Oulujoen uiton jäljiltä, löylyt ja
   uinti välianimaationa). Satamassa laiturin juuressa E ajaa **muskeliveneen** vesille: W/S kaasu (huippu n. 60 km/h),
   A/D ohjaa, E nousee laiturille (aja ensin laiturin viereen ja hidasta). Vene pysyy vedessä ja pysähtyy kartan reunalle.
+  Järvelle ajetaan kahden kivisen aallonmurtajan välistä; niiden harjaa pitkin pääsee kävellen tai mopolla kärkeen asti.
   Vene on 80- ja 90-luvun vaihteen lasikuituinen pikavene "Muskeli 700" (keksitty merkki) ja 300-hevosvoimainen V8-perämoottori:
   kaareva tuulilasi, mittaristo, jonka nopeus- ja kierroslukumittari elävät, kuppi-istuimet ja takapenkki. Kuski pitää
   vasemman käden ratilla ja oikean kaasuvivulla. Laiturissa vene on köysissä pollareihin.
@@ -934,7 +942,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   Poijun luona E aloittaa noston: verkkoa vedetään vuorokäsin (A ja D vuorotellen, sama käsi kahdesti lipsauttaa), ja
   laidan yli tuleva muikku irrotetaan E:llä jäälaatikkoon; jos vetää ohi, muikku putoaa järveen. Seassa on joskus ahven tai
   kiiski. Pohjaan takertunut verkko löysätään S:llä, väkisin vetäminen repii verkon ja kalat karkaavat. Laiturissa Aarne
-  punnitsee saaliin ja maksaa 3,40 mk/kg. Esc järvellä jättää verkot kesken ilman palkkaa.
+  punnitsee saaliin ja maksaa 3,40 mk/kg. F pohjassa järvellä jättää verkot kesken ilman palkkaa.
   Sahanrannan teiden varrella on pientaloja, aittoja ja rantamökkejä.
   **Lintubongaus** (#111 idea 7, `lintu_game.gd`): Sahanrannan luontopolun eteläpäästä rantaan, jossa luontopolun kyltti
   tolpassa ("Lintujen tarkkailupaikka", pelin keksimä: lintutornia ei Sahanrannassa ole). Klo 5–22 kerran päivässä E nostaa
@@ -1400,7 +1408,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     (0,9–1,5 kertaa hintalappu tyypin mukaan): pyyntö sen alla = kauppa (mitta kaatuu pussiin, pussi ostajalle,
     kolikot), muuten ostaja korottaa puoliväliin rajaansa ja kärsivällisyys (kuplan palkki) vähenee, ja loppuun kulunut
     kärsivällisyys vie ostajan pois. Roskaiset marjat (yli 8 %) ostaja huomaa, ja raja laskee 1,5 kertaa roskaosuuden.
-    Myynti päättyy, kun tavara loppuu tai kahdeksan ostajaa on käynyt (F tai Esc pakkaa pöydän kesken): myymättömät
+    Myynti päättyy, kun tavara loppuu tai kahdeksan ostajaa on käynyt (F pohjassa pakkaa pöydän kesken): myymättömät
     palaavat ämpäriin ja koriin, tulot ovat rehellisiä ansioita, ja kello kulkee pelin aikana kuten muissa minipeleissä;
     pakatessa se täytetään pystytyksen ja punnituksen kestoon (20 min ja 8 min ostajaa kohti), jos peli oli sitä
     lyhyempi (sama tapa kuin Keisarin kyydissä ja salibandyssa).
@@ -1616,7 +1624,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
     täytteinä pihvi, kebab, makkaraviipaleet, tomaatti, kurkku, kurkkusalaatti, jäävuorisalaattisilppu, raastettu juusto,
     oranssi ja tulinen punainen kastike ja valkoinen kastike yli laidan (tulkinta esikuvista, ei varmistettu, V-164);
     tarjottimella kolme lisää. Välilyönti haukkaa (pala katoaa, 8 haukkua = yksi Mega Manta), vasen ja oikea vuorotellen
-    pureskelevat, W juo limua (laskee polttoa ja vatsaa), F tai Esc luovuttaa; aikaa minuutti. Vatsamittari ja
+    pureskelevat, W juo limua (laskee polttoa ja vatsaa), F pohjassa luovuttaa; aikaa minuutti. Vatsamittari ja
     **polttomittari**: tulinen kastike nostaa polttoa joka haukulla, poltto laantuu hitaasti; täysi poltto "Suu palaa!"
     ja täysi vatsa "Ei mahdu!" päättävät haasteen. Tulos Mega Mantoina (esim. 2,1). Kommentoijat 3D-hahmoina pöydän
     ympärillä: myyjä (tulee luukulta, luukku tyhjenee), ennätyksen haltija jääkäri Heikkinen (Kainuun prikaatista
@@ -2115,7 +2123,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   painallukset menevät jonoon (enintään kolme odottaa), eikä puuta voi lisätä nopeammin kuin käsi ehtii. Liekit näkyvät
   avoimesta luukusta; suljetusta kamiinasta tulen kertovat venttiilin hehkuvat raot ja valo, ja yli 72 asteessa kylki ja hormi alkavat hehkua punaisina. Koivu on hyvä, mänty sylkee kipinöitä kankaaseen.
   Kuuma hiillos (yli 30°) ottaa puun itse, kylmä vaatii uuden sytytyksen. Nukkujat mutisevat unissaan tornihuhuja (osa tosia, osa
-  huonoja: märät havut ja venttiili kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), Esc = vuoro
+  huonoja: märät havut ja venttiili kokonaan auki). Tulos Kiitettävä / Hyvä / Tyydyttävä / Välttävä (maine ja mieliala), lopetus = vuoro
   jää väliin (maine −2). Oma 3D-lavastus puolijoukkueteltan sisältä lähteiden mukaan (Takala 2014, Theseus; fi.wikipedia):
   kahdeksankulmainen teltta (Ø 5 m, 2,85 m, keskitolppa, seinätolpat, kankaan saumat, havut ja kynttilälyhty), Puolustusvoimien
   sylinterikamiina (lankarengasjalusta, kannessa saranoitu syöttöluukku ja hormin kaulus, kantokahvat, vetoventtiili, hormi katon
@@ -2537,7 +2545,7 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
    johtoa jakajan navoista tulppiin sytytysjärjestyksessä 1-3-4-2 (navat myötäpäivään merkitystä ykkösestä); Q tai oikea
    nappi näyttää jakajan kannen läheltä ja laskee kädessä olevan johdon, väärällä tulpalla kone yskii. **Laturin hihna:**
    väännä laturia kangella ulospäin vetämällä hiirtä, ja kiristyspultti menee kiinni, kun kireys on vihreällä; liian
-   kireästä tulee moka, liian löysä vain luistaa. Kolmas moka aloittaa vaiheen alusta. Keskeytys (F tai Esc) säilyttää
+   kireästä tulee moka, liian löysä vain luistaa. Kolmas moka aloittaa vaiheen alusta. Keskeytys (F pohjassa) säilyttää
    valmiit vaiheet, ja ne näkyvät autossa myös pelin ulkopuolella (uusi akku, johdot paikoillaan). Amikset seisovat auton
    ympärillä ja huutelevat neuvoja, ja Jipe näyttää hallilamppua. Lopuksi Make starttaa ja kone käy, maine +1, ja amikset
    hiovat korin ja vetävät pohjamaalin.

@@ -115,7 +115,7 @@ func _init() -> void:
 	watch_at = Vector3(0, 0, 0.7)
 	help_text = "%s aloita sahaus merkistä   %s sahaa (tai hiiri eteen-taakse)   %s pidä saha suorassa (tai hiiri sivulle)\n%s nosta saha   %s lopeta" % [
 		Settings.cap("interact", "Hiiri vasen"), Settings.pair("forward", "back"), Settings.pair("left", "right"),
-		Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
+		Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()]
 
 
 func _start() -> void:

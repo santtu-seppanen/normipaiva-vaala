@@ -93,7 +93,7 @@ func _kohta(n: int, tupla: bool) -> Vector2:
 
 
 func _lopeta(g: Node3D) -> void:
-	await _nappi("mount")
+	await load("res://tools/testit/pida.gd").f(get_tree())
 	for i in 240:
 		if not is_instance_valid(g):
 			break

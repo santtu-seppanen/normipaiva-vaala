@@ -101,7 +101,7 @@ func _look(nimi: String) -> Dictionary:
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("esc_oma")
 	layer = 7
 	var svc := SubViewportContainer.new()
 	svc.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -145,7 +145,7 @@ func _init() -> void:
 func _start() -> void:
 	huojunta += drunk * 0.6
 	help_text = "%s kytke, irrota, vedä liukua   %s johto pois   %s siirry   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"),
-		Settings.pair("left", "right"), Settings.cap("mount")]
+		Settings.pair("left", "right"), Lopetus.cap()]
 	set_help(help_text)
 	tupa.portal_extras.visible = true  # katto ja seinien yläosat
 	tupa.pa_nauha = true
@@ -223,6 +223,10 @@ func _quit() -> void:
 		_amp_live = false
 		_nayta()
 	super()
+
+
+func _peli_kesken() -> bool:
+	return _loppu_t < 0.0
 
 
 func _can_quit() -> bool:

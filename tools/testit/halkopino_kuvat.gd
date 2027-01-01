@@ -35,7 +35,7 @@ func _ready() -> void:
 	print("HALKO kolmioita %d, mitat %s" % [mi.mesh.surface_get_array_len(0) / 3, mi.mesh.get_aabb()])
 	var avoin := MeshInstance3D.new()  # aloitettu osa, josta otetaan (mokki.gd halkoja)
 	avoin.position.x = 0.39
-	avoin.material_override = B.vcol_srgb_mat()
+	avoin.material_override = Halkopino.aine()
 	add_child(avoin)
 	for z: float in [-0.12, 0.12]:
 		B.mesh(self, B.cyl(0.045, 0.045, 0.8, 8), Vector3(0.84, 0.045, z), Halkopino.KAARNA.darkened(0.2), Vector3(0, 0, 90))

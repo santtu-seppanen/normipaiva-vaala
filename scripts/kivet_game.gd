@@ -82,8 +82,12 @@ func ground_y(p: Vector2) -> float:
 
 func _ohje(kadessa: bool) -> String:
 	if kadessa:
-		return "%s sankoon   %s heitä pois   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
-	return "%s nosta kivi käteen   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("mount")]
+		return "%s sankoon   %s heitä pois   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()]
+	return "%s nosta kivi käteen   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()]
+
+
+func _peli_kesken() -> bool:
+	return _loppu < 0.0
 
 
 func _start() -> void:

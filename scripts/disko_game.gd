@@ -76,7 +76,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	layer = 6
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.randomize()
 	var b: Array = BIISIT[_rng.randi() % BIISIT.size()]
 	_bpm = b[1]
@@ -259,7 +259,7 @@ func _process(delta: float) -> void:
 			_bubble_t[s] -= delta
 			if _bubble_t[s] <= 0.0:
 				_bubbles[s] = ""
-	if Input.is_action_just_pressed("mount") and _phase != "loppu" and _phase != "valmis":
+	if _phase != "loppu" and _phase != "valmis" and Lopetus.pyydetty():
 		_finish({"luovutti": true, "kiva": "disko"})
 		return
 	match _phase:
@@ -458,11 +458,11 @@ func _update_keys() -> void:
 	match _phase:
 		"kisa":
 			_keys.set_text("%s lantio   %s pyllistys   %s kädet ylös   %s lopeta" % [Settings.pair("left", "right"),
-				Settings.cap("back"), Settings.cap("forward"), Settings.cap("mount")])
+				Settings.cap("back"), Settings.cap("forward"), Lopetus.cap()])
 		"loppu":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))
 		_:
-			_keys.set_text("%s lopeta" % Settings.cap("mount"))
+			_keys.set_text("%s lopeta" % Lopetus.cap())
 
 
 func _draw_ui() -> void:

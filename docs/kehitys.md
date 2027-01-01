@@ -70,7 +70,7 @@ heinäketju loppuun pelkällä niitetyllä heinällä ja lisäpellon palkka ja m
 `tools/testit/aja.sh scene saunakorjaus`: korjauksen vaiheet nopeasti ja kuvat valmiista savusaunasta. `_hehku_terassi`, `_hehku_takaa` ja `_hehku_sisalla`
 näyttävät kiukaan tulen klo 23.30: valo jää hirsien sisään, eikä paista terassin raoista eikä nurmelle (V-839).
 
-`tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen Esc-lopetus kesken (`pingis_game.gd _input`, V-345): tila, ohjaus ja HUD palautuvat, taukovalikko ei aukea eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`, näppäinohjeessa Esc) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
+`tools/testit/aja.sh scene mokkipingis_esc`: pihapingiksen lopetus kesken (F pohjassa, V-345): tila, ohjaus ja HUD palautuvat eikä tuloksen tiloja tule; kuvat pelistä (`kuva_peli.png`) ja pihalta lopetuksen jälkeen. `--odota=9000` antaa pelin seistä ensin N ruutua (lokiin ei saa tulla kvaternionivirheitä).
 
 `tools/testit/aja.sh --kiintea scene pingis_piha [-- --ruutuja=2400 --kello=13 --loppu]`: pihapingisottelu mökin oikealla kentällä kahden tietokoneen välillä: jalat, pallo ja lapa rinteessä, läpimenot, pihan Santun, kävelijän ja kannon mailojen piilotus ja paluu, kameran esteetön näkymä; kuvat vaiheista. Ilman näyttöä vain mittaukset.
 `tools/testit/aja.sh tscn tools/testit/mallikuvat.tscn [--malli=puimuri,paalain]`: esinemallit yksinään ([esinemallit.md](esinemallit.md)): kuvat kyljestä, vinosta, takaa ja päältä sekä lähikuvat, ja lokiin koko, kolmiot ja rakennusaika (`MALLI`-rivit). Samalla tavalla kuvataan esineet käsissä: `haulikko_kuvat.tscn` (tähtäys, taitto, lataus), `rantaonki_kuvat.tscn` (vapa, koho ja uistin), `soittajat_kuvat.tscn` (jokainen soittaja ja ote) ja `kiikari_kuvat.tscn` (sormien etäisyys putken pinnasta).
@@ -160,7 +160,8 @@ Osa `--osa=kadet` (n. 40 s) mittaa pelaajan hahmon otteet naulasta, vasarasta ja
 rako naulaan alle 2 mm, käsi ei laudan sisällä) ja kuvaa ne viidestä suunnasta (`lg_k_*`).
 
 `tools/testit/aja.sh tscn tools/testit/halkopino_kuvat.tscn`: halkopinon kuvat (`halkopino.gd`) edestä, läheltä, päädystä ja ylhäältä sekä
-Santun kasvava pino ja pihan pinon aloitettu osa 0, 5, 20, 30 ja 50 halolla.
+Santun kasvava pino ja pihan pinon aloitettu osa 0, 5, 20, 30 ja 50 halolla. Tuohi, kaarna ja puun syyt tulevat kuvista
+yhdellä materiaalilla (`Halkopino.aine`, `shaders/halko.gdshader`), ja kuoren puoli on kaareva. Sylissä kannettavat: `kanto_kuvat.tscn --vain=halot`.
 
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 `tools/testit/aja.sh tscn tools/testit/ote_varret.tscn [--sateet=12.5,16] [--mallit=vanha,sivuava] [--hahmot=mies,nainen]`: otteet ohuista
@@ -236,7 +237,8 @@ laske varjostimessa, kuinka suuren osan kuvapisteestä rako peittää (`fwidth`)
 kaistat, käyttö `torikioski.gd`), saumat myös `kyltti.gdshader`.
 
 **Savu, höyry ja pöly:** `tupru.gd pue(hiukkaset, halkaisija, väri)`, ei läpikuultavia palloja. Täplä on pehmeä ja saa valon ympäristöstä (yöllä tumma), ja se
-häipyy maan ja seinän pinnassa. Puunsavu on harmaata (noin 0,46): vaaleampi palaa auringossa valkoiseksi. Yksittäinen kivi tehdään `B.kivi`:llä.
+häipyy maan ja seinän pinnassa. Puunsavu on harmaata (noin 0,46): vaaleampi palaa auringossa valkoiseksi. Koneiden pakokaasu, pöly, ruumenet ja
+jyväsuihku: `kaisua_ajoneuvo.gd _pilvi`. Pölyn on oltava maata vaaleampaa, muuten se ei erotu pellosta. Yksittäinen kivi tehdään `B.kivi`:llä.
 
 **Hiukkaset:** `BILLBOARD_PARTICLES`-materiaaliin aina myös `billboard_keep_scale = true`. Ilman sitä `scale_amount_*` ja kokokäyrä
 eivät vaikuta, ja vielä syntymättömät hiukkaset (koko 0, väri musta) piirtyvät efektin alussa täysikokoisina alkupisteeseen (V-908).
@@ -338,7 +340,7 @@ korjaavalla kuskilla (suunnan heitto, nykäykset, eteneminen).
 
 `aja.sh --kiintea tscn tools/testit/kipina_peli.tscn`: kipinävuoron vahdin kädet (`kipina_vahti.gd`): tikku, pilke, halko, kansi,
 venttiili ja jono; mittaa, että käsi on kosketuksissa paikallaan (alle 12 mm), ei hyppää eikä mene kaminan sisään. Osat:
-`--osa=lapi` (läpimenot), `--osa=loppu` (Esc kesken ja palanut teltta), `--osa=ruudut` (varoitus ja puhekupla eri ruutukooilla),
+`--osa=lapi` (läpimenot), `--osa=loppu` (lopetus kesken ja palanut teltta), `--osa=ruudut` (varoitus ja puhekupla eri ruutukooilla),
 `--osa=vuoro --tapa=huolellinen|torkku|hosuja` (koko vuoro näppäimillä; nopeammin `AJO_KIINTEA_FPS=20`), `--jalki=halko_r` (yhden
 käden kulku ruutu ruudulta) ja asentojen hakuun `--osa=haku|reitti|polvi`.
 `aja.sh scene korkkilapsy` (`tools/testit/korkkilapsy.gd`): korkkiläpsy Vaalan lavan pihalla (`korkki_game.gd`): valinta
@@ -846,7 +848,8 @@ päin ajavan). `_surf`-arvo `SURF_ESTE` (3) merkitsee rakennukset ja pienet este
 `--scene=metsa_poiminta --nopea --osa=<osa>` (`tools/testit/metsa_poiminta.gd`): marjojen ja sienten poiminta. Osat voi ajaa
 rinnakkain omilla kansioillaan: `paikat` (vanhat 12 paikkaa ennallaan, hillat soilla, sappitattien arvonta, kasvu, tallennus,
 kartat ja reppu), `poiminta` (kello, hyttyset ja myrkky, poimuri ja käsin, hillasuo), `sienet` (tuoksu, haku katsomalla ja
-seisomalla, lähikuva, otto ja jättö) ja `ostajat` (karvas pannullinen, Eila, Toivo ja lajittelu). Rivit `MP`, kuvat `_mp_*`.
+seisomalla, lähikuva, otto ja jättö), `kamera` (poimijan oma kamera jokaisella paikalla: 5 m:n aukossa ei ole puita, `mokki.gd
+FORAGE_AUKIO`) ja `ostajat` (karvas pannullinen, Eila, Toivo ja lajittelu). Rivit `MP`, kuvat `_mp_*`.
 `tools/testit/aja.sh tscn tools/testit/metsan_antimet.tscn`: poimintapaikkojen, lähikuvan tattien ja poimurin mallit ilman peliä
 (kolmiot ja rakennusaika, rivit `MA`).
 `tools/testit/aja.sh tscn tools/testit/puheikkuna.tscn`: keskusteluikkunan sovitus (`dialogue_box.gd`) pitkillä repliikeillä,
@@ -868,6 +871,15 @@ hiiri lukitaan oikeasti: silloin testataan myös hiirellä ohjaaminen (X, *Hiiri
 `mokkiliikkuminen_ralli`: muskeliveneen ja ralliauton kamera. Rivit `LIIKE`. Uusi ajoneuvo: `CamCtl.ajossa = true` ennen `update_camera`-kutsua, näppäinkääntö `CamCtl.pehmea`:lla, hiiriohjaus `vehicle_steer` ja `turned`; oman
 kameran ajoneuvo käyttää `CamCtl.kierra`:a tai `ajokatse`:tta. Lukitun hiiren liike luetaan aina `CamCtl.liike(event)`:llä, ei `event.relative`:sta. Jos testi kääntää kävelijää A:lla
 ja D:llä, aseta ensin `Settings.values["walk_mode"] = 1`.
+
+`tools/testit/aja.sh [--headless] scene mokkilopetus [--osa=saannot|pelit]` (`tools/testit/lopetus.gd`, alle minuutti osaa kohden): minipelien yhteinen lopetus oikeilla näppäimillä: pito, kesken päästetty
+pito, tulosruutu, oma näppäin, kirjoittaminen, Esc ja *Lopeta minipeli*; peleinä halonhakkuu, pihapingis, tikka ja huussi. Käy läpi myös koodin: yksikään peli ei saa lukea Esciä tai
+lopetusnäppäintä itse (poikkeukset perusteluineen listassa `SAA_LUKEA`). Ilman `--headless` kuvat ohjerivistä, mittarista ja tauosta (`--nopea`). `scene lopetus_vaala`: uintikilpailu ja lavatanssit. `--osa=mokki|kajaani|varuskunta|vaala`: lähes kaikki minipelit vuorollaan (lista `KAIKKI`; uusi peli lisätään siihen). Rivit `LOPETUS`.
+
+**Uuden minipelin lopetus** (`scripts/lopetus.gd`, autoload `Lopetus`): peli kysyy `_process`:ssa joka ruutu `if Lopetus.pyydetty(kesken): ...lopeta`. `kesken` on `true`, kun peliä pelataan (F pidetään
+pohjassa 0,5 s), ja `false` ennen alkua ja tulosruudussa (painallus riittää). `kota_minigame.gd`:n perilliset vastaavat `_peli_kesken()`:llä, ja `_lopetusnappain()` on `false`, kun näppäimillä kirjoitetaan.
+Peli lisätään ryhmään `minipeli` (Esc avaa tauon). Lista tai kuva, jonka Esc sulkee, on ryhmässä `esc_oma`. Ohjeriville tulee `Lopetus.cap()`, josta `hint_bar.gd` piirtää näppäimen ja mittarin. Ajastin
+pelissä on `create_timer(x, false)`, jotta se seisoo tauolla. Testissä lopetus: `await load("res://tools/testit/pida.gd").f(get_tree())`.
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
 paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Mitataan myös
 kaivonrenkaan törmäys neljästä suunnasta ja sorakehän korkeus hiekkaan nähden. Kuvat `_paiva`, `_lahi`, `_ilta`, `_sammunut`,
@@ -888,7 +900,7 @@ valikosta. Kaljat, humala, tilat, kisan ennätykset ja Tikkamestari pysyvät enn
 `tools/testit/aja.sh [--headless] tscn tools/testit/paivitys.tscn` (#527, noin 15 s): päivitystarkistus päävalikossa ilman pelimaailmaa ja verkkoa,
 oma HTTP-palvelin samassa prosessissa. Lupa (Kyllä, Ei, Esc) ennen ensimmäistäkään hakua, uudempi, sama ja vanhempi versio, HTTP-virhe, aikaraja, ei
 verkkoa, viallinen ja liian iso tiedosto, vieraat latausosoitteet, ohitettu versio, kerran vuorokaudessa, kanavan vaihto, vastaus kesken pelin,
-käsin tarkistus kaikilla tuloksilla ja otsakkeet. Rivit PV, kuvat luvasta, ilmoituksesta, asetuksista ja tuloksista.
+käsin tarkistus kaikilla tuloksilla, otsakkeet ja "Takaisin"-napin kaksoisklikkaus (ei saa sulkea peliä). Rivit PV, kuvat luvasta, ilmoituksesta, asetuksista ja tuloksista.
 Ampumaradan lavastuksessa on pelin yhteinen metsä (`forest.gd load_list`, viimeinen parametri `lohko` = lohkon sivu: laajassa
 metsässä tarkat puut piirretään vain kameran läheltä). Kädet pitävät kivääristä `Sotilas.aim_hands`illa: `Ote.tartu` kahvan ja
 etutukin ympäri, ja vasen ote liukuu tukkia pitkin taaksepäin, jos käsivarsi ei yllä. Asennot ilman pelimaailmaa (1 min):
@@ -1042,6 +1054,8 @@ raja `SYVIN` 0,95 m jaloista). Pelaaja kävelee ja juoksee näppäimillä rannas
 veteen, ja syvään hypännyt palaa kannelle; Kajaanissa joki pysäyttää jo rannassa. Aja osat erikseen (kukin 1,5–4 min). Kuvat `kahluu_*.png`.
 `--scene=rannat_kuvat --nopea` (`tools/testit/rannat_kuvat.gd`): ilmakuvat Vaalan rannoista ja rantaviivan suunnan vaihtelu vierekkäisissä
 ruuduissa (RANNAT-rivi, raja 20°): kulmikas rantaviiva on vika. Rannat leipoo `tools/kartta/vaala_rannat.py`.
+`--vain=satama` kuvaa vain sataman: venesataman kaksi aallonmurtajaa (`scripts/aallonmurtaja.gd`) ovat kiviharjanteita, joiden linjat on
+mitattu maastosta; niiden ruudut poistetaan 4 m:n maastoruudukosta, johon kapea murtaja ei mahdu.
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
 `tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata). `--vain=kanisteri`: dieselkanisteri säiliön vieressä soran pinnalla, kädessä ja kaadettuna traktoriin.
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
@@ -1292,7 +1306,9 @@ dialogiruutu (`dialogue_box.gd`, puhujan nimi) kutsuvat sitä itse, joten uusi r
 Puuttuva ääni on hiljaisuutta.
 Puhekuplan paikka (`bubble.gd`, guard-kuplat): kupla, joka menisi ruudun yläreunan yli, lasketaan alemmas, ja kupla,
 joka osuisi HUD:n kellon tai sen alla olevan tilarivin kohdalle (`hud_rects`, main.gd `_update_hud`), siirretään sivuun
-tai alas lyhyemmän matkan mukaan. Testi: `scene siitaripelit` kuva `_tervehdys` (baarimikon tervehdys yläkamerassa).
+tai alas lyhyemmän matkan mukaan. Kun sivulle ei mahdu, kupla menee puhujan viereen eikä hänen päänsä päälle (V-334).
+Testit: `scene siitaripelit` kuva `_tervehdys` (baarimikon tervehdys yläkamerassa) ja `tscn tools/testit/kuplat.tscn` kuva
+`levea_viesti` (leveä ruutuviesti puhujan yläpuolella).
 Ruudun iso viesti (`_msg`) siirtyy keskusteluikkunan yläpuolelle, kun ikkuna on auki (`main.gd _avoid_note`, V-237);
 sama testi avaa keskusteluikkunan pitkän viestin aikana ja tarkistaa, ettei viestin teksti ulotu ikkunan päälle (kuva
 `_viesti_keskustelu`).
@@ -1678,6 +1694,12 @@ Käynnistys avaa valikon myös ilman tallennusta; silloin "Aloita peli" toimii k
 ja valikko odottaa valintaa kuten selaimessa (alla) eikä rakenna maailmaa turhaan: valinta lataa kentän heti (`main.gd odota_valinta`,
 V-229; ennen "Aloita peli" odotti taustalatausta noin minuutin). Skriptit, jotka odottavat latausta tuoreella HOMEella
 (`selain_valimuistit.gd`, `sulkeminen.gd`, `matka_tokkiminen.gd`), käynnistävät siksi latausruudulla (`skip_menu`); `kaantyyko.sh` `--ei-ennakkovalikkoa`.
+**Pelin ensimmäinen kuva** (uusi peli, ladattu tallennus, päivä alusta): hahmo lasketaan maahan ja kamera viedään paikalleen jo tauolla
+(`on_foot.gd laske_maahan`, `activate_camera`), pihan ensimmäiset kuvat piirretään ja Kaisuan tila rakennetaan latausruudun tai videon viimeisen
+kuvan takana, ja peli tulee esiin mustasta muutaman ruudun jälkeen (`main.gd _peite_alkuun`), kun kello, aurinko ja kartta ovat päivittyneet. Ennen
+tätä kamera oli ensimmäisessä ruudussa 8,5 km maan alla, ja harmaa kuva jäi ruudulle, kunnes piha oli piirretty. Testi: `GODOT_AIKARAJA=900 aja.sh tscn
+tools/testit/alun_ruudut.tscn`. OpenGL-työpöytä (`gl_compatibility`) piirtää samalla pihan joka suuntaan, tulet ja repun kuten selain (`_piirra_piha`): ilman
+sitä ensimmäinen tuli pysäytti pelin ohjelmistopiirrolla 17 s:ksi. Vulkan ei tarvitse sitä (ensimmäinen ja toinen kerta yhtä nopeita).
 **Selaimessa** (ei säikeitä) maailma rakentuu valikon takana pääsäikeessä paloina (`main.gd esirakennus`, `Taustarakennus.valikossa`: ruutu
 25 ms:n välein, latausruudussa 150 ms). Valikko vastaa palojen välissä, ja pisin pala on noin 2 s. "Jatka peliä" ja ilman tallennusta "Aloita
 peli" (`menu.gd _aloita_rakennettu`) käyttävät tätä maailmaa, eli kenttää ei ladata uudelleen. "Uusi peli" vanhan tallennuksen päältä ja "Lataa peli"
@@ -1738,9 +1760,9 @@ Uusi peli rakentaa pihan odottamatta sitä, tallennettu peli odottaa sen ensin, 
 se on liitetty ("Haetaan ääniä ja kuvia: N %"). Uusi tiedosto, jota tarvitaan ennen sitä, menee listaan `ALKU`; skripti ei saa `preload`ata `loput.pck`:n tiedostoa (jako
 pysähtyy virheeseen). Selaimessa `audio.gd` lataa äänen vasta ensimmäisellä soitolla, ja `Loput.puuttuu()` kertoo, saako ääniä jo soittaa.
 Julkaisu pakkaa äänet selainta varten tiiviimmin (`tools/web/aanet_pienemmiksi.py`; repon tiedostot eivät muutu). Latausruudun takana ei
-piirretä 3D-kuvaa, eikä kokeiluversio rakenna kaupan ja Pitkän Tanelin sisätiloja. Maaston törmäys tehdään neliöpaloina
-(`terrain.gd tormays`). Kaikki tämä koskee vain selainta: `MeshBundle.selaimelle()` on tosi selaimessa, leivonnassa ja lipulla
-`-- --valmis-valimuisti`, ja työpöytäversio toimii ennallaan. Vaiheet näkee lipulla `-- --ajastus` (`scripts/ajastus.gd`).
+piirretä 3D-kuvaa, eikä kokeiluversio rakenna kaupan ja Pitkän Tanelin sisätiloja. Kaikki tämä koskee vain selainta:
+`MeshBundle.selaimelle()` on tosi selaimessa, leivonnassa ja lipulla `-- --valmis-valimuisti`. Maaston törmäys tehdään neliöpaloina kaikilla
+alustoilla (`terrain.gd tormays`, testi `aja.sh --headless tscn tools/testit/maaston_tormays.tscn`). Vaiheet näkee lipulla `-- --ajastus` (`scripts/ajastus.gd`).
 
 | Mittaus 27.12.2026 (päätön Chrome, 4 ydintä, ohjelmistopiirto, paikallinen palvelin) | Ennen | Nyt |
 |---|---|---|
@@ -2945,8 +2967,25 @@ video, jossa ykkönen ja kakkonen pelataan peräkkäin.
 Kuvaa alun, suihkun alla ja sivussa, jokaisen kohdan hankauksen (`pesu_<kohta>`, parikohdista molemmat puolet), vaahdon,
 huuhtelun, kuuman (höyry), kylmän, huutokuplan ja lopun sekä suurennokset hahmosta. Tarkistaa läpimenot (`Asento.solids`,
 rivit `LAPIMENOT suihku`), ranteen etäisyyden IK-kohteesta (`KASI`-rivit) ja kulun: botti pesee kaiken, ja toisella kerralla
-pallit unohtaen tulos on oikea ja Santtu muistuttaa palleista (`SUIHKU kulku`). `scene mokkisisalla` käynnistää pelin
-toimintopisteestä ja lopettaa sen.
+pallit unohtaen tulos on oikea ja Santtu muistuttaa palleista (`SUIHKU kulku`). Lisäksi alun kuvista ja ensimmäisestä
+höyrystä tarkistetaan kaulan musta läiskä (`KAULA`-rivit, V-991), elossa olevat pisarat eivät saa olla kehon sisällä
+(`PISARAT`) ja hankausäänen pitää soida saippuoidessa ja lakata hankauksen loputtua (`AANI`). Jokaisessa
+hankausasennossa, harjan haussa koukulta ja tarttuessa tarkistetaan nivelrajaukset (`NIVEL`-rivit, yksikin on vika;
+parikohdat lukitaan testissä ensin vasemmalle ja sitten oikealle, `testi_puoli`). Selkää pestessä harjan pitää olla kädessä,
+harjasten kärjet iholla (`HARJA`: rako paistetusta verkosta −1,5…+1,0 cm) ja varsi irti päästä ja käsivarsista, ja jalkoja
+pestessä harja on palannut koukkuun. Koukussa roikkuva harja ei saa osua hyllyyn, pulloihin eikä hanaan (`HARJA koukussa`),
+eikä koukulla oleva käsi mihinkään (`LAPIMENOT suihku harjan haku`). Kuva `pesu_02_harjan_haku` otetaan peli pysäytettynä
+käden ollessa koukulla, ja koukusta ja selästä otetaan lähikuvat muista suunnista (`harja_koukussa_*`, `harja_koukulla_*`,
+`harja_selka_*`, lähikuvaikkunan kameralla). Osat `--osa=`: `kuvat` ja
+`kulku` (oletus), `nuppi` (termostaatin säätö suihkun alla ja sivussa: käsi nupilla `Ote.tartu`-otteella, lähikuvaikkuna,
+ote kolmesta muusta suunnasta `nuppi_*_ala|yla|paa.png`, läpimenot), `haku` (käsien kyynärpääsuunnat ja kohteen siirrot,
+`HAKU_VAIN=<asento>` rajaa), `nuppihaku` (säädön kierto, askel, ote ja kyynärpää, rivit `NHAKU`; `NHAKU_SIVUSSA=1`
+sivussa), `otehaku` (hankaavan kämmenen kierto ja kallistus pelin omilla ruuduilla: läpimenomuisti nollataan, asento
+asettuu 1,3 s ja nivelrajaukset mitataan kahden sekunnin ajan, rivit `OTEHAKU`; `OTEHAKU_TAPA=siirto` hakee kämmenen sijaan
+hankausliikkeen koon, kohteen siirron ja kyynärpään, myös ilman kämmenen asentoa eli animaation mukaan, `OTEHAKU_KASI=l|r`
+rajaa käden, `HAKU_VAIN` asennon) ja `harjahaku` (harjan haku koukusta ja palautus pelin omilla ruuduilla harjan eri
+kierroilla koukussa ja kyynärpään suunnilla, `HHAKU_VAIN=koukku` vain tämä; sitten selässä harjasten kallistus, varren suunta
+ja kyynärpää neljänä Idle-hetkenä vedon ääripäissä; rivit `HHAKU`). `scene mokkisisalla` käynnistää pelin toimintopisteestä ja lopettaa sen.
 `tscn tools/testit/ronttonen.tscn [-- --osa=keittio,uuni,peli,hiiri,huono]`: rönttösten leivonta (`ronttonen_game.gd`)
 oikeassa mökin sisätilassa ilman koko peliä. `keittio` kuvaa tason ja uunin, `uuni` luukun sulkemisen ja avaamisen eri
 kulmilla (käsi kahvalla: ranteen etäisyys otekohdasta), `peli` pelaa botilla koko erän ja kuvaa joka vaiheen pelin

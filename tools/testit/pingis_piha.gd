@@ -194,11 +194,7 @@ func run() -> void:
 	_ok(lavat.size() >= vahintaan and lavat[lavat.size() / 2] < 0.05 and lavat[-1] < 0.12, "lapa pallosta: %d osumaa, mediaani %.3f, suurin %.3f m" % [
 		lavat.size(), lavat[lavat.size() / 2] if not lavat.is_empty() else -1.0, lavat[-1] if not lavat.is_empty() else -1.0])
 	if is_instance_valid(g) and g._phase != "done":
-		var esc := InputEventKey.new()
-		esc.keycode = KEY_ESCAPE
-		esc.physical_keycode = KEY_ESCAPE
-		esc.pressed = true
-		Input.parse_input_event(esc)
+		await load("res://tools/testit/pida.gd").f(get_tree())
 	await _frames(5)
 	_ok(not is_instance_valid(g) and main.state == "ulkona" and main.player.controls_enabled, "ottelu loppui (%d ruutua), viesti: %s" % [i, main._msg.text])
 	_ok(m.santtu.is_visible_in_tree() and main.walker_out.is_visible_in_tree(), "Santtu ja kävelijä takaisin pihalla")

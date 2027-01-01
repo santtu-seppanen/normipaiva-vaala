@@ -67,7 +67,7 @@ var test_spraying := false  # testi: suihku päällä ilman syötettä
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.seed = 71
 	_img = Image.create(W, H, false, Image.FORMAT_RGBA8)
 	_img.fill(Color(0, 0, 0, 0))
@@ -280,7 +280,7 @@ func _process(delta: float) -> void:
 		_keys.set_text("")
 		_hud_c.queue_redraw()
 		return
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty():
 		_end(true)
 		return
 	var mv := Vector2(Input.get_axis("left", "right"), -Input.get_axis("back", "forward"))
@@ -314,7 +314,7 @@ func _process(delta: float) -> void:
 		Sfx.palaute("onnistuminen")
 		_say_line("Valmis. Kajaanin linnan muurissa on nyt mulkku. Legendaarinen hetki.", 4.0)
 	_keys.set_text("%s [Hiiri] suutin   %s [Hiiri] suihkuta   %s ravista   %s lopeta" % [Settings.cap("forward") + Settings.pair("left", "right"),
-		Settings.cap("interact"), Settings.cap("jump"), Settings.cap("mount")])
+		Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()])
 	_hud_c.queue_redraw()
 
 

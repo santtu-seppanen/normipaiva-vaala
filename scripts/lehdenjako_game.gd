@@ -112,7 +112,7 @@ static func site(k: Node3D, addr: String, bname := "") -> Dictionary:
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	K = get_parent()
 	W = K.walker
 	for i in TILAAJAT.size():
@@ -381,7 +381,7 @@ func _process(delta: float) -> void:
 		_hud_c.queue_redraw()
 		return
 	_t += delta
-	if not bot and not auto and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
+	if not bot and not auto and Lopetus.pyydetty():
 		quit()
 		return
 	var pp := W.position
@@ -611,7 +611,7 @@ func _update_keys() -> void:
 	if _near >= 0:
 		var bx: Dictionary = _boxes[_near]
 		teko = "lehti %s: %s · %s" % ["rappuun" if String(bx.laji) == "rappu" else "luukkuun", String(bx.addr), String(bx.nimi)]
-	_keys.set_text("%s %s   %s juokse   %s lopeta" % [Settings.cap("interact"), teko, Settings.cap("sprint"), Settings.cap("mount")])
+	_keys.set_text("%s %s   %s juokse   %s lopeta" % [Settings.cap("interact"), teko, Settings.cap("sprint"), Lopetus.cap()])
 
 
 # --- Käyttöliittymä ---------------------------------------------------------------------------------------------------

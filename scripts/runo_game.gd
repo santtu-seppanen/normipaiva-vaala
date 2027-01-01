@@ -4,7 +4,7 @@ extends Node3D
 ## Pelaajan oma hahmo (Looks.PLAYER) lausuu patsaan juurella, opettaja Hilkka ja yleisö ovat runoillan omia hahmoja.
 ## Kolme kierrosta: säeparin sanat tulevat ruudun runopaperille tahdissa (sana kerrallaan), viimeinen sana puuttuu.
 ## Valitse neljästä sanasta se, joka sekä soi yhteen (riimi) että sopii merkitykseen, ennen kuin henki loppuu
-## (HENKI s). A/D tai hiiri valitsee, E lausuu. Humalassa (drunk) sanat hyppivät. F / Esc lopettaa.
+## (HENKI s). A/D tai hiiri valitsee, E lausuu. Humalassa (drunk) sanat hyppivät. F pohjassa lopettaa.
 ## Kamera rajataan laskemalla: lausujan pää ruudun yläkolmannekseen, patsas taustalle, yleisön päät alareunaan.
 ## finished(ok: bool, result: Dictionary {"oikein", "kierrokset", "quit"}); ok = vähintään OK_MIN oikein.
 
@@ -63,7 +63,7 @@ var _card_rects: Array = []
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	if rounds.is_empty():
 		var pool := RUNOT.duplicate()
 		pool.shuffle()
@@ -184,7 +184,7 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	# Tulosvaiheessa lopetus ohittaa odotuksen: valmis suoritus ei muutu keskeytykseksi.
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_phase != "loppu"):
 		_finish(_phase == "loppu")
 		return
 	match _phase:
@@ -295,9 +295,9 @@ func _finish(completed: bool) -> void:
 
 func _update_keys() -> void:
 	if _phase == "valitse":
-		_keys.set_text("%s valitse sana   %s lausu   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Settings.cap("mount")])
+		_keys.set_text("%s valitse sana   %s lausu   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
 	else:
-		_keys.set_text("%s lopeta" % Settings.cap("mount"))
+		_keys.set_text("%s lopeta" % Lopetus.cap())
 
 
 ## Ruudun päällä: otsikko, kierrosten tulokset, runopaperi (säepari tahdissa ja aukko), sanakortit ja henkimittari.

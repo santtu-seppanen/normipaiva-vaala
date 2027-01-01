@@ -106,7 +106,7 @@ func _init() -> void:
 	watcher_spots = {"santtu": SANTTU_SPOT}
 	help_text = "%s %s kävele   %s kasaa, peitä, sytytä, jäähdytä (turve)   %s ilmareikä (kuumentaa)   %s lopeta" % [
 		Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.cap("interact", "Hiiri vasen"),
-		Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
+		Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()]
 
 
 # --- Rakennus ---------------------------------------------------------------------------------------------------

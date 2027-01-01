@@ -60,7 +60,7 @@ func _init() -> void:
 	lines = RIVIT
 	sanat = {"laudat": "Lankut", "lauta": "lankku", "valmis": "Lauteet kunnossa!", "tahtaa": "Tähtää lauteiden lankkuun"}
 	help_text = "%s väännä, aseta lankku, napauta naulaa (pohjassa: kova isku)   %s vedä vino naula pois   %s lopeta" % [
-		Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Settings.cap("mount")]
+		Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()]
 	watcher_spots = {"santtu": Vector3(0.625, -0.88, -2.4)}  # terassilla oviaukossa, katse sisään pelaajaan
 	watch_at = Vector3(0, 0.2, -0.6)
 

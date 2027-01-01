@@ -61,7 +61,7 @@ func _init() -> void:
 	eye = EYE
 	lines = LINES
 	watcher_spots = {"santtu": SANTTU_SPOT}
-	help_text = "%s suihkuta myrkkyä (pidä pohjassa)   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("mount")]
+	help_text = "%s suihkuta myrkkyä (pidä pohjassa)   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()]
 
 
 func _start() -> void:
@@ -263,7 +263,7 @@ func _sting() -> void:
 		_task.text = "PANIIKKI! JÄRVEEN!"
 		_say_kind("panic")
 	else:
-		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
 			if not _done:
 				_say_kind("sting"))
 
@@ -301,6 +301,10 @@ func _animate_wasps(delta: float) -> void:
 
 func _can_quit() -> bool:
 	return result != "pako" or _end_t > 2.6
+
+
+func _peli_kesken() -> bool:
+	return _end_t < 0.0
 
 
 func _gust_comment_ok() -> bool:

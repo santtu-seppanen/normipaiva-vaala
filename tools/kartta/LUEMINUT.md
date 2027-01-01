@@ -139,7 +139,8 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   itse, ja sen voi ajaa uudelleen valmiille `maasto.bin`:lle). Vesi on ruudukossa 4 m:n tarkkuudella ja pohja joka pisteessä 1,2 m pinnan
   alla, joten rantaviiva seurasi ruutujen kulmia. Skripti laskee sumennetusta vesimaskista rantaviivan, nostaa sen mukaan vesipisteiden
   pohjaa ja laskee ensimmäisen kuivan pisteen rinteeseen (enintään 3 m). Teiden, talojen, satamien ja puistojen pisteisiin ei kosketa, ja
-  kapeat niemet ja aallonmurtajat säilyvät. Muutokset ovat tiedoston lopussa osassa `RAN1` (`vaala.gd _lue_rannat`). Lavan aidan
+  kapeat niemet ja aallonmurtajat säilyvät. Venesataman kaksi murtajaa tekee silti `scripts/aallonmurtaja.gd` omana verkkonaan, koska
+  1–2 ruudun levyinen murtaja oli ruudukossa helminauha. Muutokset ovat tiedoston lopussa osassa `RAN1` (`vaala.gd _lue_rannat`). Lavan aidan
   vesipään ympärillä pohja on 0,8 m pinnan alla, jotta aidan pään voi kiertää kahlaamalla (`kahluu.gd`).
 - **Vaalan kartta 1:1** (kaksi karttaa: Vaalan kartta erikseen, docs/kehitys.md "Vaalan kartta 1:1"):
   `venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti>` → `assets/vaala/yksi/` (tie.json, maasto.bin, puut.bin).

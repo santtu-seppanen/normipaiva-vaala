@@ -4,7 +4,7 @@ extends CanvasLayer
 ## varassa ja heiluu: A/D (tai nuolet) liu'uttaa narua naulalla, jolloin taulun lepokulma muuttuu ja taulu heilahtaa.
 ## Kehyksen päällä on vesivaaka. E lukitsee taulun (sinitarra kulmiin): kulma alle OK_DEG ja liike lähes pysähtynyt =
 ## suora, muuten "vino" ja uusi yritys. Kolme taulua, kullekin MAX_TRIES yritystä. Humalassa (drunk) käsi tärisee:
-## taulu saa satunnaisia tönäisyjä. F / Esc lopettaa.
+## taulu saa satunnaisia tönäisyjä. F pohjassa lopettaa.
 ## finished(ok: bool, result: Dictionary {"perfect", "tries", "failed", "quit"}).
 
 signal finished(ok: bool, result: Dictionary)
@@ -42,7 +42,7 @@ var _flash := 0.0
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 6
 	_hud = Control.new()
 	_hud.anchor_right = 1.0
@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	# Tulosvaiheessa lopetus ohittaa odotuksen: valmis suoritus ei muutu keskeytykseksi.
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_phase != "loppu"):
 		_finish(_phase == "loppu")
 		return
 	match _phase:
@@ -174,9 +174,9 @@ func _finish(completed: bool) -> void:
 func _update_keys() -> void:
 	if _phase == "taulu":
 		_keys.set_text("[%s/%s] liu'uta narua   %s lukitse   %s lopeta" % [Settings.action_key("left"), Settings.action_key("right"),
-			Settings.cap("interact"), Settings.cap("mount")])
+			Settings.cap("interact"), Lopetus.cap()])
 	else:
-		_keys.set_text("%s lopeta" % Settings.cap("mount"))
+		_keys.set_text("%s lopeta" % Lopetus.cap())
 
 
 ## Ruudun päällä: otsikko, kallistusmittari (vesivaa'an asteikko), taulujen tulokset ja kerronta.

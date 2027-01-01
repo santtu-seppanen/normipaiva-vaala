@@ -4,7 +4,7 @@ extends Node3D
 ## ensin kuuluu ääni (lintu_*.ogg ja tekstitys suunnan kera), sitten lintu etsitään katseella (hiiri tai suuntanäppäimet),
 ## kiikari nostetaan silmille (hyppy-näppäin pohjassa) ja lintu pidetään keskellä, kunnes kuva tarkentuu. Tarkentunut
 ## lintu kirjataan muistikirjaan valitsemalla laji kolmesta (vasen/oikea ja toiminto). Kuusi lintua, sitten muistikirjan
-## sivu. Esc tai pyörän selkään -näppäin lopettaa kesken.
+## sivu. Lopetusnäppäin pohjassa (lopetus.gd) lopettaa kesken.
 ## Vaala-kehyksen lapsi kuten muikku_game.gd: koordinaatit ovat Vaalan; vesi vaala.water_y, vesiruutu vaala.code_at.
 ## finished(r): {"nahdyt", "oikein": [lajit], "vaarin", "saaksi", "kesken"}.
 
@@ -145,10 +145,6 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if bot or get_tree().paused:
 		return
-	if event.is_action_pressed("ui_cancel") and _state in ["katse", "kirja"]:
-		get_viewport().set_input_as_handled()
-		quit()
-		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _state == "katse":
 		var sens: float = SENS * Settings.get_v("mouse_sens_fps") * lerpf(1.0, 0.15, _zoom)
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
@@ -168,6 +164,9 @@ func _process(delta: float) -> void:
 	_sub_t -= delta
 	_msg.visible = _msg_t > 0.0
 	_sub.visible = _sub_t > 0.0 and _state == "katse"
+	if not bot and _state in ["katse", "kirja"] and Lopetus.pyydetty():
+		quit()
+		return
 	match _state:
 		"katse":
 			if not bot:
@@ -175,9 +174,6 @@ func _process(delta: float) -> void:
 				var ky := Input.get_axis("back", "forward")
 				var k := delta * lerpf(1.1, 0.14, _zoom)
 				_katso(kx * k, ky * k * 0.7)
-				if Input.is_action_just_pressed("mount"):
-					quit()
-					return
 			var nosta: bool = kiikari_bot if bot else Input.is_action_pressed("jump")
 			_zoom = move_toward(_zoom, 1.0 if nosta else 0.0, delta * 4.0)
 			_lintu_tick(delta)
@@ -624,7 +620,7 @@ func _lopeta() -> void:
 	finished.emit(_r.duplicate(true))
 
 
-## Testi ja Esc: lopetus kesken.
+## Lopetus kesken (myös testi).
 func quit() -> void:
 	if _state == "end":
 		return
@@ -831,9 +827,9 @@ func _paivita_ui() -> void:
 	match _state:
 		"katse":
 			_hint.set_text("%s katse   %s kiikari (pohjassa)   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump"),
-				Settings.cap("mount")])
+				Lopetus.cap()])
 		"kirja":
-			_hint.set_text("%s laji   %s merkitse" % [Settings.pair("left", "right"), Settings.cap("interact")])
+			_hint.set_text("%s laji   %s merkitse   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
 		"loppu":
 			_hint.set_text("%s sulje muistikirja" % Settings.cap("interact"))
 	# Suuntanuoli ruudun reunassa, kun lintu on näkymän ulkopuolella (vain ilman kiikaria).

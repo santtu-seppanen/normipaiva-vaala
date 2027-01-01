@@ -157,7 +157,7 @@ func _process(delta: float) -> void:
 	if _phase == "hunt":
 		_time -= delta
 		Sfx.aika(_time)
-		if Input.is_action_just_pressed("mount"):
+		if Lopetus.pyydetty():
 			_finish("Lopetit jahdin.")
 		elif Input.is_action_just_pressed("interact"):
 			_shoot()
@@ -199,7 +199,7 @@ func _shoot() -> void:
 	_loaded -= 1
 	if _loaded == 0 and _shells > 0:
 		_reload_t = RELOAD
-		get_tree().create_timer(0.45).timeout.connect(func() -> void:  # laukauksen jälkeen piiput auki ja uudet panokset
+		get_tree().create_timer(0.45, false).timeout.connect(func() -> void:  # laukauksen jälkeen piiput auki ja uudet panokset
 			if is_inside_tree():
 				Sfx.play("haulikko_lataus", -2.0))
 	Sfx.play("haulikko", 1.0, randf_range(0.97, 1.03))
@@ -207,7 +207,7 @@ func _shoot() -> void:
 	_recoil = 1.0
 	_flash.position.x = 0.011 if _loaded == 1 else -0.011  # ensin oikea piippu, sitten vasen
 	_flash.visible = true
-	get_tree().create_timer(0.06).timeout.connect(func() -> void:
+	get_tree().create_timer(0.06, false).timeout.connect(func() -> void:
 		if is_instance_valid(_flash):
 			_flash.visible = false)
 	var o := _cam.global_position
@@ -562,7 +562,7 @@ func _build_hud() -> void:
 	keys.centered = true
 	_layer.add_child(keys)
 	keys.set_text("%s ammu   [Hiiri oikea] tarkka tähtäys (pidä pohjassa)   %s lopeta" % [
-		Settings.cap("interact", "Hiiri vasen"), Settings.cap("mount")])
+		Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()])
 
 
 func _label(size: int, anchor_y: float, top: float, bottom: float, align: HorizontalAlignment) -> Label:

@@ -115,7 +115,7 @@ var _kavio: AudioStreamPlayer
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	_rng.seed = 1819
 	var svc := SubViewportContainer.new()
@@ -535,8 +535,8 @@ func tick(delta: float) -> void:
 	_t += delta
 	_pt += delta
 	_narr_t -= delta
-	if not bot and not auto and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and not auto and Lopetus.pyydetty(_phase != "loppu"):
+		_end(_phase != "loppu")
 		return
 	match _phase:
 		"alku":
@@ -879,7 +879,7 @@ func _update_keys() -> void:
 		"alku":
 			_keys.set_text("%s matkaan" % e)
 		"ajo":
-			_keys.set_text("%s ohjaa   %s hoputa   %s pidätä   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("forward"), Settings.cap("back"), Settings.cap("mount")])
+			_keys.set_text("%s ohjaa   %s hoputa   %s pidätä   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("forward"), Settings.cap("back"), Lopetus.cap()])
 		"loppu":
 			_keys.set_text("%s jatka" % e)
 		_:

@@ -5,7 +5,7 @@ extends Node3D
 ## Kohdat: sankarin koko keho (tukka, hartiat, selkä ja jalat: jaloille kyykistytään ammeeseen) ja Helenan tukka ja hartiat. Valitse [W/S] ja saippuoi pitämällä [E] pohjassa; saippua ei tartu
 ## siihen, joka on suihkun alla. [Välilyönti] vaihtaa vuoroa. Kohta on pesty, kun se on ollut vaahdossa ja huuhdeltu.
 ## Lämpö [A/D]: Helena tykkää kuumasta ja sankari haaleasta, ja molemmat viihtyvät vain kapealla alueella (YHTEINEN). Naapurin
-## hana vie välillä lämpimän veden. F / Esc lopettaa.
+## hana vie välillä lämpimän veden. Lopetus: lopetus.gd.
 ## Testikuvat: testi_ohjaus = tila asetetaan suoraan (_valittu, _hankaa, _vuoro_kohde, _saato); autopilot pelaa loppuun.
 
 const Looks := preload("res://scripts/looks.gd")
@@ -107,7 +107,7 @@ var _ap_t := 0.0
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_prev_cam = get_viewport().get_camera_3d()
 	Kylpyhuone.kylpyhuone(self)
 	for k: String in ["me", "he"]:
@@ -340,7 +340,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_hud_c.queue_redraw()
-	if _phase != "loppu" and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
+	if _phase != "loppu" and Lopetus.pyydetty(_phase == "pesu"):
 		_lopetus()
 	match _phase:
 		"alku":
@@ -370,7 +370,7 @@ func _process(delta: float) -> void:
 
 func _ohjaus(delta: float) -> void:
 	_keys.set_text("%s kohta   %s pidä: saippuoi   %s vaihda vuoroa   %s lämpö   %s lopeta" % [Settings.pair("forward", "back"),
-		Settings.cap("interact"), Settings.cap("brake"), Settings.pair("left", "right"), Settings.cap("mount")])
+		Settings.cap("interact"), Settings.cap("brake"), Settings.pair("left", "right"), Lopetus.cap()])
 	if testi_ohjaus:
 		return
 	if autopilot:

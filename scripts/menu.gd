@@ -17,6 +17,8 @@ var _root: Control
 var _panel: PanelContainer
 var _box: VBoxContainer
 var _mode := ""  # main | pause
+var _sivu_ms := 0  # milloin näkyvä sivu aukesi
+const KAKSOISKLIKKAUS_MS := 450
 var _menu_cam: Camera3D
 var _cam_t := 0.0
 var _capture := {}  # näppäinasetus odottaa painallusta: {row, slot}
@@ -103,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif game != null and game.esc_valikko_ok() and not game._paper.visible \
 				and not game._inventory.visible and not game._journal.visible and not game._matkaopas.visible \
-				and get_tree().get_nodes_in_group("esc_lopettaa").is_empty():  # minipelin Esc lopettaa pelin
+				and get_tree().get_nodes_in_group("esc_oma").is_empty():  # valintalista tai kuva ruudulla sulkeutuu itse Escillä
 			open_pause()
 			get_viewport().set_input_as_handled()
 
@@ -157,9 +159,8 @@ func open_main() -> void:
 	_button("Asetukset", func() -> void: _settings("sub_main"))
 	_button("Tekijät", func() -> void: _credits("sub_main"))
 	# Selaimessa peliä ei voi sulkea: "Lopeta" pysäytti moottorin, ja sivulle jäi valikon kuva, joka ei vastaa mihinkään.
-	# Se oli lisäksi samassa kohdassa kuin alavalikon "Takaisin", joten kaksoisklikkaus osui siihen.
 	if not OS.has_feature("web"):
-		_button("Lopeta", game.lopeta_peli)
+		_button("Lopeta", _lopeta)
 	if lataa and not odottaa_valintaa and not game.esirakennus:
 		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
 	_paivitykset_valikkoon()
@@ -200,6 +201,11 @@ func kun_valmis(cb: Callable, uudelleen := false) -> void:
 		valittu.emit()  # main.gd aloittaa rakennuksen latausruudussa
 
 
+## Onko pelaaja jo valinnut ja odottaa latausta ("Ladataan…")?
+func odottaa_maailmaa() -> bool:
+	return _odottava.is_valid()
+
+
 ## Ennakkovalikko: maailma on rakennettu. Kamera kiertämään ja peli tauolle; valikko pysyy peittävänä loppuun asti.
 func maailma_tausta() -> void:
 	if visible:
@@ -226,6 +232,11 @@ func open_pause(saved := false) -> void:
 	_title("TAUKO", "Peli tallennettu · päivä %d" % game.day if saved
 		else "Päivä %d · rahaa %s mk" % [game.day, game._eur(game.money)])  # kotijemmat jäivät poistettuun kylään
 	_button("Jatka", close)
+	if Lopetus.kaynnissa():  # minipeli kesken: sama kuin lopetusnäppäimen pito (lopetus.gd)
+		Sfx.music_tauko(true)
+		_button("Lopeta minipeli", func() -> void:
+			close()
+			Lopetus.lopeta())
 	# Tallennus omaan paikkaan (1–5) tai automaattitallennukseen. Paikka ja tilanne tallentuvat (main.gd _jatko_tallenna):
 	# jatko on kuin tauolta, kesken oleva toiminta alkaa alusta.
 	_button("Tallenna peli", func() -> void: _slots("save", "sub_pause"))
@@ -240,12 +251,19 @@ func open_pause(saved := false) -> void:
 			game._save_game()  # päävalikon "Jatka peliä" jatkaa tästä
 		get_tree().reload_current_scene())
 	if not OS.has_feature("web"):
-		_button("Lopeta peli", game.lopeta_peli)
+		_button("Lopeta peli", _lopeta)
+
+
+## "Lopeta" on samassa kohdassa kuin alavalikon "Takaisin", joten sen kaksoisklikkaus sulki pelin: vasta auennut sivu ei lopeta.
+func _lopeta() -> void:
+	if Time.get_ticks_msec() - _sivu_ms >= KAKSOISKLIKKAUS_MS:
+		game.lopeta_peli()
 
 
 func close() -> void:
 	visible = false
 	get_tree().paused = false
+	Sfx.music_tauko(false)
 	if _mode == "main" or _mode == "sub_main":
 		Sfx.music_stop()
 		game._hud.visible = true
@@ -749,6 +767,7 @@ func _show() -> void:
 
 func _clear() -> void:
 	_capture = {}
+	_sivu_ms = Time.get_ticks_msec()
 	for ch in _root.get_children():
 		ch.queue_free()
 	var dim := ColorRect.new()

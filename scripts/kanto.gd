@@ -127,17 +127,21 @@ static func _aine(vari: Color, karheus: float, o := {}) -> ShaderMaterial:
 	return B.shader_mat("res://shaders/leikkuri.gdshader", p)
 
 
+const HALKOSIEMEN := [2, 7, 3, 1, 5]  # koivua, yksi mänty
+
+
 ## Halkosyli: origo pohjan keskellä, halot poikittain (x), kasa kapenee ylöspäin.
 static func halot() -> Node3D:
 	var n := Node3D.new()
 	var k := 0
-	for r in [[0.0, [-0.056, 0.056]], [Halkopino.RIVI, [-0.05, 0.06]], [Halkopino.RIVI * 2.0, [0.004]]]:
-		for z: float in r[1]:
-			k += 1
-			var h := Halkopino.halko(k, 0.11, HALKO)
-			h.position = Vector3(0.012 * (k % 3 - 1), r[0], z)
-			h.rotation.y = PI / 2.0 + 0.03 * (k % 3 - 1)
-			n.add_child(h)
+	# Rivi, z, poikkileikkaus ja kiertymä: puolikkaat lape alaspäin, pyöreä karanka keskellä. Halkaistut pinnat näkyvät ylhäältä ja päistä.
+	for q: Array in [[0, -0.057, Halkopino.PUOLIKAS, 0.0], [0, 0.057, Halkopino.PUOLIKAS, 0.0], [1, -0.052, Halkopino.KARANKA, 0.0],
+			[1, 0.056, Halkopino.PUOLIKAS, 0.0], [2, 0.004, Halkopino.PUOLIKAS, 0.12]]:
+		k += 1
+		var h := Halkopino.halko(HALKOSIEMEN[k - 1], 0.11, HALKO, q[2])
+		h.position = Vector3(0.012 * (k % 3 - 1), Halkopino.RIVI * q[0], q[1])
+		h.basis = Basis(Vector3.UP, PI / 2.0 + 0.03 * (k % 3 - 1)) * Basis(Vector3.BACK, q[3])
+		n.add_child(h)
 	return n
 
 

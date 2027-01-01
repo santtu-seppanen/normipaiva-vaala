@@ -9,7 +9,7 @@ extends "res://scripts/kasipeli.gd"
 ##   "kirjoitus"  – näppäimistö kirjoittaa: nimi ja Enter, DOSissa DIR ja Enter. Etusormet lyövät oikeita näppäimiä.
 ##   "levyke"     – levyke pöydältä 3,5 tuuman asemaan: A/D kääntää etiketin ylöspäin, E työntää.
 ##   "todistus"   – Raijan paperinen todistus, jossa on kirjoitettu nimi.
-## Humalassa (drunk) osoitin heiluu ja levyke vapisee. Esc keskeyttää (F myös, kun ei kirjoiteta). Tulos: ok, score 0..1 ja
+## Humalassa (drunk) osoitin heiluu ja levyke vapisee. F pohjassa keskeyttää, kirjoittaessa vain tauko (Esc). Tulos: ok, score 0..1 ja
 ## tulos() {"mistakes", "time", "quit"}.
 
 const M := preload("res://scripts/mikro386.gd")
@@ -211,9 +211,9 @@ func _kirjoittaa() -> bool:
 	return _vaihe == "kirjoitus"
 
 
-## Kirjoittaessa F on kirjain: vain Esc lopettaa.
-func _can_quit() -> bool:
-	return super() and (not _kirjoittaa() or Input.is_key_pressed(KEY_ESCAPE))
+## Kirjoittaessa F on kirjain: silloin lopetetaan vain tauolta (Esc).
+func _lopetusnappain() -> bool:
+	return not _kirjoittaa()
 
 
 func _virhe(huuto: String, viesti := "") -> void:
@@ -1088,16 +1088,20 @@ func _aanitaulu() -> Dictionary:
 
 # --- Käyttöliittymä --------------------------------------------------------------------------------------------------------------------------------------
 
+func _peli_kesken() -> bool:
+	return _vaihe != "todistus"
+
+
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var f := "   %s lopeta" % Settings.cap("mount")
+	var f := "   %s lopeta" % Lopetus.cap()
 	match _vaihe:
 		"virta":
 			return "%s paina virtakytkin" % e + f
 		"tyo":
 			return "[Hiiri] tai %s %s liikuttaa   %s tai hiiren nappi napsauttaa" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), e] + f
 		"kirjoitus":
-			return "%s kirjoittaa seuraavan kirjaimen" % e + f if Touch.active else "[A–Ö] kirjoittaa   [Enter] valmis   [Esc] lopeta"
+			return "%s kirjoittaa seuraavan kirjaimen" % e + f if Touch.active else "[A–Ö] kirjoittaa   [Enter] valmis   [Esc] tauko ja lopetus"
 		"levyke":
 			return "%s käännä levykettä   %s työnnä asemaan" % [Settings.pair("left", "right"), e] + f if _lv == "kaanna" else ""
 		"todistus":

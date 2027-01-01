@@ -73,7 +73,7 @@ var hits_log: Array = []  # testi: [kaista, laatu, pussin kärjen nopeus 0,1 s j
 
 func _ready() -> void:
 	layer = 6
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.randomize()
 	_build()
 	for i in 8:
@@ -347,7 +347,7 @@ func _process(delta: float) -> void:
 		_press_flash[i] = maxf(0.0, _press_flash[i] - delta * 4.0)
 	MG.sparks_step(_sparks, delta)
 	# Lopetus kesken pelin (kuten löylykisassa); tulosruudulla mount on jatka, ei luovutus.
-	if Input.is_action_just_pressed("mount") and _phase != "loppu" and _phase != "valmis":
+	if _phase != "loppu" and _phase != "valmis" and Lopetus.pyydetty():
 		_quit = true
 		_finish(_result())
 		return
@@ -371,7 +371,7 @@ func _process(delta: float) -> void:
 				_round += 1
 				_start_round()
 		"loppu":
-			if _t > 1.5 and (_pressed() or Input.is_action_just_pressed("mount") or (auto and _t > 4.0)):
+			if _t > 1.5 and (_pressed() or Lopetus.pyydetty(false) or (auto and _t > 4.0)):
 				_finish(_result())
 				return
 	_animate(delta)
@@ -653,13 +653,13 @@ func _update_keys() -> void:
 	match _phase:
 		"soitto":
 			_keys.set_text("%s %s %s %s soita kulkusta   %s lopeta" % [Settings.cap(LANE_ACTIONS[0]), Settings.cap(LANE_ACTIONS[1]),
-				Settings.cap(LANE_ACTIONS[2]), Settings.cap(LANE_ACTIONS[3]), Settings.cap("mount")])
+				Settings.cap(LANE_ACTIONS[2]), Settings.cap(LANE_ACTIONS[3]), Lopetus.cap()])
 		"alku":
-			_keys.set_text("%s jatka   %s lopeta" % [Settings.cap("interact"), Settings.cap("mount")])
+			_keys.set_text("%s jatka   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()])
 		"loppu":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))
 		_:
-			_keys.set_text("%s lopeta" % Settings.cap("mount"))
+			_keys.set_text("%s lopeta" % Lopetus.cap())
 
 
 func _draw_ui() -> void:

@@ -105,7 +105,7 @@ func _gy(x: float, z: float) -> float:
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	yht = LINJAT[0].size()
 	_prev_cam = get_viewport().get_camera_3d()
 	if tykki.is_empty():
@@ -191,8 +191,11 @@ func _process(delta: float) -> void:
 	_kupla_t -= delta
 	if _kupla_t <= 0.0:
 		_kupla.text = ""
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_phase != "loppu"):
 		_lopeta(_phase != "loppu")
+		return
+	if _phase == "loppu" and _pt > 0.8 and Input.is_action_just_pressed("interact"):
+		_lopeta(false)
 		return
 	if _phase != "loppu":
 		if autopilot.is_valid():
@@ -226,10 +229,10 @@ func _process(delta: float) -> void:
 	_isanta_tick(delta)
 	_kamera(1.0 - exp(-14.0 * delta))
 	if _phase == "loppu":
-		_keys.set_text("%s jatka" % Settings.cap("mount"))
+		_keys.set_text("%s jatka" % Settings.cap("interact"))
 	else:
 		_keys.set_text("[Hiiri] %s %s tähtää   %s ammu   %s lopeta" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
-			Settings.cap("interact"), Settings.cap("mount")])
+			Settings.cap("interact"), Lopetus.cap()])
 	_hud_c.queue_redraw()
 
 
@@ -653,7 +656,7 @@ func _maahan(k: Dictionary) -> void:
 	k.paikka = p
 	var kulku := Vector3(k.nopeus.x, 0, k.nopeus.z).normalized()
 	Rajahdys.rajayta(self, to_global(p + Vector3(0, 0.8, 0)), 3.0)
-	get_tree().create_timer(0.22).timeout.connect(func() -> void:  # polttoaine syttyy hetkeä myöhemmin
+	get_tree().create_timer(0.22, false).timeout.connect(func() -> void:  # polttoaine syttyy hetkeä myöhemmin
 		if is_inside_tree():
 			Rajahdys.rajayta(self, to_global(p + kulku * 3.5 + Vector3(0, 0.6, 0)), 1.8))
 	_aani(p, "rajahdys", 10.0, randf_range(0.92, 1.04))
@@ -721,7 +724,7 @@ func _loppu() -> void:
 	else:
 		Sfx.palaute("havio" if pudotetut == 0 else "virhe")
 		_sano("Voi hyvänen aika, ne vie ne lehtiset Vaalaan!", 6.0)
-	get_tree().create_timer(7.0).timeout.connect(func() -> void:
+	get_tree().create_timer(7.0, false).timeout.connect(func() -> void:
 		if is_inside_tree():
 			_lopeta(false))
 
