@@ -784,7 +784,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   amis-viritettyjä kuten Kajaanin pillurallissa (`Vehicles.tuunaa`): Lada 1600 (takaveto, kevyt), Volvo 240 Turbo (tehokas,
   raskas) ja Saab 900 (etuveto, vakaa). Automankassa soivat Timon biisit basso korostettuna (Q vaihtaa), ja Civicistä kuuluu ulos
   jumputus. Suorilla on heinäpaalihidasteita (nopea, tiukka ja kapeikko). Ajetaan ohjaamosta (V vaihtaa kameran), ja Santtu lukee
-  nuotit: nuoli ja luku 1 (jyrkin) … 6 (loivin). Hirvi voi ylittää tien. Voitosta 150 mk ja legendaarinen hetki "Jaalangan ihme";
+  nuotit: nuoli ja luku 1 (jyrkin) … 6 (loivin). Ohjaamossa on kunkin auton oma kojelauta, jonka mittarit näyttävät nopeuden ja kierrokset. Hirvi voi ylittää tien. Voitosta 150 mk ja legendaarinen hetki "Jaalangan ihme";
   oma ennätys tallentuu. Humala heiluttaa rattia. Maalin jälkeen kuva Ihmeen pihasta; paluu torille, kello +75 min.
   - **Ravintola Ihme** (Kajaanintie 1184, perustettu 1989–1990): pohja OSM:stä ja maastotietokannasta, ulkonäkö ravintolan
     kesäkuvasta: tummansiniharmaa pystylauta, valkoiset listat, IHME-katos, sininen ovi ja iso lasikota piippuineen. Kuva on

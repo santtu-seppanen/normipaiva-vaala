@@ -66,7 +66,9 @@ void fragment() {
 	// Juuri on pohjan värinen ja varjossa, kärki vaaleampi ja kellertävämpi; joka tupsu hieman eri sävyä.
 	vec3 col = maa_lineaariseksi(mix(cut_col, long_col, smoothstep(0.05, 0.3, v_len))) * maa_nurmi_kerroin(v_wp);
 	col *= mix(vec3(0.75), mix(vec3(1.3, 1.35, 1.1), vec3(1.9, 1.75, 1.2), v_tint), v_h);
+	col *= mix(1.0, 1.6, smoothstep(0.05, 0.3, v_len));  // pitkä korsi vaaleampi kuin pohja: muuten varjossa lähes musta
 	ALBEDO = maa_ulos(col);
 	ROUGHNESS = 0.85;
+	SPECULAR = 0.2;  // normaali osoittaa ylös: oletuksella (0,5) varjossa oleva ruoho heijasti taivaan sinisenä
 	BACKLIGHT = vec3(0.25, 0.3, 0.1);
 }
