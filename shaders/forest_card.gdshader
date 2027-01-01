@@ -46,7 +46,7 @@ void fragment() {
 	ALPHA = clamp(t.a * (1.0 + taso * 0.3), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	ROUGHNESS = 0.85;
-	SPECULAR = 0.2;
+	SPECULAR = 0.0;  // kiilto harmaannuttaisi latvuksen beigeksi, kun aurinko paistaa vastaan
 	BACKLIGHT = ulos(c * lapi * UV2.x);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;  // moottori kääntää takapinnan normaalin: latvuksen normaali osoittaa aina keskeltä ulos

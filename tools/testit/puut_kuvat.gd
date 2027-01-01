@@ -127,8 +127,8 @@ func _lahikuvat() -> void:
 		await Ruutu.kuva(self, "%s/lahi_%s.png" % [out, s[0]])
 
 
-## Männikön reuna 20–90 m:n päässä, aurinko katsojan takana kuten Paapelin takapihalla klo 19 (alkuvideon loppu): latvukset eivät saa
-## näyttää beigeiltä. --savy=r,g,b kokeilee männyn latvuksen sävyä (forest.gd spec PINE crown), kortti samassa suhteessa.
+## Männikön reuna 20–90 m:n päässä, aurinko 30 astetta korkealla: takaa, edestä (Paapelin takapiha klo 19, alkuvideon loppu) ja sivulta.
+## Latvukset eivät saa näyttää beigeiltä missään suunnassa. --savy=r,g,b kokeilee männyn latvuksen sävyä (forest.gd spec PINE crown), kortti samassa suhteessa.
 func _myotavalo() -> void:
 	aurinko.rotation_degrees = Vector3(-30, 25, 0)
 	var f := Forest.new()
@@ -156,12 +156,14 @@ func _myotavalo() -> void:
 					elif avain == "mid":
 						for k: String in ["savytys", "savytys_yla"]:
 							sm.set_shader_parameter(k, sm.get_shader_parameter(k) * (get_meta("suhde") as Vector3))
-	for s: Array in [["piha", Vector3(0, 1.7, 0), Vector3(0, 6.0, -40), 60.0], ["latvat", Vector3(0, 1.7, 0), Vector3(-4, 10.0, -40), 26.0]]:
-		cam.fov = s[3]
-		cam.look_at_from_position(s[1], s[2])
+	for s: Array in [["myota", Vector3(0, 6.0, -40), 60.0, 25.0], ["myota_latvat", Vector3(-4, 10.0, -40), 26.0, 25.0], ["vasta", Vector3(0, 6.0, -40), 60.0, 205.0],
+			["vasta_latvat", Vector3(-4, 10.0, -40), 26.0, 205.0], ["sivu", Vector3(0, 6.0, -40), 60.0, 130.0], ["sivu_latvat", Vector3(-4, 10.0, -40), 26.0, 130.0]]:
+		cam.fov = s[2]
+		cam.look_at_from_position(Vector3(0, 1.7, 0), s[1])
+		aurinko.rotation_degrees.y = s[3]
 		for k in 12:
 			await get_tree().process_frame
-		await Ruutu.kuva(self, "%s/myota_%s.png" % [out, s[0]])
+		await Ruutu.kuva(self, "%s/valo_%s.png" % [out, s[0]])
 
 
 ## Kaikki puut yhdellä tasolla: lahi = lähipuut, muuten kortit (varjostimen etäisyysrajat ja näkyvyysalueet auki).

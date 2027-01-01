@@ -1422,8 +1422,9 @@ ajonsa: vanha tiedosto jää käyttämättömäksi.
   ne mittaamalla ja tulostaa valmiit vakiot) ja valon suunnan vaikutus `SUUNTA`-arvolla.
   OpenGL-piirrolla (selainversio) lähipuiden lehdet valaistuvat kirkkaammiksi, joten sillä on omat arvot (`SAVYTYS_GL`,
   `SAVYTYS_YLA_GL`, `SUUNTA_GL`); mittaa ne ajamalla sama testi valitsimilla `--rendering-method gl_compatibility --rendering-driver opengl3`.
-  `--osa=myotavalo` kuvaa männikön reunan, kun aurinko paistaa katsojan takaa (Paapelin takapiha klo 19): männyn latvuksen sävy on
-  haettu siinä, koska neulaskuvan oma väri kääntyi auringossa beigeksi. `--savy=r,g,b` kokeilee toista sävyä.
+  `--osa=myotavalo` kuvaa männikön reunan, kun aurinko on 30 astetta korkealla katsojan takana, edessä (Paapelin takapiha klo 19) ja
+  sivulla. Lehvästössä ei ole kiiltoa (SPECULAR 0): vastavalossa se teki latvuksista beigejä. Kun kiilto tai latvuksen sävy muuttuu, aja
+  ensin `--osa=suunta` ja sitten `--osa=saada` kummallakin piirrolla. `--savy=r,g,b` kokeilee männylle toista sävyä.
   Kuvan reunapisteet jaetaan peitolla ja läpinäkyvä osa täytetään latvuksen värillä (`kaukopuut.gd _otos`, `_levita`): muuten
   tausta sekoittuu reunaan ja kaukaa katsotun puun ympärille tulee tumma ääriviiva.
   Kortti ei jää omaan varjoonsa: varjoa piirrettäessä se siirtyy valonsäteen suuntaan taaksepäin (`ITSEVARJO`), eikä varjo maassa siirry.
