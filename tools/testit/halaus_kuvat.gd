@@ -1,6 +1,6 @@
 extends Node3D
 ## Halaus ja suudelma (scripts/halaus.gd) yksinään: Helena ja pelaaja vaatteissa. Mittaa vartaloiden läpimenon, kämmenten ja huulten
-## raot ja kuvaa edestä, takaa, sivulta, ylhäältä ja läheltä. Ajo: aja.sh tscn tools/testit/halaus_kuvat.tscn
+## raot ja kuvaa edestä, takaa, sivulta, ylhäältä ja läheltä. Ajo: aja.sh --kiintea tscn tools/testit/halaus_kuvat.tscn
 
 const Looks := preload("res://scripts/looks.gd")
 const Cut := preload("res://scripts/cutscene.gd")
@@ -46,7 +46,7 @@ func _aja() -> void:
 		await get_tree().process_frame
 	var t0 := Time.get_ticks_msec()
 	h.laske()
-	print("HA laskenta %d ms, väli %.3f / %.3f m, huulirako %.4f, kumarrus %.2f, sivu %.3f" % [Time.get_ticks_msec() - t0, h.vali, h.vali_suukko, h.huulirako, h._kumarrus, h._sivu])
+	print("HA laskenta %d ms, väli %.3f / %.3f m, huulirako %.4f, kumarrus %.2f, sivu %.3f, ohi %.2f" % [Time.get_ticks_msec() - t0, h.vali, h.vali_suukko, h.huulirako, h._kumarrus, h._sivu, h._ohi])
 	_ok(h.vali > 0.25 and h.vali < 0.55, "vartaloiden väli %.2f m" % h.vali)
 	var cam := Camera3D.new()
 	cam.fov = 34.0

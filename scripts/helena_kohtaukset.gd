@@ -66,7 +66,7 @@ func _halaus(he: Node3D, me: Node3D, keski: Vector3, suunta: Vector3) -> Halaus.
 	var h := Halaus.new(he, me, keski, suunta)
 	h.aseta(0.0, 0.0, 0.0)
 	await _ruutuja(4)
-	h.laske()
+	await h.laske_viipaleina(cs.get_tree())
 	var ajo := Halaus.Ajo.new()
 	ajo.h = h
 	he.get_parent().add_child(ajo)

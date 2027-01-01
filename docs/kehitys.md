@@ -931,6 +931,10 @@ ahkeran saldo vain tulostetaan, ks. `docs/tarinarunko.md` "Rahat"). Rivit `TP`.
 `--scene=helena_hetket` (`tools/testit/helena_hetket.gd`, `-- --osa=lupaus|kiulu|aamu|ilta`): lupauksen halaus Siitarissa, kiulupesu, suihku kaksin (Helenan tulo, mallit, jokainen kohta,
 naapurin hana, botti loppuun) ja aamukahvit Kajaanin kämpässä sekä ilta (sängyn valinta, suudelma, valo pois, aamu). Linnan suudelma: `--scene=kajaani_helena`. `aja.sh tscn tools/testit/halaus_kuvat.tscn`:
 halaus ja suudelma (`scripts/halaus.gd`) yksinään: vartaloiden läpimeno, kämmenet selän pinnassa ja huulten ero millimetreinä, kuvat viidestä suunnasta.
+`aja.sh --kiintea tscn tools/testit/halaus_liike.tscn`: sama liikkeenä ruutu ruudulta (lähestyminen, suudelma, takaisin, irti): jalkojen
+liukuma (alle 50 mm), käsivarsi toisen vartalossa (alle 30 mm), päät sisäkkäin (alle 12 mm) ja huulet kohdakkain hengittäessä
+(alle 8 mm), filminauha kuvina. Rivit `HL`, mittarit `halaus_mitta.gd`. Otteet riippuvat hengityksen vaiheesta, joten aja muutoksen
+jälkeen monta kertaa.
 `--scene=tarina_ruutu` (`tools/testit/tarina_ruutu.gd`): ruudun tavoiterivi jokaiselle pääpolun pakolliselle vaiheelle ja tarina luvusta
 1 lukuun 8 askel kerrallaan; hommien vapautuminen Kaisuan auetessa (lista, hermot ja arvostelu pois, 5 mk ja maine +1). Uusi
 pakollinen vaihe tarvitsee tekstin `quests.gd TAVOITE`:een. Kuvat `_arki` ja `_vapaa`. Rivit `TR`. `--scene=viinakatkot`:
