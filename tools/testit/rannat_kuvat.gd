@@ -66,13 +66,14 @@ func run() -> void:
 ## Satama minikartan leivotusta kuvasta: aallonmurtajien pitää näkyä siinä.
 func _minikartta(vl: Node3D) -> void:
 	var mk: Control = main._minimap
-	if mk.vaala == null:
-		mk.vaala = vl
+	var entinen: Variant = mk.vaala  # mökillä tutkan alue on Neittävä
+	mk.vaala = vl
 	if not mk._vaala_texs.has(vl.alue):  # tutka on testissä piilossa, joten se ei leivo kuvaansa itse
 		var piirto := RenderingServer.render_loop_enabled  # --nopea pitää piirron pois, ja leivonta odottaa piirrettyä ruutua
 		RenderingServer.render_loop_enabled = true
 		await mk._bake_vaala()
 		RenderingServer.render_loop_enabled = piirto
+	mk.vaala = entinen
 	var img: Image = mk._vaala_texs[vl.alue][0].get_image()
 	var p: Vector2 = (Vector2(vl.data.satama.x, vl.data.satama.z) - mk._vaala_texs[vl.alue][1]) * mk.VAALA_TEX_SCALE
 	var r := Rect2i(Vector2i(p) - Vector2i(110, 70), Vector2i(220, 200)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
