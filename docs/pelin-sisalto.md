@@ -744,7 +744,8 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
     hatuttajasta (maine +1 kerran, `temput.gd lehti`), ja torin mummot puhuvat lehtijutusta. Portaat 1–3 (`askel`) ja
     sankkorallin legenda ovat ennallaan; porras 4 ei vaadi sankkorallia. Toimittajan käynti on keksitty.
 - **Siitari (Hotelli-Ravintola):** pääovi päädyssä harjakattoisen katoksen alla (tammiset lasipariovet, puoliverhot, lyhdyt,
-  ruokalista ja kukkatynnyrit, `vaala_liikkeet.gd siitari`), baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
+  ruokalista ja kukkatynnyrit, `vaala_liikkeet.gd siitari`), tien puolella lautakantinen kesäterassi muovituoleineen ja punaisine
+  aurinkovarjoineen (`terassi.gd`), hotellin ovelle asfalttipolku kuistin ohi, baari (auki 11–02, hotellin vastaanotto aina auki), karaoke ja tanssilattia sekä pajatso
   ja hedelmäpeli. Pajatso (`pajatso_game.gd`, RAY:n markan kone) pelataan pelimaailmassa koneen edessä: markka syötetään kaapin
   päältä, sormi jännittää kyljen tapin ja kolikko lentää rakoihin (peukalotuki, saatto, tönäisy tilt-riskillä). Voitto tulee
   rakojen kolikkoputkista maksuvivusta kouruun; tyhjä putki ei maksa. Vitonen vaihtuu markoiksi koneen omasta vaihtokoneesta

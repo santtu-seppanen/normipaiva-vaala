@@ -77,6 +77,7 @@ func _aja() -> void:
 	add_child(k)
 	print("VARUSKUNTA rakennettu %d ms" % (Time.get_ticks_msec() - t0))
 	var vikoja := _tarkista(k) + _aukot(k)
+	vikoja += (load("res://tools/testit/kiertosuunta.gd").varjottomat(k, k.data.buildings) as Array).size()
 	var cam := Camera3D.new()
 	cam.far = 900.0
 	add_child(cam)

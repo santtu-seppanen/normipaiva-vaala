@@ -25,6 +25,7 @@ const Train := preload("res://scripts/train.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Ikkunat := preload("res://scripts/ikkunat.gd")
 const Raystaat := preload("res://scripts/raystaat.gd")
+const Kierto := preload("res://scripts/kierto.gd")
 const Liikkeet := preload("res://scripts/vaala_liikkeet.gd")
 const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
@@ -2131,6 +2132,24 @@ func _build_linnansilta(pts: PackedVector2Array) -> void:
 			if not (in_gap and sd < 0.0):
 				collide.call(_ls_box(t0, t1, minf(sd * (LS_HALF - LS_BEAM), sd * LS_HALF), maxf(sd * (LS_HALF - LS_BEAM), sd * LS_HALF), 0.0, 1.35))
 		collide.call(_ls_box(t0, t1, -LS_HALF, LS_HALF, -0.5, 0.0))
+	# Sillan päissä teräksinen liikuntasauma kannen ja tien rajalla (muuten kannen pääty pilkotti katkonaisena viivana) ja
+	# jalkakäytävältä luiska maan tasoon 15 cm:n portaan sijaan.
+	for paa: Array in [[0.0, -1.0], [_ls_len, 1.0]]:
+		var tp: float = paa[0]
+		add.call("steel", _ls_box(tp - 0.16, tp + 0.16, -LS_ROAD, LS_ROAD, -0.1, 0.012))
+		for sd: float in [-1.0, 1.0]:
+			var s0 := minf(sd * LS_ROAD, sd * (LS_HALF - LS_BEAM))
+			var s1 := maxf(sd * LS_ROAD, sd * (LS_HALF - LS_BEAM))
+			var sm := (s0 + s1) / 2.0
+			var ylos := _ls_pt(tp, sm, 0.15)
+			var ulko := _ls_a + _ls_d * (tp + float(paa[1]) * 1.8) + _ls_n * sm
+			var alas := Vector3(ulko.x, h(ulko.x, ulko.y) + 0.04, ulko.y)
+			var z := (alas - ylos).normalized()
+			var x := Vector3(_ls_n.x, 0, _ls_n.y)
+			var y := z.cross(x) if z.cross(x).y > 0.0 else x.cross(z)
+			var luiska: Array = [Transform3D(Basis(y.cross(z), y, z), (ylos + alas) / 2.0 - y * 0.15), Vector3(s1 - s0, 0.3, ylos.distance_to(alas))]
+			add.call("walk", luiska)
+			collide.call(luiska)
 	# Autot ja kävely: kannen pinta taitekohtien välisinä suorina (drive_y, on_bridge).
 	for i in _ls_knots.size() - 1:
 		_bridges.append([_ls_pt(_ls_knots[i][0], 0.0), _ls_pt(_ls_knots[i + 1][0], 0.0), LS_HALF])
@@ -2849,6 +2868,7 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> v
 func _prism(pts: PackedVector2Array, y0: float, y1: float, col: Color, kind: float, storey := 0.0, collide := true) -> void:
 	_walls.set_color(Color(col.r, col.g, col.b, kind))
 	_walls.set_uv(Vector2(y0, storey))
+	pts = Kierto.ulos(pts)
 	for i in pts.size():
 		var a := pts[i]
 		var b := pts[(i + 1) % pts.size()]
@@ -2975,8 +2995,7 @@ func _gable(obb: Dictionary, y: float, rise: float, col: Color, wall_col: Color,
 		return
 	_walls.set_color(Color(wall_col.r, wall_col.g, wall_col.b, wall_kind))
 	for s: float in paadyt:
-		for v in [p.call(s * ex, -ey, y), p.call(s * ex, ey, y), p.call(s * ex, 0, ridge)]:
-			_walls.add_vertex(v)
+		Kierto.kolmio(_walls, p.call(s * ex, -ey, y), p.call(s * ex, ey, y), p.call(s * ex, 0, ridge), Vector3(ax.x, 0, ax.y) * s)
 	_walls.set_color(Color(0.95, 0.95, 0.93, PLASTER))
 	for s: float in paadyt:
 		var u: float = s * (hx + 0.02)
@@ -3278,7 +3297,7 @@ func _build_buildings() -> void:
 		var lroof := str(bd.get("lroof", "flat")) if laser else ""
 		if not rect_ok and lroof in ["gable", "hip"] and not lk.get("hip", false):
 			rect_ok = not Raystaat.siivet(pts, obb0).is_empty()  # kulmatalo saa siipikatot (raystaat.gd)
-		var rise_l := clampf(float(bd.get("rz", ez)) - ez, 0.6, 9.0) if laser else 0.0
+		var rise_l := clampf(Raystaat.laserharja(float(bd.get("rz", ez)) - ez, minf(osz.x, osz.y)), 0.6, 9.0) if laser else 0.0
 		var top_l := ez
 		if laser and lroof == "flat":
 			top_l = ez - 0.5  # tasakaton reunalista nousee 0,6 m seinän yli
@@ -3955,9 +3974,12 @@ func _finish_buildings() -> void:
 	_raystaat.valmis(self)
 	for pair in [[_walls, "res://shaders/facade.gdshader"], [_roofs, "res://shaders/roof.gdshader"]]:
 		var st: SurfaceTool = pair[0]
-		st.generate_normals()
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		if st == _roofs:
+			mi.mesh = Kierto.katto(st)
+		else:
+			st.generate_normals()
+			mi.mesh = st.commit()
 		mi.material_override = B.shader_mat(pair[1])
 		add_child(mi)
 	var body := StaticBody3D.new()

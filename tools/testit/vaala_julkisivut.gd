@@ -48,6 +48,21 @@ func _aja() -> void:
 		await _kuva("siitari_ovi_vino", d + o * 8.0 + s * 6.0 + Vector3(0, 1.7, 0), d + Vector3(0, 1.6, 0))
 		await _kuva("siitari_ovi_lahi", d + o * 2.8 - s * 1.2 + Vector3(0, 1.6, 0), d + Vector3(0, 1.2, 0))
 		await _kuva("siitari_yleis", d + o * 17.0 - s * 14.0 + Vector3(0, 3.0, 0), d + Vector3(0, 1.8, 0))
+	if not (load("res://tools/testit/kiertosuunta.gd").varjottomat(_vl, _vl.data.buildings) as Array).is_empty():
+		print("TESTI VIKA talopintoja sisäänpäin (ei varjoa)")
+	if load("res://tools/testit/kiertosuunta.gd").raportti(_vl) > 0:
+		print("TESTI VIKA katto- tai seinäpintoja väärin päin (valo takapinnalta)")
+	if OS.get_cmdline_user_args().has("--metsa"):  # aluskasvillisuus kolmessa metsässä silmän korkeudelta, ei muita kuvia
+		var pohja := load("res://tools/testit/metsanpohja.gd")
+		var paikat: Array[Vector3] = pohja.kohdat(_vl, Vector2(_vl.siitari_door.x, _vl.siitari_door.z))
+		for i in paikat.size():
+			_cam.global_position = _vl.to_global(paikat[i] + Vector3(0, 1.7, 0))
+			for _f in 60:  # ruudut täyttyvät kameran ympärille
+				await get_tree().process_frame
+			print("METSÄNPOHJA %d: varpuja, saniaisia, oksia %s" % [i, pohja.kasveja(_vl)])
+			await _kuva("metsa_%d" % i, paikat[i] + Vector3(0, 1.7, 0), paikat[i] + Vector3(6, 0.5, 5))
+		get_tree().quit(0)
+		return
 	for a in OS.get_cmdline_user_args():  # --kohdat=nimi:x:z:etäisyys[;...]: paikka neljästä suunnasta, ei muita kuvia
 		if a.begins_with("--kohdat="):
 			for q: String in a.trim_prefix("--kohdat=").split(";"):

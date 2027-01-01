@@ -27,8 +27,6 @@ const ALATALO_ID := 534430539
 const KOULU_2012_ID := 472392144
 const IDS := [TERVEYSKESKUS_ID, ALATALO_ID, KOULU_2012_ID]  # vaala.gd _build_buildings ohittaa nämä
 
-const WHITE := Color(0.93, 0.93, 0.9)
-const LIGHT_ROOF := Color(0.72, 0.74, 0.76)
 const SCHOOL_YEL := Color(0.88, 0.75, 0.38)
 const RED_ROOF := Color(0.58, 0.14, 0.14)
 const BRICK := Color(0.6, 0.27, 0.2)
@@ -111,88 +109,177 @@ const KIRKKO_O := Vector2(8243.7, -6283.4)
 const KIRKKO_AX := Vector2(0.2259, 0.9741)  # u pohjoiseen; v < 0 = Järvikyläntien puoli (itä)
 
 
-## Rakentaa kirkon (vaala_kirkko.gd kutsuu). Palauttaa pääoven edustan maailmassa.
+const KIRKKO_SEINA := Color(0.77, 0.745, 0.705)  # luonnonvalkoiseksi maalattu tiili; puhtaampi valkoinen palaa auringossa tasaiseksi
+const KIRKKO_PUU := Color(0.79, 0.785, 0.765)
+const KIRKKO_PELTI := Color(0.55, 0.59, 0.61)
+
+
+## Kirkon tiiliseinä ilman kerroslistoja (facade.gdshader 0,56 = maalattu tiili).
+static func _kirkkoseina(st: SurfaceTool, u0: float, u1: float, v0: float, v1: float, y0: float, y1: float) -> void:
+	KT._wall_box(st, u0, u1, v0, v1, y0, y1, KIRKKO_SEINA, 0.56, Vector2.ZERO)
+
+
+## Rakentaa kirkon (vaala.gd _build_kirkko). Palauttaa pääoven edustan maailmassa. Esikuva Commons "Vaala church.JPG": tapulin saumattu,
+## alareunasta levenevä peltihuippu, räystääseen asti ulottuvat säleiköt ja syvennys, jonka kaaren yllä on valkoinen ristikko.
 static func kirkko(v: Node3D) -> Vector3:
 	var o := KIRKKO_O
 	var ax := KIRKKO_AX
 	var root := _root(v, "Kirkko", o, ax, [Vector2(0, 0), Vector2(61.6, 0), Vector2(61.6, 33.9), Vector2(0, 33.9), Vector2(9, -4)])
 	var walls := _st()
 	var roofs := _st()
+	var bt := B.Batch.new()  # listat, ikkunat, pergola ja tapulin osat yhtenä verkkona
+	var laita := func(koko: Vector3, p: Vector3, c: Color, kierto := Basis()) -> void: bt.add(B.boxm(koko), Transform3D(kierto, p), c)
 	# Länsisiipi (toimisto, nuoriso): u 1,8–26,7, v 2,5–13,9, 3,6 m tasakatto.
-	KT._wall_box(walls, 1.8, 26.7, 2.5, 13.9, 0.0, 3.6, WHITE, 0.25)
-	_flat(roofs, 1.3, 27.2, 2.0, 14.4, 3.7, LIGHT_ROOF, 1.0)
+	_kirkkoseina(walls, 1.8, 26.7, 2.5, 13.9, 0.0, 3.6)
+	_flat(roofs, 1.3, 27.2, 2.0, 14.4, 3.7, KIRKKO_PELTI, 1.0)
 	# Kirkkosali: u 26,5–41, v 0,5–33,9; pulpettikatto nousee itään (5 → 7,4 m), korkealla sivulla kattoikkunanauha.
-	KT._wall_box(walls, 26.5, 41.0, 0.5, 33.9, 0.0, 5.0, WHITE, 0.25)
-	KT._wall_box(walls, 39.6, 41.0, 0.5, 33.9, 5.0, 7.4, WHITE, 0.25)
-	KT._quad(roofs, Vector3(26.0, 5.1, 0.0), Vector3(26.0, 5.1, 34.4), Vector3(41.4, 7.5, 34.4), Vector3(41.4, 7.5, 0.0), Vector3(-0.15, 1, 0).normalized(), LIGHT_ROOF.lightened(0.15), 1.0)
+	_kirkkoseina(walls, 26.5, 41.0, 0.5, 33.9, 0.0, 5.0)
+	_kirkkoseina(walls, 39.6, 41.0, 0.5, 33.9, 5.0, 7.4)
+	KT._quad(roofs, Vector3(26.0, 5.1, 0.0), Vector3(26.0, 5.1, 34.4), Vector3(41.4, 7.5, 34.4), Vector3(41.4, 7.5, 0.0), Vector3(-0.15, 1, 0).normalized(), KIRKKO_PELTI.lightened(0.06), 1.0)
+	for vz: float in [0.5, 33.9]:  # päätykolmiot vinon katon alla
+		var ulos := Vector3(0, 0, -1 if vz < 1.0 else 1)
+		KT._quad(walls, Vector3(26.5, 5.0, vz), Vector3(39.6, 5.0, vz), Vector3(39.6, 7.15, vz), Vector3(26.5, 5.05, vz), ulos, KIRKKO_SEINA, 0.56, Vector2.ZERO)
 	# Seurakuntasali itään: u 41–60,4, v 0–17, 5,6 m tasakatto.
-	KT._wall_box(walls, 41.0, 60.4, 0.0, 17.0, 0.0, 5.6, WHITE, 0.25)
-	_flat(roofs, 40.6, 60.9, -0.5, 17.5, 5.7, LIGHT_ROOF, 1.0)
-	_commit(root, walls, roofs)
+	_kirkkoseina(walls, 41.0, 60.4, 0.0, 17.0, 0.0, 5.6)
+	_flat(roofs, 40.6, 60.9, -0.5, 17.5, 5.7, KIRKKO_PELTI, 1.0)
 	_box_col(root, 1.8, 26.7, 2.5, 13.9, 3.6)
 	_box_col(root, 26.5, 41.0, 0.5, 33.9, 7.0)
 	_box_col(root, 41.0, 60.4, 0.0, 17.0, 5.6)
-	for p in [[1.8, 26.7, 2.5, 13.9, 3.7], [26.0, 41.4, 0.0, 34.4, 5.1], [40.6, 60.9, -0.5, 17.5, 5.7]]:
-		B.mesh(root, B.boxm(Vector3(p[1] - p[0] + 0.3, 0.3, p[3] - p[2] + 0.3)), Vector3((p[0] + p[1]) / 2.0, p[4] - 0.1, (p[2] + p[3]) / 2.0), Color(0.8, 0.81, 0.82))
+	for p: Array in [[1.8, 26.7, 2.5, 13.9, 3.6], [26.5, 41.0, 0.5, 33.9, 5.0], [41.0, 60.4, 0.0, 17.0, 5.6]]:
+		var ku: float = (p[0] + p[1]) / 2.0
+		var kv: float = (p[2] + p[3]) / 2.0
+		laita.call(Vector3(p[1] - p[0] + 0.06, 0.45, p[3] - p[2] + 0.06), Vector3(ku, 0.2, kv), Color(0.47, 0.48, 0.49, B.PINTA_BETONI))  # sokkeli
+		if p[4] != 5.0:
+			laita.call(Vector3(p[1] - p[0] + 1.0, 0.24, p[3] - p[2] + 1.0), Vector3(ku, p[4] - 0.05, kv), KIRKKO_PUU)  # räystäslista
+			laita.call(Vector3(p[1] - p[0] + 1.06, 0.07, p[3] - p[2] + 1.06), Vector3(ku, p[4] + 0.06, kv), KIRKKO_PELTI.darkened(0.1))
+	# Salin vinon katon räystäslaudat: alaräystäs, yläräystäs ja päätyjen otsalaudat katon kulmassa.
+	var kulma := Basis(Vector3.BACK, atan2(2.4, 15.4))
+	laita.call(Vector3(0.05, 0.28, 34.5), Vector3(25.99, 5.0, 17.2), KIRKKO_PUU)
+	laita.call(Vector3(0.05, 0.28, 34.5), Vector3(41.42, 7.39, 17.2), KIRKKO_PUU)
+	for vz: float in [-0.02, 34.42]:
+		laita.call(Vector3(Vector2(15.4, 2.4).length() + 0.05, 0.28, 0.05), Vector3(33.7, 6.18, vz), KIRKKO_PUU, kulma)
+	laita.call(Vector3(Vector2(15.4, 2.4).length() - 0.1, 0.03, 34.3), Vector3(33.7, 6.14, 17.2), KIRKKO_PUU, kulma)  # räystään alapinta
 	# Kattoikkunanauha kirkkosalin itäpuolen korkealla seinällä ja salin päädyn ikkunat.
 	for k in 14:
-		B.mesh(root, B.boxm(Vector3(0.06, 1.6, 1.8)), Vector3(41.05, 6.2, 2.0 + k * 2.3), Ikkunat.julkilasi(1.8))
+		laita.call(Vector3(0.06, 1.3, 1.8), Vector3(41.03, 6.45, 2.0 + k * 2.3), Ikkunat.julkilasi(1.8))
 	for k in 4:
 		KT._win(root, 29.0 + k * 3.2, 2.6, 0.5, 1.0, 3.0, "z-", false)
 	# Seurakuntasalin julkisivu: neljä korkeaa kaari-ikkunaa.
 	for k in 4:
 		var x := 45.0 + k * 3.6
-		B.mesh(root, B.boxm(Vector3(1.4, 2.6, 0.08)), Vector3(x, 2.2, -0.06), Ikkunat.julkilasi(1.4))
-		B.mesh(root, B.cyl(0.7, 0.7, 0.08, 16), Vector3(x, 3.5, -0.06), Ikkunat.julkilasi(1.4), Vector3(90, 0, 0))
-		B.mesh(root, B.boxm(Vector3(0.08, 3.2, 0.1)), Vector3(x, 2.5, -0.1), FRAME)
+		B.mesh(root, B.cyl(0.7, 0.7, 0.08, 24), Vector3(x, 3.5, -0.06), Ikkunat.julkilasi(1.4), Vector3(90, 0, 0))
+		laita.call(Vector3(1.4, 2.6, 0.08), Vector3(x, 2.2, -0.06), Ikkunat.julkilasi(1.4))
+		for sx: float in [-0.72, 0.0, 0.72]:
+			laita.call(Vector3(0.06, 2.6 if sx != 0.0 else 3.3, 0.1), Vector3(x + sx, 2.2 if sx != 0.0 else 2.55, -0.08), KIRKKO_PUU)
+		for y: float in [0.88, 2.2, 3.5]:
+			laita.call(Vector3(1.5, 0.06, 0.1), Vector3(x, y, -0.08), KIRKKO_PUU)
+		_kaari(bt, Vector3(x, 3.5, -0.08), 0.72, 0.06, 0.1, KIRKKO_PUU)
 	# Länsisiiven ikkunat.
 	for k in 7:
 		KT._win(root, 4.0 + k * 3.2, 1.7, 2.5, 1.6, 1.2, "z-")
-	# Pergola länsisiiven ja salin edessä: valkoiset pilarit ja palkit.
-	for k in 13:
-		var x := 3.0 + k * 2.2
-		B.mesh(root, B.boxm(Vector3(0.18, 2.8, 0.18)), Vector3(x, 1.4, -1.2), WHITE)
-		B.mesh(root, B.boxm(Vector3(0.12, 0.25, 3.9)), Vector3(x, 2.9, 0.6), WHITE)
-	for vz in [-1.2, 0.4]:
-		B.mesh(root, B.boxm(Vector3(27.0, 0.22, 0.14)), Vector3(16.2, 2.75, vz), WHITE)
+	# Pergola länsisiiven ja salin edessä: valkoiset pilarit konsoleineen, kaksoispalkki ja seinää kohti nousevat kapeat orret.
+	var nousu := Basis(Vector3.RIGHT, -0.09)
+	for k in 9:
+		var x := 3.0 + k * 3.3
+		laita.call(Vector3(0.22, 2.62, 0.22), Vector3(x, 1.31, -1.2), KIRKKO_PUU)
+		laita.call(Vector3(0.7, 0.16, 0.16), Vector3(x, 2.45, -1.2), KIRKKO_PUU)
+		laita.call(Vector3(0.34, 0.1, 0.34), Vector3(x, 0.05, -1.2), Color(0.5, 0.5, 0.5, B.PINTA_BETONI))
+	for vz: float in [-1.29, -1.11]:
+		laita.call(Vector3(27.0, 0.2, 0.06), Vector3(16.2, 2.66, vz), KIRKKO_PUU)
+	for k in 25:
+		laita.call(Vector3(0.07, 0.2, 4.2), Vector3(3.0 + k * 1.1, 2.97, 0.45), KIRKKO_PUU, nousu)
 	B.kamerakatto(root, Vector3(27.0, 0.36, 3.9), Vector3(16.2, 2.83, 0.6))  # pergolan palkit
 	# Pääovi kirkkosalin ja siiven kulmassa.
-	B.mesh(root, B.boxm(Vector3(2.0, 2.4, 0.1)), Vector3(27.8, 1.2, 0.42), Color(0.45, 0.32, 0.2))
-	# Kellotorni tien varressa: neliörunko, kaariaukko ja ristikko alhaalla, säleiköt ylhäällä, jyrkkä peltihuippu, risti.
-	var t := Node3D.new()
-	t.position = Vector3(9.0, 0.0, -2.2)
-	root.add_child(t)
-	var tw := 3.6
-	B.mesh(t, B.boxm(Vector3(tw, 12.6, tw)), Vector3(0, 6.3, 0), WHITE)
-	root.add_child(B.box_shape(Vector3(tw, 12.6, tw), Vector3(9.0, 6.3, -2.2)))
-	B.mesh(t, B.boxm(Vector3(1.4, 2.6, 0.1)), Vector3(0, 1.3, -tw / 2.0 - 0.02), Color(0.35, 0.33, 0.3))
-	B.mesh(t, B.cyl(0.7, 0.7, 0.1, 14), Vector3(0, 2.6, -tw / 2.0 - 0.02), Color(0.35, 0.33, 0.3), Vector3(90, 0, 0))
-	for k in 4:
-		B.mesh(t, B.boxm(Vector3(1.3, 0.05, 0.06)), Vector3(0, 3.6 + k * 0.3, -tw / 2.0 - 0.05), FRAME)
-	for side in 4:
-		var s := Node3D.new()
-		s.rotation.y = side * PI / 2.0
-		t.add_child(s)
-		B.mesh(s, B.boxm(Vector3(1.0, 2.2, 0.08)), Vector3(0, 10.6, -tw / 2.0 - 0.02), Color(0.3, 0.3, 0.3))
-		for k in 7:
-			B.mesh(s, B.boxm(Vector3(0.95, 0.04, 0.1)), Vector3(0, 9.7 + k * 0.3, -tw / 2.0 - 0.05), Color(0.75, 0.75, 0.75))
-	B.mesh(t, B.boxm(Vector3(tw + 0.6, 0.25, tw + 0.6)), Vector3(0, 12.7, 0), LIGHT_ROOF)
-	var sp := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.02
-	cone.bottom_radius = (tw + 0.4) * 0.707
-	cone.height = 7.2
-	cone.radial_segments = 4
-	sp.mesh = cone
-	sp.material_override = B.mat(LIGHT_ROOF)
-	sp.position = Vector3(0, 12.8 + 3.6, 0)
-	sp.rotation.y = PI / 4.0
-	t.add_child(sp)
-	B.mesh(t, B.boxm(Vector3(0.08, 1.2, 0.08)), Vector3(0, 20.6, 0), Color(0.35, 0.33, 0.3))
-	B.mesh(t, B.boxm(Vector3(0.6, 0.08, 0.08)), Vector3(0, 20.85, 0), Color(0.35, 0.33, 0.3))
+	laita.call(Vector3(2.0, 2.4, 0.1), Vector3(27.8, 1.2, 0.42), Color(0.45, 0.32, 0.2, B.PINTA_PYSTY))
+	for e: Array in [[Vector3(0.1, 2.5, 0.16), -1.05, 1.25], [Vector3(0.1, 2.5, 0.16), 1.05, 1.25], [Vector3(2.2, 0.1, 0.16), 0.0, 2.45], [Vector3(0.03, 2.3, 0.13), 0.0, 1.2]]:
+		laita.call(e[0], Vector3(27.8 + e[1], e[2], 0.42), KIRKKO_PUU)
+	laita.call(Vector3(0.04, 0.5, 0.05), Vector3(27.9, 1.15, 0.33), Color(0.62, 0.62, 0.6))
+	_tapuli(root, walls, roofs, bt, Vector2(9.0, -2.2))
+	_commit(root, walls, roofs)
+	var osat := MeshInstance3D.new()
+	osat.mesh = bt.commit()
+	osat.material_override = B.talo_mat()
+	root.add_child(osat)
 	_clear(v, _world_rect(o, ax, 0.0, 62.0, -5.0, 34.0), 2.0)
 	var dw: Vector3 = root.transform * Vector3(27.8, 0.0, -2.5)
 	return dw
+
+
+## Kellotapuli 3,6 x 3,6 m: seinä 12,6 m, huippu n. 20,5 m (laser). Syvennys v-puolella (tielle).
+static func _tapuli(root: StaticBody3D, walls: SurfaceTool, roofs: SurfaceTool, bt: B.Batch, c: Vector2) -> void:
+	const R := 1.8      # puolileveys
+	const H := 12.6
+	const AW := 1.1     # aukon puolikas
+	const AH := 4.0
+	const SYV := 0.9
+	var z0 := c.y - R
+	_kirkkoseina(walls, c.x - R, c.x + R, z0 + SYV, c.y + R, 0.0, H)
+	_kirkkoseina(walls, c.x - R, c.x - AW, z0, z0 + SYV, 0.0, H)
+	_kirkkoseina(walls, c.x + AW, c.x + R, z0, z0 + SYV, 0.0, H)
+	_kirkkoseina(walls, c.x - AW, c.x + AW, z0, z0 + SYV, AH, H)
+	for q: Array in [[c.x - R, c.x + R, z0 + SYV, c.y + R], [c.x - R, c.x - AW, z0, z0 + SYV], [c.x + AW, c.x + R, z0, z0 + SYV]]:
+		root.add_child(B.box_shape(Vector3(q[1] - q[0], H, q[3] - q[2]), Vector3((q[0] + q[1]) / 2.0, H / 2.0, (q[2] + q[3]) / 2.0)))
+		bt.add(B.boxm(Vector3(q[1] - q[0] + 0.05, 0.4, q[3] - q[2] + 0.05)), Transform3D(Basis(), Vector3((q[0] + q[1]) / 2.0, 0.18, (q[2] + q[3]) / 2.0)), Color(0.47, 0.48, 0.49, B.PINTA_BETONI))
+	bt.add(B.boxm(Vector3(AW * 2.0, 0.04, SYV)), Transform3D(Basis(), Vector3(c.x, AH - 0.02, z0 + SYV / 2.0)), KIRKKO_PUU.darkened(0.1))
+	bt.add(B.boxm(Vector3(AW * 2.0, 0.12, SYV + 0.3)), Transform3D(Basis(), Vector3(c.x, 0.06, z0 + SYV / 2.0 - 0.15)), Color(0.52, 0.52, 0.51, B.PINTA_BETONI))
+	# Ovi syvennyksen perällä.
+	var zo := z0 + SYV - 0.03
+	bt.add(B.boxm(Vector3(1.7, 2.15, 0.05)), Transform3D(Basis(), Vector3(c.x, 1.19, zo)), Color(0.70, 0.69, 0.66, B.PINTA_PYSTY))
+	for e: Array in [[Vector3(0.09, 2.24, 0.1), -0.87, 1.24], [Vector3(0.09, 2.24, 0.1), 0.87, 1.24], [Vector3(1.83, 0.09, 0.1), 0.0, 2.31], [Vector3(0.02, 2.15, 0.07), 0.0, 1.19]]:
+		bt.add(B.boxm(e[0]), Transform3D(Basis(), Vector3(c.x + e[1], e[2], zo)), KIRKKO_PUU if e[0].x > 0.03 else Color(0.3, 0.3, 0.3))
+	bt.add(B.boxm(Vector3(0.03, 0.16, 0.06)), Transform3D(Basis(), Vector3(c.x + 0.1, 1.15, zo - 0.05)), Color(0.5, 0.5, 0.5))
+	# Kaari ja sen yläpuolinen ristikko.
+	var zr := z0 + 0.1
+	const JALKA := 2.45
+	_kaari(bt, Vector3(c.x, JALKA, zr), AW - 0.03, 0.07, 0.08, KIRKKO_PUU)
+	for k in 7:
+		var x := -AW + 0.03 + k * (AW * 2.0 - 0.06) / 6.0
+		var y := JALKA + sqrt(maxf(0.0, (AW - 0.03) * (AW - 0.03) - x * x))
+		bt.add(B.boxm(Vector3(0.055, AH - y, 0.06)), Transform3D(Basis(), Vector3(c.x + x, (AH + y) / 2.0, zr)), KIRKKO_PUU)
+	for y: float in [2.9, 3.27, 3.63, AH - 0.03]:
+		var sis := sqrt(maxf(0.0, (AW - 0.03) * (AW - 0.03) - (y - JALKA) * (y - JALKA))) if y < JALKA + AW - 0.03 else 0.0
+		for s: float in [-1.0, 1.0]:
+			bt.add(B.boxm(Vector3(AW - sis, 0.055, 0.06)), Transform3D(Basis(), Vector3(c.x + s * (AW + sis) / 2.0, y, zr)), KIRKKO_PUU)
+	# Säleiköt räystääseen asti jokaisella sivulla.
+	for k in 4:
+		var b := Basis(Vector3.UP, k * PI / 2.0)
+		var p := func(x: float, y: float, z: float) -> Transform3D: return Transform3D(b, Vector3(c.x, y, c.y) + b * Vector3(x, 0, -R - z))
+		bt.add(B.boxm(Vector3(1.0, 2.9, 0.04)), p.call(0.0, 10.95, 0.0), Color(0.10, 0.10, 0.10))
+		for i in 17:
+			var xf: Transform3D = p.call(0.0, 9.64 + i * 0.165, 0.035)
+			xf.basis = xf.basis * Basis(Vector3.RIGHT, 0.5)
+			bt.add(B.boxm(Vector3(0.94, 0.11, 0.014)), xf, Color(0.60, 0.60, 0.58))
+		for s: float in [-0.5, 0.5]:
+			bt.add(B.boxm(Vector3(0.06, 2.96, 0.09)), p.call(s, 10.95, 0.03), KIRKKO_PUU)
+		bt.add(B.boxm(Vector3(1.06, 0.06, 0.11)), p.call(0.0, 9.5, 0.04), KIRKKO_PUU)
+	# Huippu: räystäskotelo, levenevä helma ja pyramidi. Pystysaumat tekee kattovarjostin (roof.gdshader 1,0): rimoina ne hajosivat kaukaa pisteiksi.
+	bt.add(B.boxm(Vector3(R * 2.0 + 0.7, 0.1, R * 2.0 + 0.7)), Transform3D(Basis(), Vector3(c.x, H + 0.02, c.y)), KIRKKO_PUU.darkened(0.06))
+	var keski := Vector3(c.x, 0, c.y)
+	for k in 4:
+		var b := Basis(Vector3.UP, k * PI / 2.0)
+		for e: Array in [[R + 0.42, H + 0.06, R + 0.1, H + 0.85], [R + 0.1, H + 0.85, 0.03, H + 7.9]]:
+			var n := (b * Vector3(0, e[0] - e[2], -(e[3] - e[1]))).normalized()
+			KT._quad(roofs, keski + b * Vector3(e[0], e[1], -e[0]), keski + b * Vector3(-e[0], e[1], -e[0]), keski + b * Vector3(-e[2], e[3], -e[2]),
+				keski + b * Vector3(e[2], e[3], -e[2]), n, KIRKKO_PELTI.lightened(0.12), 1.0)
+		# Taitteen pelti nurkassa.
+		var n0 := keski + b * Vector3(R + 0.1, H + 0.85, -R - 0.1)
+		var n1 := keski + b * Vector3(0.03, H + 7.9, -0.03)
+		var yv := (n1 - n0).normalized()
+		var xv := yv.cross(Vector3.UP).normalized()
+		bt.add(B.boxm(Vector3(0.07, n0.distance_to(n1), 0.07)), Transform3D(Basis(xv, yv, xv.cross(yv)), (n0 + n1) / 2.0), KIRKKO_PELTI)
+	# Puuristi.
+	var puu := Color(0.27, 0.17, 0.11)
+	bt.add(B.boxm(Vector3(0.14, 1.75, 0.14)), Transform3D(Basis(), Vector3(c.x, H + 8.6, c.y)), puu)
+	bt.add(B.boxm(Vector3(1.05, 0.14, 0.12)), Transform3D(Basis(), Vector3(c.x, H + 8.95, c.y)), puu)
+	bt.add(B.boxm(Vector3(0.24, 0.16, 0.24)), Transform3D(Basis(), Vector3(c.x, H + 7.82, c.y)), KIRKKO_PELTI)
+
+
+## Puoliympyrän kaari pystytasossa (XY), keskipiste c, säde r: suorat palat.
+static func _kaari(bt: B.Batch, c: Vector3, r: float, lev: float, syv: float, vari: Color) -> void:
+	const N := 14
+	for i in N:
+		var a := (i + 0.5) * PI / N
+		bt.add(B.boxm(Vector3(lev, r * PI / N + lev * 0.25, syv)), Transform3D(Basis(Vector3.BACK, a), c + Vector3(cos(a), sin(a), 0) * r), vari)
 
 
 # --- Terveyskeskus -------------------------------------------------------------------------------------------------

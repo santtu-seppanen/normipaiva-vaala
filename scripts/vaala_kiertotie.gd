@@ -265,7 +265,9 @@ static func _wall(walls: SurfaceTool, xf: Transform3D, a: Vector2, b: Vector2, n
 ## Neliö kahtena kolmiona, väri ja aineen tyyppi alfassa (facade: 0,75 pystylauta; roof: 1,0 saumapelti).
 static func _q(st: SurfaceTool, xf: Transform3D, ps: Array, n: Vector3, col: Color, kind: float) -> void:
 	var nw := (xf.basis * n).normalized()
-	for i in [0, 1, 2, 0, 2, 3]:
+	# Kierto normaalin mukaan, muuten kaksipuolinen varjostin kääntää normaalin sisäänpäin (kiertosuunta.gd).
+	var vaarin: bool = ((ps[1] as Vector3) - ps[0]).cross((ps[2] as Vector3) - ps[0]).dot(n) > 0.0
+	for i: int in ([0, 2, 1, 0, 3, 2] if vaarin else [0, 1, 2, 0, 2, 3]):
 		st.set_color(Color(col.r, col.g, col.b, kind))
 		st.set_normal(nw)
 		st.set_uv(Vector2.ZERO)  # ei kerrosvyöhykkeitä (facade.gdshader): yksikerroksinen laudoitus

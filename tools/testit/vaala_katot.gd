@@ -2,7 +2,7 @@ extends Node
 ## Vaalan talojen katot laserista (V-99; tools/vaala_katot.py: lroof, ez, rz, lrd ja väri rc). Keskusta neljästä suunnasta
 ## ylhäältä ja kaksi esimerkkiä jokaisesta kattotyypistä läheltä (isoimmat pohjat): aumakatto, harjakatto ja tasakatto.
 ## Laskee myös puut, joiden runko on talon pohjan sisällä (tools/kartta/puut_teilta.py poistaa ne): yksikin on vika.
-## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava]
+## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava] [--talot=<id,id>]
 
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 
@@ -92,6 +92,14 @@ func _aja() -> void:
 	_cam.far = 3000.0
 	_cam.fov = 45.0
 	_main.add_child(_cam)
+	for arg in OS.get_cmdline_user_args():  # --talot=<id,id>: vain nämä talot yläviistosta kahdelta puolelta
+		if arg.begins_with("--talot="):
+			for id in arg.trim_prefix("--talot=").split(","):
+				for b: Dictionary in _vl.data.buildings:
+					if int(b.id) == int(id):
+						await _talo(b)
+			get_tree().quit(0)
+			return
 	# Keskusta: Vaalassa K-Marketin ja Siitarin väliltä, Neittävällä kylä Neittäväntien risteyksessä.
 	var k: Vector3 = _vl.siitari_park if _kartta == "vaala" else Vector3(-400, 0, -170)
 	k.y = _vl.h(k.x, k.z)
@@ -114,6 +122,17 @@ func _aja() -> void:
 			await _kuva("%s_%d" % [laji, i], o + Vector3(r * 0.7, r * 0.6, r * 0.7), o)
 	print("TESTI valmis, vikoja %d" % _vikoja)
 	get_tree().quit(1 if _vikoja > 0 else 0)
+
+
+func _talo(b: Dictionary) -> void:
+	var c := Vector2.ZERO
+	for q: Array in b.pts:
+		c += Vector2(q[0], q[1]) / b.pts.size()
+	var o := Vector3(c.x, _vl.h(c.x, c.y) + 3.0, c.y)
+	var r := sqrt(_ala(b)) * 1.5 + 14.0
+	for i in 2:
+		var s := 1.0 - 2.0 * i
+		await _kuva("talo_%d_%d" % [int(b.id), i], o + Vector3(r * 0.7 * s, r * 0.75, r * 0.7 * s), o)
 
 
 func _puut_taloissa() -> void:

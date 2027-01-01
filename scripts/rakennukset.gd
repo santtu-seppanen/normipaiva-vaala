@@ -22,7 +22,7 @@ extends RefCounted
 ##   shapes: törmäyslaatikot [koko: Vector3, keskipiste: Vector3] paikallisina.
 ##   h_top: korkein kohta (piippu tai harja).
 ##   mitat: {kulma (astetta), raystas (räystäskorkeus m), krs[, moduuli (K6–K8: asunnon, portaan tai kehävälin
-##          leveys m)]} testikohtaukselle (tools/testit/rakennukset_kuvat).
+##          leveys m)]} testikohtaukselle (tools/testit/pinnat_kuvat).
 ##   doors (K6–K8): Array[Vector3] jokaisen asunnon (K6), porrashuoneen (K7) tai hallin oven edusta; door = keskimmäinen.
 ##   K6–K8:n p: n (moduuleja), krs, v (K8-variantti), liike (K7), taka (K6: pihaa rungon takana, aidat).
 
@@ -124,12 +124,12 @@ static func _gable(r: B.Batch, sm: B.Batch, xf: Transform3D, l: float, d: float,
 ## ruutua), vesipelti ja syvennetty lasi verhoineen. Jos rungon metassa on lista "lasit", lasin koko ja paikka kirjataan siihen
 ## (alkulavaste.gd sytyttää niihin valot).
 static func _window(r: B.Batch, _sm: B.Batch, xf: Transform3D, p: Vector3, nrm: Vector3, w: float, h: float,
-		frame: Color, cols: int, rows: int) -> void:
+		frame: Color, cols: int, rows: int, julkinen := false) -> void:
 	var bs := Basis(Vector3.UP, atan2(nrm.x, nrm.z))  # paikallinen Z -> nrm
 	var f := 0.09  # vuorilaudan leveys
 	var paikka := xf * Transform3D(bs, p)
 	var arpa := float(posmod(int(paikka.origin.x * 13.0) + int(paikka.origin.y * 29.0) + int(paikka.origin.z * 17.0), 8)) / 8.0
-	r.add_verkko(Ikkunat.verkko(w + 2.0 * f, h + 2.0 * f, frame, cols, rows, 0.0, 0.0, arpa, false, f), paikka)
+	r.add_verkko(Ikkunat.verkko(w + 2.0 * f, h + 2.0 * f, frame, cols, rows, 0.0, 0.0, arpa, false, f, julkinen), paikka)
 	if r.has_meta("lasit"):
 		(r.get_meta("lasit") as Array).append([Vector3(w, h, 0.012), paikka.translated_local(Vector3(0, 0, 0.034))])
 
@@ -732,9 +732,12 @@ static func _k7(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 				_window(r, sm, xb, Vector3(xm + sx * w * 0.42, wy, bz), Vector3(0, 0, 1), 1.3, 1.4, frame, 2, 1)
 		_box(sm, xb, Vector3(1.4, 0.05, 0.12), Vector3(xm, plinth + 2.66, fz - 0.06), glass_col)  # katoksen valolista
 	# Kerrosten välinen vaakalista julkisivussa (näkyy kauas tiilen ja rappauksen saumana).
+	# Vain etupinta: ulkonevan laatikon tumma alapinta oli alle kuvapisteen korkuinen ja piirtyi katkoviivana.
+	var nauha := QuadMesh.new()
+	nauha.size = Vector2(l, 0.12)
 	for f in range(1, krs):
-		for sz in [-1.0, 1.0]:
-			_box(sm, xb, Vector3(l + 0.04, 0.12, 0.04), Vector3(0, plinth + fh * f, sz * (bd / 2.0 + 0.02)), B.pinta(wall.darkened(0.12), 1.0))
+		for sz: float in [-1.0, 1.0]:
+			sm.add(nauha, xb * Transform3D(Basis(Vector3.UP, 0.0 if sz > 0.0 else PI), Vector3(0, plinth + fh * f, sz * (bd / 2.0 + 0.04))), B.pinta(wall.darkened(0.12), 1.0))
 	return {
 		"door": doors[n / 2],
 		"doors": doors,
@@ -755,26 +758,11 @@ static func _k7(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 ## kaltevuusvektorista. Seinän alaosa sokkelia, ikkunanauha ylhäällä (kone, teollisuus).
 ## p: l, d, wall, roof, trim, seed, v; drop.
 ## Hallin katon ja räystään näkyvät rakenteet aina runko-erässä (näkyy 700 m:n päähän, sm-erä vain alle 200 m):
-## leveä harjapelti, pystysaumat harjalta räystäälle ja räystäspellin vyö seinän yläreunassa. Lappeen suunta ja
-## normaali samoin kuin _gable (ov 0,4, t 0,12): u = ylös lappeella, n = lappeen normaali. top = _gable:n harjan korkeus.
-static func _k8_roof(r: B.Batch, xf: Transform3D, l: float, d: float, hw: float, a: float, top: float, roof: Color,
-		trim: Color) -> void:
+## leveä harjapelti ja räystäspellin vyö seinän yläreunassa (saumat tekee varjostin). top = _gable:n harjan korkeus.
+static func _k8_roof(r: B.Batch, xf: Transform3D, l: float, d: float, hw: float, top: float, roof: Color) -> void:
 	var seam := B.pinta(roof.darkened(0.3), 1.0)
 	_box(r, xf, Vector3(l + 0.6, 0.1, 0.6), Vector3(0, top + 0.01, 0), seam)  # harjapelti
 	_box(r, xf, Vector3(l + 0.1, 0.38, d + 0.1), Vector3(0, hw - 0.19, 0), B.pinta(roof.darkened(0.1), 1.0))  # räystäspellin vyö
-	var ov := 0.4
-	var t := 0.12
-	var slab_l := (d / 2.0 + ov) / cos(a) + t * tan(a)
-	var run := slab_l - 0.45
-	var ns := clampi(int(l / 4.0), 3, 8)  # runkobudjetti (rakennukset_kuvat): enintään 8 saumaa per lape
-	for sg in [-1.0, 1.0]:
-		var eave := Vector3(0, hw - ov * tan(a), sg * (d / 2.0 + ov))
-		var u := Vector3(0, sin(a), -sg * cos(a))
-		var n := Vector3(0, cos(a), sg * sin(a))
-		var bs := Basis(Vector3.RIGHT, n, Vector3.RIGHT.cross(n))
-		for i in ns:
-			var x := -l / 2.0 + l * (i + 0.5) / ns
-			_box(r, xf, Vector3(0.2, 0.07, run), eave + Vector3(x, 0, 0) + u * (0.1 + run / 2.0) + n * (t + 0.03), seam, bs)
 
 
 static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dictionary:
@@ -783,7 +771,7 @@ static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 	var l: float = p.l
 	var d: float = p.d
 	var v: String = p.get("v", "kone")
-	var wall := B.pinta(p.wall, B.PINTA_TIILI if p.get("v", "kone") == "liike" else 1.0)
+	var wall := B.pinta(p.wall, B.PINTA_TIILI if p.get("v", "kone") == "liike" else B.PINTA_PELTIKATTO)  # pystypinnassa profiilipelti
 	var roof := B.pinta(p.roof, B.PINTA_HUOPA if p.get("v", "kone") == "liike" else B.PINTA_PELTIKATTO)
 	var trim: Color = p.trim
 	var drop: float = p.get("drop", 0.2)
@@ -804,7 +792,6 @@ static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 			a = deg_to_rad(rng.randf_range(8.0, 12.0))
 	var concrete := Color(0.6, 0.59, 0.56, B.PINTA_BETONI)
 	var pil := trim  # kehäpilarilistat ja nurkkalistat
-	var ura := wall.darkened(0.18)
 	var top := hw
 	var doors: Array[Vector3] = []
 	var door := Vector3(0, 0, -d / 2.0 - 1.2)
@@ -836,9 +823,6 @@ static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 			_box(r, xf, Vector3(0.2, y, 0.2), Vector3(x, y / 2.0, z), pil)
 			shapes.append([Vector3(0.2, y, 0.2), Vector3(x, y / 2.0, z)])
 		_box(r, xf, Vector3(l, 0.3, 0.2), Vector3(0, hw + rise - 0.15 - 0.2 * tan(a), -d / 2.0 + 0.1), pil)  # etupalkki
-		var kl := mini(int(l), 80)
-		for i in range(1, kl):  # takaseinän urat
-			_box(sm, xf, Vector3(0.05, hw - plinth - 0.1, 0.03), Vector3(-l / 2.0 + l * i / kl, (hw + plinth) / 2.0, d / 2.0 + 0.01), ura)
 		top = hw + rise + t
 		shapes.append([Vector3(l, hw, 0.15), Vector3(0, hw / 2.0, d / 2.0 - 0.075)])
 		for sx in [-1.0, 1.0]:
@@ -853,7 +837,7 @@ static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 			top = hw + 0.6
 		else:
 			top = _gable(r, sm, xf, l, d, hw, a, 0.4, 0.3, 0.12, wall, roof, trim, false, true, true)
-			_k8_roof(r, xf, l, d, hw, a, top, roof, trim)
+			_k8_roof(r, xf, l, d, hw, top, roof)
 		for sx in [-1.0, 1.0]:
 			for sz in [-1.0, 1.0]:
 				_box(r, xf, Vector3(0.2, hw - plinth, 0.2), Vector3(sx * l / 2.0, (hw + plinth) / 2.0, sz * d / 2.0), WHITE_FRAME if v == "kone" else pil)
@@ -863,13 +847,12 @@ static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 			var nd := mini(clampi((k + 1) / 2, 2, 3), k)
 			for j in nd:
 				door_bays.append(int(round((j + 0.5) * k / nd - 0.5)))
-		var open_f: Array = []  # julkisivun aukot [x, puolileveys] (urat väistävät)
 		for bi in door_bays:
 			var xc := -l / 2.0 + bay * (bi + 0.5)
 			var dw := minf(5.0, bay - 0.8)
 			var dh := minf(4.0, hw - 0.5)
 			# Liukuovi erottuu seinästä jo 150 m:stä: tumma vaihtoväri (wall.darkened 0,45) ja runkoerässä vaaleat pystykarmit.
-			_box(r, xf, Vector3(dw, dh, 0.1), Vector3(xc, dh / 2.0 + 0.02, -d / 2.0 - 0.06), wall.darkened(0.45))
+			_box(r, xf, Vector3(dw, dh, 0.1), Vector3(xc, dh / 2.0 + 0.02, -d / 2.0 - 0.06), B.pinta(wall.darkened(0.45), B.PINTA_PYSTY))
 			for sx in [-1.0, 1.0]:
 				_box(r, xf, Vector3(0.25, dh + 0.1, 0.14), Vector3(xc + sx * (dw / 2.0 + 0.12), dh / 2.0 + 0.05, -d / 2.0 - 0.07), WHITE_FRAME)
 			_box(r, xf, Vector3(dw + 0.4, 0.18, 0.16), Vector3(xc, dh + 0.12, -d / 2.0 - 0.1), pil)  # kisko
@@ -880,13 +863,11 @@ static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 				var ang := atan2(dh * 0.45, dw - 0.2)
 				_box(sm, xf, Vector3(sqrt(pow(dw - 0.2, 2.0) + pow(dh * 0.45, 2.0)), 0.08, 0.04),
 					Vector3(xc, dh * 0.25 + 0.02, -d / 2.0 - 0.13), WHITE_FRAME, Basis(Vector3.BACK, sg * ang))
-			open_f.append([xc, dw / 2.0])
 			doors.append(Vector3(xc, 0, -d / 2.0 - 1.5))
 		if v == "liike":
 			var gw := minf(3.0, l * 0.12)
 			_door(r, sm, xf, Vector3(0, plinth, -d / 2.0), Vector3(0, 0, -1), 2.4, 2.4, WHITE_FRAME, GLASS.lightened(0.15), plinth)
 			_box(r, xf, Vector3(gw + 2.0, 0.3, 0.95), Vector3(0, plinth + 2.75, -d / 2.0 - 0.475), trim)  # katos
-			open_f.append([0.0, gw / 2.0 + 1.0])
 			doors.append(Vector3(0, 0, -d / 2.0 - 1.2))
 		elif v == "teollisuus":
 			var dw := minf(4.5, d * 0.35)
@@ -907,6 +888,8 @@ static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 			var x0 := -l / 2.0 + bay * i
 			if i > 0:
 				for sz in [-1.0, 1.0]:
+					if v == "liike" and sz < 0.0 and absf(x0) < 1.8:  # lasiovi ja katos keskellä
+						continue
 					_box(r, xf, Vector3(0.22, hw - plinth, 0.08), Vector3(x0, (hw + plinth) / 2.0, sz * (d / 2.0 + 0.04)), pil)
 			var xc := x0 + bay / 2.0
 			if i in door_bays:
@@ -915,32 +898,10 @@ static func _k8(p: Dictionary, r: B.Batch, sm: B.Batch, xf: Transform3D) -> Dict
 				var ww := bay - 1.0
 				if absf(xc) < ww / 2.0 + 1.2:
 					continue  # oven kohta
-				_box(r, xf, Vector3(ww, 2.4, 0.06), Vector3(xc, plinth + 1.6, -d / 2.0 - 0.03), GLASS)
-				_box(sm, xf, Vector3(ww + 0.12, 0.08, 0.08), Vector3(xc, plinth + 2.84, -d / 2.0 - 0.04), WHITE_FRAME)
-				open_f.append([xc, ww / 2.0 + 0.1])
+				_window(r, sm, xf, Vector3(xc, plinth + 1.6, -d / 2.0), Vector3(0, 0, -1), ww, 2.4, WHITE_FRAME, maxi(2, roundi(ww / 1.5)), 1, true)
 			else:
 				var ww := bay - 1.2
-				_box(r, xf, Vector3(ww, 0.7, 0.06), Vector3(xc, hw - 0.75, -d / 2.0 - 0.03), GLASS)
-				_box(sm, xf, Vector3(ww + 0.1, 0.06, 0.08), Vector3(xc, hw - 1.12, -d / 2.0 - 0.04), WHITE_FRAME)
-		# Profiilipellin urat 1 m välein (liike: tiili tai pelti ilman uria), enintään 80 sivua kohti.
-		if v != "liike":
-			var kl := mini(int(l), 80)
-			var uh := hw - plinth - 0.1
-			for i in range(1, kl):
-				var x := -l / 2.0 + l * i / kl
-				for sz in [-1.0, 1.0]:
-					var free := true
-					if sz < 0.0:
-						for o: Array in open_f:
-							if absf(x - o[0]) < o[1] + 0.15:
-								free = false
-					if free:
-						_box(sm, xf, Vector3(0.05, uh, 0.03), Vector3(x, (hw + plinth) / 2.0, sz * (d / 2.0 + 0.015)), ura)
-			var kd := mini(int(d), 30)
-			for i in range(1, kd):
-				var z := -d / 2.0 + d * i / kd
-				for sx in [-1.0, 1.0]:
-					_box(sm, xf, Vector3(0.03, uh, 0.05), Vector3(sx * (l / 2.0 + 0.015), (hw + plinth) / 2.0, z), ura)
+				_window(r, sm, xf, Vector3(xc, hw - 0.85, -d / 2.0), Vector3(0, 0, -1), ww, 0.7, WHITE_FRAME, maxi(2, roundi(ww / 1.2)), 1, true)
 		shapes.append([Vector3(l, top, d), Vector3(0, top / 2.0, 0)])
 	return {
 		"door": door,
