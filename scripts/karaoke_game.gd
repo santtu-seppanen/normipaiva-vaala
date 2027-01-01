@@ -46,7 +46,7 @@ var _done := false
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
+	add_to_group("esc_oma")
 	layer = 20
 	if menu_titles.is_empty():
 		_laula({})
@@ -66,7 +66,7 @@ func _ready() -> void:
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)
-	_keys.set_text("[↑/↓] selaa · %s / Enter / klikkaus aloittaa · %s takaisin" % [Settings.cap("interact"), Settings.cap("mount", "Esc")])
+	_keys.set_text("[↑/↓] selaa · %s / Enter / klikkaus aloittaa · %s takaisin" % [Settings.cap("interact"), Lopetus.cap()])
 
 
 ## Kappalevalikko: paikan oma kappale ja äänitteet, joiden tiedosto löytyy.
@@ -126,7 +126,7 @@ func _process(_delta: float) -> void:
 	if _done or not _menu:
 		return
 	_draw_node.queue_redraw()
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(false) or Input.is_key_pressed(KEY_ESCAPE):
 		cancelled = true
 		_done = true
 		finished.emit(0.0)

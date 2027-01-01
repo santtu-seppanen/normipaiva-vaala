@@ -9,7 +9,7 @@ extends "res://scripts/kota_minigame.gd"
 ##   "vanteet" – uusi vanne kasasta paikalleen ja kiristys pultista: liika kiristys katkaisee pultin, lukitus vihreällä.
 ##   "terva"   – kylki (TynnyriSauna.KYLKI) tervataan pitämällä nappia pohjassa; yhteen kohtaan jäänyt pensseli valuttaa.
 ##   "kiuas"   – oven päädyssä: piippu suoraan, ovi auki, puut pesään ja tuli.
-## F / Esc keskeyttää: maailman sauna palautuu rikkinäiseksi ja korjaus alkaa alusta. Lopussa valmis = true ja peli
+## F pohjassa keskeyttää: maailman sauna palautuu rikkinäiseksi ja korjaus alkaa alusta. Lopussa valmis = true ja peli
 ## sulkeutuu itse (main.gd _tynnyri_korjaus kirjaa tähdet ja lipun tynnyrisauna_korjattu).
 
 const TS := preload("res://scripts/tynnyrisauna.gd")
@@ -83,7 +83,7 @@ func _init() -> void:
 	watcher_spots = {}
 	help_text = "%s toiminto (pidä pohjassa tervatessa)   %s lukitse vanne   %s kysy Santulta   %s lopeta" % [
 		Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Settings.cap("jump"),
-		Settings.cap("mount")]
+		Lopetus.cap()]
 
 
 func _start() -> void:
@@ -374,7 +374,13 @@ func _update_task() -> void:
 
 
 func _action() -> void:
-	if _done or vaihe == "loppu" or _eye_t >= 0.0:
+	if _done:
+		return
+	if vaihe == "loppu":
+		if _loppu_t > 0.8 and not pidata:
+			_quit()
+		return
+	if _eye_t >= 0.0:
 		return
 	_omat.heilauta()
 	match vaihe:
@@ -840,13 +846,17 @@ func _aim_to_from(from: Vector3, p: Vector3) -> Vector2:
 	return Vector2(atan2(d.x, d.z), -atan2(-d.y, Vector2(d.x, d.z).length()))
 
 
+func _peli_kesken() -> bool:
+	return not valmis
+
+
 func _loppu() -> void:
 	vaihe = "loppu"
 	valmis = true
 	tahdet = TS.tahdet_kysymyksista(kysymykset)
 	_set_crosshair(false)
 	_aim_label.text = ""
-	set_help("%s jatka" % Settings.cap("mount"))  # pelin toiminnot pois loppuruudusta (V-241)
+	set_help("%s jatka" % Settings.cap("interact", "Hiiri vasen"))  # pelin toiminnot pois loppuruudusta (V-241)
 	Sfx.palaute("voitto")
 	_loppu_t = 0.0
 	_update_task()

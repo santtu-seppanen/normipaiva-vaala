@@ -139,7 +139,7 @@ var tulokset: Array = []  # testiä varten: [temppu, pelaajan pisteet, vastustaj
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()
 	_cam.fov = 50.0
@@ -259,7 +259,7 @@ func _process(delta: float) -> void:
 	_pt += delta
 	_say_t -= delta
 	_mouse_t += delta
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_phase != "tulos"):
 		_end(true)
 		return
 	var skip := Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact")
@@ -316,9 +316,9 @@ func _process(delta: float) -> void:
 	_cam.look_at_from_position(to_global(_eye), to_global(_look))
 	if _phase == "tee" and not autopilot:
 		_keys.set_text("%s %s lantio (tai hiiri)   %s lopeta" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
-			Settings.cap("mount")])
+			Lopetus.cap()])
 	else:
-		_keys.set_text("%s jatka   %s lopeta" % [Settings.cap("jump"), Settings.cap("mount")])
+		_keys.set_text("%s jatka   %s lopeta" % [Settings.cap("jump"), Lopetus.cap()])
 	_hud_c.queue_redraw()
 
 

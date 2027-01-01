@@ -125,7 +125,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rt = get_parent()
 	_seina = _rt if nopea else _rt.seina
 	_otteet = _seina.otteet
@@ -216,12 +216,6 @@ func _huuda(laji: String, tod := 1.0, tarkea := false) -> void:
 
 # --- Syöte ----------------------------------------------------------------------------------------------------------
 
-func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE:
-		_lopeta()
-		get_viewport().set_input_as_handled()
-
-
 func _hiirella(ev: InputEvent) -> void:
 	if testi or bot:
 		return
@@ -242,7 +236,7 @@ func _hiirella(ev: InputEvent) -> void:
 
 
 func _nappaimet() -> void:
-	if Input.is_action_just_pressed("mount") and _aika > 0.4:
+	if Lopetus.pyydetty(_vaihe != "huippu"):
 		_lopeta()
 		return
 	if _vaihe == "huippu":
@@ -769,10 +763,10 @@ func _nayta(delta: float) -> void:
 	_paivita_koysi()
 	_kivet(delta)
 	_kamera(delta)
-	var ohje := "[Hiiri] paina otetta, päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.cap("jump"), Settings.cap("mount")]
+	var ohje := "[Hiiri] paina otetta, päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.cap("jump"), Lopetus.cap()]
 	if _nappain:
 		ohje = "[%s|%s,%s,%s] valitse ote   %s paina ja päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.action_key("forward"), Settings.action_key("left"),
-			Settings.action_key("back"), Settings.action_key("right"), Settings.cap("interact"), Settings.cap("jump"), Settings.cap("mount")]
+			Settings.action_key("back"), Settings.action_key("right"), Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()]
 	if _vaihe == "huippu":
 		ohje = "%s valmis" % Settings.cap("interact")
 	_keys.set_text(ohje)

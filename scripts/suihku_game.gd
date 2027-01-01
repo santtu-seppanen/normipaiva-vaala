@@ -152,7 +152,7 @@ var _lotraus_t := 0.0
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	for i in OSAT.size():
 		_vaahto.append(0.0)
 		_max_vaahto.append(0.0)
@@ -529,7 +529,7 @@ func _process(delta: float) -> void:
 	_say_t = maxf(0.0, _say_t - delta)
 	_huutelu.askel(delta)
 	_hud_c.queue_redraw()
-	if _phase != "loppu" and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
+	if _phase != "loppu" and Lopetus.pyydetty():
 		_lopetus()
 		return
 	match _phase:
@@ -559,7 +559,7 @@ func _process(delta: float) -> void:
 
 func _ohjaus(delta: float) -> void:
 	_keys.set_text("%s kohta   %s pidä: saippuoi   %s suihkun alle / sivuun   %s lämpö   %s lopeta" % [Settings.pair("forward", "back"),
-		Settings.cap("interact"), Settings.cap("brake"), Settings.pair("left", "right"), Settings.cap("mount")])
+		Settings.cap("interact"), Settings.cap("brake"), Settings.pair("left", "right"), Lopetus.cap()])
 	if autopilot:
 		_autopilot(delta)
 		return

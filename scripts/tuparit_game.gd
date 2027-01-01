@@ -117,7 +117,7 @@ var _nuotit: CPUParticles3D
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	if siemen != 0:
 		_rng.seed = siemen
 	else:
@@ -384,7 +384,7 @@ func _ohjaus() -> void:
 		hys()
 	if Input.is_action_just_pressed("interact"):
 		kiella()
-	if Input.is_action_just_pressed("mount"):
+	if Lopetus.pyydetty():
 		_lopeta(true)
 
 
@@ -686,7 +686,7 @@ func _rakenna_hud() -> void:
 	_keys.centered = true
 	_hud.add_child(_keys)
 	_keys.set_text("%s volyymi   %s hys!   %s kiellä Jonia   %s lopeta" % [Settings.pair("forward", "back"), Settings.cap("jump"),
-		Settings.cap("interact"), Settings.cap("mount")])
+		Settings.cap("interact"), Lopetus.cap()])
 
 
 func _puhu(kuka: String, t: String) -> void:

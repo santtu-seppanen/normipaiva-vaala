@@ -238,7 +238,7 @@ var _cam_look := Vector3.ZERO
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	seed(seed_i if seed_i != 0 else int(Time.get_ticks_usec()))
 	_build_path()
 	_build_stage()
@@ -338,7 +338,7 @@ func choice() -> String:
 func _process(delta: float) -> void:
 	if _ended or bot:
 		return  # testi kuljettaa aikaa advance()-kutsuilla
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_st != "loppu"):
 		_end(true)
 		return
 	var d := 0
@@ -1230,7 +1230,7 @@ func _build_hud() -> void:
 
 func _keys_text() -> String:
 	var e := Settings.cap("interact")
-	var q := Settings.cap("mount")
+	var q := Lopetus.cap()
 	var lr := Settings.pair("left", "right")
 	match state():
 		"loppu":

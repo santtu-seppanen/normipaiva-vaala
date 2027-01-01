@@ -144,7 +144,7 @@ var _heads: Array[Vector3] = []
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	if seed_value != 0:
 		_rng.seed = seed_value
@@ -563,8 +563,8 @@ func _process(delta: float) -> void:
 	_bubble_t -= delta
 	if _done:
 		return
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
-		_end(true)
+	if Lopetus.pyydetty(_phase != "end"):
+		_end(_phase != "end")
 		return
 	if _phase != "end":
 		_shift_t += delta
@@ -870,12 +870,12 @@ func _update_keys() -> void:
 	match _phase:
 		"pick":
 			_keys.set_text("%s valitse sytyke   %s ota / pois   %s raaputa tulitikku   %s lopeta" % [Settings.pair("left", "right"),
-				Settings.cap("interact"), Settings.cap("jump"), Settings.cap("mount")])
+				Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()])
 		"burn":
-			_keys.set_text("%s pilke pesään (%d/%d)   %s lopeta" % [Settings.cap("interact"), _kindle, KINDLE_NEED, Settings.cap("mount")])
+			_keys.set_text("%s pilke pesään (%d/%d)   %s lopeta" % [Settings.cap("interact"), _kindle, KINDLE_NEED, Lopetus.cap()])
 		"tend":
 			_keys.set_text("%s halko   %s pilke   %s venttiili auki / kiinni   %s vaihda halko   %s lopeta" % [Settings.cap("interact"),
-				Settings.cap("jump"), Settings.pair("forward", "back"), Settings.cap("bell"), Settings.cap("mount")])
+				Settings.cap("jump"), Settings.pair("forward", "back"), Settings.cap("bell"), Lopetus.cap()])
 		"end":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))
 

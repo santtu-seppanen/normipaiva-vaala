@@ -119,7 +119,7 @@ var _opetettu := {}
 # --- Rakennus ---------------------------------------------------------------------------------------------------------
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	if siemen != 0:
 		_rng.seed = siemen
 	else:
@@ -716,7 +716,7 @@ func huuda() -> void:
 	_sana = HUUDOT.pick_random()
 	_sana_t = 1.3
 	for k in 4:
-		get_tree().create_timer(0.08 + k * 0.24).timeout.connect(func() -> void:
+		get_tree().create_timer(0.08 + k * 0.24, false).timeout.connect(func() -> void:
 			Sfx.play("vasara_metalli", 0.0, _rng.randf_range(1.05, 1.25)))
 	var osui := false
 	for e: Dictionary in _katseessa():
@@ -820,7 +820,7 @@ func _process(delta: float) -> void:
 	_tarina = maxf(0.0, _tarina - delta * 1.8)
 	if _vaihe == "vahti":
 		_t += delta
-		if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+		if Lopetus.pyydetty():
 			_lopeta({"voitto": false, "luovutti": true})
 			return
 		var kaanto := Input.get_axis("right", "left")
@@ -971,7 +971,7 @@ func _rakenna_hud() -> void:
 
 func _nappaimet() -> void:
 	_keys.set_text("%s valo   %s huuda   %s puhu rauhassa   %s halko tuleen   %s lopeta" % ["[Hiiri]", Settings.cap("jump"),
-		Settings.cap("interact"), Settings.cap("bell"), Settings.cap("mount")])
+		Settings.cap("interact"), Settings.cap("bell"), Lopetus.cap()])
 
 
 func _puhu(kuka: String, t: String) -> void:

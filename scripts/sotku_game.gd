@@ -139,7 +139,7 @@ var _bot_t := 0.0
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	if seed_value != 0:
 		_rng.seed = seed_value
@@ -708,8 +708,8 @@ func _process(delta: float) -> void:
 	_bubble_t -= delta
 	if _done:
 		return
-	if not bot and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and Lopetus.pyydetty(_phase != "loppu"):
+		_end(_phase != "loppu")
 		return
 	if _phase == "vuoro":
 		_t += delta
@@ -878,7 +878,7 @@ func _send_cup() -> void:
 	var c := _cup
 	_cup = null
 	_fly(c, "kahvi")
-	get_tree().create_timer(0.45).timeout.connect(func() -> void:
+	get_tree().create_timer(0.45, false).timeout.connect(func() -> void:
 		if not _done:
 			_new_cup())
 
@@ -942,11 +942,11 @@ func _serve(c: Dictionary) -> void:
 	_r.kassa += sum
 	_bubble_say(c.node, KIITOS[_rng.randi_range(0, KIITOS.size() - 1)], float(c.h), 2.0)
 	_sisar.play("Interact", 0.15)
-	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
 		if is_instance_valid(_sisar):
 			_sisar.play("Idle", 0.3))
 	Sfx.play("coin", -6.0)
-	get_tree().create_timer(0.25).timeout.connect(func() -> void: Sfx.play("bell", -14.0, 1.6))
+	get_tree().create_timer(0.25, false).timeout.connect(func() -> void: Sfx.play("bell", -14.0, 1.6))
 	if _r.palveltu % 6 == 3:
 		_sisar_line(SISAR_HUOM[4] if _r.lahti == 0 else SISAR_HUOM[5])
 	c.state = "leave"
@@ -963,7 +963,7 @@ func _clear_tray(delay: float) -> void:
 		tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
 		tw.tween_callback(n.queue_free)
 	if not items.is_empty():
-		get_tree().create_timer(delay).timeout.connect(func() -> void: Sfx.nappi("poiminta", -5.0))
+		get_tree().create_timer(delay, false).timeout.connect(func() -> void: Sfx.nappi("poiminta", -5.0))
 
 
 func _sisar_line(t: String) -> void:
@@ -1103,10 +1103,10 @@ func _update_keys() -> void:
 		_keys.set_text("%s jatka" % Settings.cap("interact"))
 	elif _sel == 0:
 		_keys.set_text("%s valitse   %s pohjassa: kaada kahvia (irti, kun kuppi on täynnä)   %s lopeta" % [Settings.pair("left", "right"),
-			Settings.cap("interact"), Settings.cap("mount")])
+			Settings.cap("interact"), Lopetus.cap()])
 	else:
 		_keys.set_text("%s valitse   %s tarjottimelle   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"),
-			Settings.cap("mount")])
+			Lopetus.cap()])
 
 
 # --- Käyttöliittymä ---------------------------------------------------------------------------------------------

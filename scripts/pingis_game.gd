@@ -7,7 +7,7 @@ extends Node3D
 ## Ohi vastustajan ulottuvilta (ULOS!) lyönyt häviää erän itse.
 ## main.gd luo solmun keskirajan köyden kohdalle, antaa maan korkeuden (maa) ja kuuntelee finished(won, me, santtu); kutsuja poistaa
 ## solmun ja piilottaa ottelun ajaksi pihan Santun, kävelijän ja kannolla olevat mailat. Piha viettää: pallo, jalat ja kamera seuraavat maata.
-## Esc lopettaa kesken (V-345): luovutti = true ja finished(false, ...), tila palautuu kutsujan käsittelijässä.
+## F pohjassa lopettaa kesken (lopetus.gd, V-345): luovutti = true ja finished(false, ...), tila palautuu kutsujan käsittelijässä.
 
 signal finished(won: bool, my_rounds: int, santtu_rounds: int)
 
@@ -52,7 +52,7 @@ var opp_look := {}  # tyhjä = Mokki.SANTTU_LOOK
 var opp_skill := 1.0  # 1 = Santtu; pienempi = hitaampi ja virheherkempi
 var opp_lines := {}  # intro / round_win / round_lose / win / lose -> repliikkilista (tyhjä = Santun omat)
 var _phase := "intro"  # intro | serve | syotto | rally | point | over | done
-var luovutti := false  # Esc kesken ottelun (main.gd ei anna tuloksen tiloja)
+var luovutti := false  # lopetus kesken ottelun (main.gd ei anna tuloksen tiloja)
 var _t := 0.0
 var _rounds := [0, 0]  # erävoitot [pelaaja, Santtu]
 var _round := 1
@@ -92,7 +92,7 @@ var _shake := 0.0
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")  # menu.gd: Esc lopettaa pelin eikä avaa taukovalikkoa
+	add_to_group("minipeli")
 	Touch.set_extra([[KEY_J, "Lyönti"], [KEY_K, "Smash"]])
 	if maa.is_valid():
 		_mittaa_maa()
@@ -144,6 +144,10 @@ func _make_player(look: Dictionary, x: float, facing: float, cap: bool) -> Dicti
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _phase != "done" and not botti and Lopetus.pyydetty(_phase != "over"):  # kesken: luovutus, lopussa tuloksen ohitus
+		luovutti = _phase != "over"
+		_finish()
+		return
 	match _phase:
 		"intro":
 			_kavele_paikoille()
@@ -186,18 +190,9 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 
 
-## Esc: kesken ottelun luovutus, lopputuloksen aikana tuloksen ohitus.
-func _input(ev: InputEvent) -> void:
-	if _phase == "done" or not (ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_ESCAPE):
-		return
-	get_viewport().set_input_as_handled()
-	luovutti = _phase != "over"
-	_finish()
-
-
 func _finish() -> void:
 	_phase = "done"
-	remove_from_group("esc_lopettaa")
+	remove_from_group("minipeli")
 	if _prev_cam != null and is_instance_valid(_prev_cam):
 		_prev_cam.current = true
 	_layer.visible = false
@@ -239,8 +234,8 @@ func _start_serve() -> void:
 
 
 func _help_text(syotto := false) -> String:
-	return "%s %s   %s smash (korkeasta pallosta)   %s hyppy   eteen/taakse + lyönti: pitkä/lyhyt   [Esc] lopeta" % [
-		Settings.cap("punch"), "syötä" if syotto else "lyönti", Settings.cap("kick"), Settings.cap("forward")]
+	return "%s %s   %s smash (korkeasta pallosta)   %s hyppy   eteen/taakse + lyönti: pitkä/lyhyt   %s lopeta" % [
+		Settings.cap("punch"), "syötä" if syotto else "lyönti", Settings.cap("kick"), Settings.cap("forward"), Lopetus.cap()]
 
 
 func _line(key: String, fallback: Array) -> String:

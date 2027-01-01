@@ -459,7 +459,7 @@ func _process(delta: float) -> void:
 	var dt := delta * _slow
 	_t += dt
 	_pt += delta
-	if _phase != "ohi" and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
+	if _phase != "ohi" and Lopetus.pyydetty():
 		_lopeta(true)
 		return
 	match _phase:
@@ -504,9 +504,9 @@ func _process(delta: float) -> void:
 	Moottori.aja(_engine, float(_me.v), 0.8 if _phase == "ajo" else 0.0, dt)
 	if _phase in ["lahto", "ajo"]:
 		_keys.set_text("%s kaasu   %s tähtää sivulle   %s %s   %s lopeta" % [Settings.cap("forward"), Settings.pair("left", "right"),
-			Settings.cap("jump"), "tähtää kilpeen" if _kohde == 1 else "tähtää sankkoon", Settings.cap("mount")])
+			Settings.cap("jump"), "tähtää kilpeen" if _kohde == 1 else "tähtää sankkoon", Lopetus.cap()])
 	else:
-		_keys.set_text("%s lopeta" % Settings.cap("mount"))
+		_keys.set_text("%s lopeta" % Lopetus.cap())
 	_hud_c.queue_redraw()
 
 
@@ -702,7 +702,7 @@ func _polly(p: Vector3, col: Color) -> void:
 	add_child(ps)
 	ps.position = p
 	ps.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(ps.queue_free)
+	get_tree().create_timer(2.0, false).timeout.connect(ps.queue_free)
 
 
 ## Lentävät sankot: heittoliike, pyöriminen, yksi pomppu ja pysähdys maahan.

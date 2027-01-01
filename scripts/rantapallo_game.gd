@@ -126,7 +126,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rt = get_parent()
 	_rt.peli(true)
 	position = Paikka.KENTTA
@@ -184,12 +184,6 @@ static func _suu(ch: Node3D) -> Vector3:
 	return ch.global_position + Vector3(0, 1.55, 0)
 
 
-func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE:
-		_lopeta(false)
-		get_viewport().set_input_as_handled()
-
-
 func _lopeta(voitto: bool) -> void:
 	if _loppunut:
 		return
@@ -222,8 +216,8 @@ func _process(delta: float) -> void:
 	_viesti_t = maxf(0.0, _viesti_t - delta)
 	_huutelu.askel(delta)
 	if not testi:
-		if Input.is_action_just_pressed("mount") and _tarina > 0.3:
-			_lopeta(false)
+		if Lopetus.pyydetty(_phase != "loppu"):
+			_lopeta(_phase == "loppu" and _score[0] > _score[1])
 			return
 		if _phase == "loppu" and _t > 0.8 and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")):
 			_lopeta(_score[0] > _score[1])
@@ -1088,7 +1082,7 @@ func _nayta(delta: float) -> void:
 		_keys.set_text("%s valmis" % Settings.cap("interact"))
 	else:
 		_keys.set_text("[%s|%s,%s,%s] liiku   %s potku (pidä: kovempi)   %s   %s juoksu   %s lopeta" % [Settings.action_key("forward"), Settings.action_key("left"),
-			Settings.action_key("back"), Settings.action_key("right"), Settings.cap("interact"), lp, Settings.cap("sprint"), Settings.cap("mount")])
+			Settings.action_key("back"), Settings.action_key("right"), Settings.cap("interact"), lp, Settings.cap("sprint"), Lopetus.cap()])
 	if _phase == "peli" and _t > 2.5:
 		if _omistaja == 0 and _pl[0].p.x > 1.5:
 			_huutelu.huuda("kulma", 0.004)

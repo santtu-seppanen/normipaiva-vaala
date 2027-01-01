@@ -153,6 +153,10 @@ func _init() -> void:
 	pitch_max = 0.5
 
 
+func _peli_kesken() -> bool:
+	return _loppu_t < 0.0
+
+
 func _start() -> void:
 	d = get_parent().get_meta("moottoritila")
 	M.vaihda_uusi(d, akku_laji)
@@ -247,7 +251,7 @@ func _aloita_vaihe(n: int, siirry := true) -> void:
 	_huuda("alusta" if uudelleen else ["a_alku", "b_alku", "c_alku"][n], 1.0, true)
 	_vihje_t = 16.0
 	var ote := Settings.cap("interact", "Hiiri vasen")
-	var pois := Settings.cap("mount")
+	var pois := Lopetus.cap()
 	match n:
 		0:
 			set_help("%s tartu, pidä pohjassa   %s lopeta" % [ote, pois])

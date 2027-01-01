@@ -120,7 +120,7 @@ func _ready() -> void:
 	_keys.centered = true
 	_hud.add_child(_keys)
 	_keys.set_text("Hiiri maalaa   %s näkymä   %s suutin   Rulla väri   %s kumoa veto   %s valmis   %s keskeytä" % [
-		Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("jump"), Settings.cap("interact"), Settings.cap("mount")])
+		Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("jump"), Settings.cap("interact"), Lopetus.cap()])
 	_sano("Masa: Pohjamaali on pinnassa. Purkit on tuossa, maalaa miten huvittaa, me ei katota.")
 	_vari_purkkiin()
 
@@ -330,8 +330,6 @@ func _input(ev: InputEvent) -> void:
 			_kumoa_veto()
 		elif ev.is_action("interact"):
 			_yrita_valmis()
-		elif ev.is_action("mount") or ev.keycode == KEY_ESCAPE:
-			_lopeta(false)
 		else:
 			return
 		get_viewport().set_input_as_handled()
@@ -352,6 +350,9 @@ func _aloita_veto() -> void:
 
 func _process(delta: float) -> void:
 	if _ohi:
+		return
+	if Lopetus.pyydetty():
+		_lopeta(false)
 		return
 	if _cam_t < 1.0:
 		_cam_t = minf(_cam_t + delta / 0.45, 1.0)

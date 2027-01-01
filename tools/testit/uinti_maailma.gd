@@ -283,9 +283,7 @@ func _ohjaus() -> void:
 	_nappain("right", false)
 	_ok(ma.u[0].happi > h + 0.2 or ma.u[0].happi > 0.9, "henkeä %.2f -> %.2f" % [h, ma.u[0].happi])
 	var d0: int = m._uinti_day
-	_nappain("mount", true)
-	await _hetki()
-	_nappain("mount", false)
+	await load("res://tools/testit/pida.gd").f(get_tree())
 	await _odota(0.2)
 	_ok(m._uinti_game == null and d0 == m.day and m._uinti_day == -1, "keskeytys ei kuluta päivän yritystä")
 

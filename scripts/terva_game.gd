@@ -98,7 +98,7 @@ func _init() -> void:
 	watcher_spots = {"santtu": Vector3(-2.6, 0, -1.35)}  # ylärinteessä pelaajan oikealla
 	watch_at = Vector3(0, 0, -0.5)
 	help_text = "%s pohjassa: tervaa   %s kasta harja   %s kulje seinän vierellä   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"),
-		Settings.cap("bell", "Hiiri oikea"), Settings.pair("left", "right"), Settings.cap("mount")]
+		Settings.cap("bell", "Hiiri oikea"), Settings.pair("left", "right"), Lopetus.cap()]
 
 
 ## Santtu maan pinnalle (kehyksen nolla on saunan lattian tasossa).
@@ -107,6 +107,10 @@ func _setup_watchers() -> void:
 		var p: Vector3 = watcher_spots[who]
 		watcher_spots[who] = Vector3(p.x, ground_y(Vector2(p.x, p.z)), p.z)
 	super()
+
+
+func _peli_kesken() -> bool:
+	return _loppu < 0.0
 
 
 func _start() -> void:

@@ -897,7 +897,7 @@ func _aanitaulu() -> Dictionary:
 
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var pois := "   %s lopeta" % Settings.cap("mount")
+	var pois := "   %s lopeta" % Lopetus.cap()
 	var t := ""
 	if _coin_state == "":
 		t = ("%s MAKSUVIPU (%d mk)   " % [Settings.cap("forward"), _pending_total()] if _pending_total() > 0 else "") + "%s syötä kolikko   %s vaihda vitonen" % [e, Settings.cap("right")] + pois

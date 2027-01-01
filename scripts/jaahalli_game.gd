@@ -121,7 +121,7 @@ var _ended := false
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	seed(seed_i if seed_i != 0 else int(Time.get_ticks_usec()))
 	_halli = Node3D.new()
 	_halli.name = "Halli"
@@ -687,7 +687,7 @@ func _toss(pk: Dictionary) -> void:
 	pk.to = _kids[_tossed % _kids.size()]
 	_tossed += 1
 	_driver.play("Interact", 0.1)
-	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
 		if is_instance_valid(_driver):
 			_driver.play("Driving", 0.2))
 	Sfx.play("whoosh", -6.0)
@@ -828,7 +828,7 @@ func _process(delta: float) -> void:
 	_say_t -= delta
 	_shake = maxf(0.0, _shake - delta * 2.5)
 	_bump_cd -= delta
-	if not bot and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
+	if not bot and Lopetus.pyydetty(_phase == "ajo"):
 		_end(true)
 		return
 	if not bot and _phase == "ajo":
@@ -870,7 +870,7 @@ func _tick(delta: float) -> void:
 		_chant_t = randf_range(12.0, 18.0)
 		for i in _fans.size():
 			(_fans[i] as Node3D).call("play", "Jump", 0.1)
-		get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
 			for fn in _fans:
 				if is_instance_valid(fn):
 					fn.play("Idle", 0.3))
@@ -899,10 +899,10 @@ func _tick(delta: float) -> void:
 	var pk := _near_puck()
 	if _phase == "ajo" and not pk.is_empty():
 		_keys.set_text("%s heitä kiekko katsomoon   %s kaasu / jarru   %s ohjaa   %s lopeta" % [Settings.cap("interact"),
-			Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.cap("mount")])
+			Settings.pair("forward", "back"), Settings.pair("left", "right"), Lopetus.cap()])
 	else:
 		_keys.set_text("%s kaasu / jarru   %s ohjaa   %s lopeta" % [Settings.pair("forward", "back"), Settings.pair("left", "right"),
-			Settings.cap("mount")])
+			Lopetus.cap()])
 	var mr := _map_rect()
 	_map.position = mr.position
 	_map.size = mr.size
@@ -928,7 +928,7 @@ func _finish(quit: bool) -> void:
 	_tell("Jäästä hoidettu %d %%. %s" % [roundi(c * 100.0), grade], 99.0)
 	if bot:
 		return
-	get_tree().create_timer(3.2).timeout.connect(_end.bind(quit))
+	get_tree().create_timer(3.2, false).timeout.connect(_end.bind(quit))
 
 
 func _end(quit: bool) -> void:

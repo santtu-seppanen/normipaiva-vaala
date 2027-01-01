@@ -1145,7 +1145,7 @@ func _aanitaulu() -> Dictionary:
 
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var f := "   %s lopeta" % Settings.cap("mount")
+	var f := "   %s lopeta" % Lopetus.cap()
 	match _vaihe:
 		"valinta":
 			return "%s rivi   %s vaihtoehto   %s sitomaan" % [Settings.pair("forward", "back"), Settings.pair("left", "right"), e] + f

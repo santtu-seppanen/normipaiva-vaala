@@ -181,7 +181,7 @@ func _move_aim(rel: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if Input.is_action_just_pressed("mount") and _phase != "end":
+	if _phase != "end" and Lopetus.pyydetty(_phase != "valmis"):
 		_end(true)
 		return
 	if Input.is_action_just_pressed("interact"):
@@ -227,7 +227,7 @@ func _tauko_ohi() -> void:
 
 ## Näppäinohje vaiheen mukaan: juodessa voi vain kulauttaa pullon kerralla (ei ensimmäistä).
 func _nappaimet() -> void:
-	var lopeta := "%s lopeta" % Settings.cap("mount")
+	var lopeta := "%s lopeta" % Lopetus.cap()
 	if _phase == "drink":
 		_keys.set_text(("%s kulauta kerralla   " % Settings.cap("interact", "Hiiri vasen") if beers > 0 else "") + lopeta)
 	else:
@@ -535,7 +535,7 @@ func _end(quit: bool) -> void:
 		Sfx.palaute("havio")
 	if not quit:
 		_santtu_kuvaan(total)
-	get_tree().create_timer(3.8 if not quit else 0.8).timeout.connect(func() -> void:
+	get_tree().create_timer(3.8 if not quit else 0.8, false).timeout.connect(func() -> void:
 		CamCtl.yaw = _saved_cam[0]
 		CamCtl.pitch = _saved_cam[1]
 		finished.emit(-1 if quit else total, _santtu)

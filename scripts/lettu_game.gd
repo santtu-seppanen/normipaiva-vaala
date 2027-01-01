@@ -66,7 +66,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	layer = 6
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.randomize()
 	_build()
 	_ui = Control.new()
@@ -243,7 +243,7 @@ func _process(delta: float) -> void:
 			_bubble_t[s] -= delta
 			if _bubble_t[s] <= 0.0:
 				_bubbles[s] = ""
-	if Input.is_action_just_pressed("mount") and _phase != "loppu" and _phase != "valmis":
+	if _phase != "loppu" and _phase != "valmis" and Lopetus.pyydetty():
 		_finish({"luovutti": true, "kiva": "lettu"})
 		return
 	match _phase:
@@ -383,7 +383,7 @@ func _burst(at: Vector3, col: Color, n: int, speed := 0.8) -> void:
 	p.global_position = at
 	_hall._set_layers(p)
 	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
 
 
 func _score(s: int) -> float:
@@ -446,11 +446,11 @@ func _say(s: int, text: String) -> void:
 func _update_keys() -> void:
 	match _phase:
 		"kisa":
-			_keys.set_text("%s haukkaa   %s lopeta" % [Settings.cap("interact"), Settings.cap("mount")])
+			_keys.set_text("%s haukkaa   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()])
 		"loppu":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))
 		_:
-			_keys.set_text("%s lopeta" % Settings.cap("mount"))
+			_keys.set_text("%s lopeta" % Lopetus.cap())
 
 
 func _draw_ui() -> void:

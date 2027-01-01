@@ -120,7 +120,7 @@ var _liput: Array = []
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("esc_oma")
 	_ui_l = CanvasLayer.new()
 	_ui_l.layer = 15
 	add_child(_ui_l)
@@ -749,25 +749,27 @@ func _process(delta: float) -> void:
 
 
 func _valinta(_delta: float) -> void:
-	_keys.set_text("%s vaihda auto · %s lähtöön · %s peru" % [Settings.pair("left", "right"), Settings.cap("interact"), Settings.cap("mount", "Esc")])
+	_keys.set_text("%s vaihda auto · %s lähtöön · %s peru" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
 	if Input.is_action_just_pressed("left"):
 		_vaihda_auto(auto_i - 1)
 	elif Input.is_action_just_pressed("right"):
 		_vaihda_auto(auto_i + 1)
 	elif _t > 0.4 and (Input.is_action_just_pressed("interact") or autopilotti):
 		_vaihe = "lahto"
+		remove_from_group("esc_oma")
+		add_to_group("minipeli")
 		_t = 0.0
 		_kam = 0
 		CamCtl.nollaa(true)
 		_moottori.play()
 		_puhu(SANTTU_ALKU.pick_random())
-	elif Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	elif Lopetus.pyydetty(false) or Input.is_key_pressed(KEY_ESCAPE):  # autovalinta on lista: Esc peruu sen
 		_vaihe = "valmis"
 		finished.emit({})
 
 
 func _lahto(_delta: float) -> void:
-	_keys.set_text("%s kaasu ja jarru · %s ohjaus · %s käsijarru · %s kamera" % [Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.cap("jump"), Settings.cap("camera")])
+	_keys.set_text("%s kaasu ja jarru · %s ohjaus · %s käsijarru · %s kamera · %s lopeta" % [Settings.pair("forward", "back"), Settings.pair("left", "right"), Settings.cap("jump"), Settings.cap("camera"), Lopetus.cap()])
 	var s := int(_t / 0.9)
 	if s != _valo and s <= 4:
 		_valo = s
@@ -844,7 +846,7 @@ func _ajo(delta: float) -> void:
 	if Input.is_action_just_pressed("camera"):
 		_kam = (_kam + 1) % 3
 		CamCtl.nollaa(_kam != 2)
-	if Input.is_key_pressed(KEY_ESCAPE) or (Input.is_action_just_pressed("mount") and not autopilotti):
+	if not autopilotti and Lopetus.pyydetty():
 		_vaihe = "valmis"
 		finished.emit({"keskeytti": true})
 		return

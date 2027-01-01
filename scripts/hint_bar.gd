@@ -3,10 +3,13 @@ extends Control
 ## näppäinhattuina, toiminto valkoisella, hinnat ja lisätiedot harmaalla. Lukee vanhan vihjerivin tekstin muodossa
 ## "Tietoa   [E] Toiminto (lisä)   [Q] Toinen – selitys"; rivinvaihto tekee uuden rivin, ja liian leveä rivi
 ## jaetaan useammalle. main.gd antaa tekstin set_text:llä joka ruutu (näppäimet jo asetusten mukaisina).
+## "[F¤] lopeta" (Lopetus.cap) = näppäintä pidetään pohjassa: perään tulee "pidä" ja alle mittari, joka täyttyy pidon aikana.
 ## compact = näppäinohjerivi vasemmassa alakulmassa: pienemmät näppäinhatut, kevyempi tausta.
 
 const BOTTOM := 150.0  # keskikohdan etäisyys ruudun alareunasta (px), sama kuin puhevihjeellä
 const GAP := 22.0  # toimintojen väli rivillä
+const KELTA := Color(1.0, 0.82, 0.25)
+const HARMAA := Color(0.7, 0.7, 0.74)
 
 var compact := false  # näppäinohjerivi vasemmassa alakulmassa (aseta ennen add_child)
 var centered := false  # compact keskelle alareunaan (tappelun ohjeet, fight.gd)
@@ -20,6 +23,9 @@ var _a := 0.0
 var _pill: PanelContainer
 var _rows: VBoxContainer
 var _re := RegEx.new()
+var _pidot: Array = []  # osat, joiden näppäintä pidetään pohjassa: [osa, "pidä"-teksti]
+var _pito := 0.0  # mittarin näkyvä täyttö
+var _kesken := true  # rivit rakennettiin pidolle (true) vai painallukselle
 
 
 func _ready() -> void:
@@ -61,7 +67,8 @@ func set_text(t: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if _text != _shown or (_text != "" and absf(_area_w() - _built_w) > 1.0):
+	if _text != _shown or (_text != "" and (absf(_area_w() - _built_w) > 1.0 \
+			or (Lopetus.MERKKI in _text and Lopetus.kesken() != _kesken))):
 		_shown = _text
 		if _text != "":
 			_rebuild()
@@ -69,6 +76,11 @@ func _process(delta: float) -> void:
 	visible = _a > 0.0
 	if not visible:
 		return
+	if not _pidot.is_empty() and not is_equal_approx(_pito, Lopetus.osuus()):
+		_pito = Lopetus.osuus()
+		for p: Array in _pidot:
+			(p[0] as Control).queue_redraw()
+			(p[1] as Label).add_theme_color_override("font_color", KELTA if _pito > 0.0 else HARMAA)
 	var vs := get_viewport_rect().size
 	_pill.reset_size()
 	var sz := _pill.get_combined_minimum_size()
@@ -89,6 +101,8 @@ func _process(delta: float) -> void:
 
 ## Rivit uusiksi: osat (tieto tai näppäin + toiminto + lisä) riveille niin, ettei laatta ylitä ruudun leveyttä.
 func _rebuild() -> void:
+	_pidot.clear()
+	_kesken = Lopetus.kesken()
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
@@ -123,6 +137,7 @@ func _rebuild() -> void:
 				row.add_child(chunk)
 				w = 0.0
 			w += cw + (GAP if row.get_child_count() > 1 else 0.0)
+	_pidot = _pidot.filter(func(p: Array) -> bool: return (p[0] as Control).is_inside_tree())  # pitkä osa tehtiin uudelleen
 
 
 ## Riviä leveämpi teksti rivittyy: ennen laatan pää jäi minikartan alle ("...riistaa metsästyslavalta", V-626).
@@ -194,12 +209,27 @@ func _chunk(part: Array) -> HBoxContainer:
 	elif part[1] != "":
 		h.add_child(_label(part[1], 21, Color(0.86, 0.86, 0.88)))
 	if part[2] != "":
-		h.add_child(_label(part[2], 18, Color(0.7, 0.7, 0.74)))
+		h.add_child(_label(part[2], 18, HARMAA))
+	if (part[0] as String).ends_with(Lopetus.MERKKI) and _kesken:
+		_pidettava(h)
 	return h
+
+
+## Pidettävä näppäin: "pidä" toiminnon perään ja osan alle mittari (tumma pohja näkyy aina, täyttö Lopetus.osuus()).
+func _pidettava(h: HBoxContainer) -> void:
+	var l := _label("pidä", 14 if compact else 18, KELTA if _pito > 0.0 else HARMAA)
+	h.add_child(l)
+	_pidot.append([h, l])
+	h.draw.connect(func() -> void:
+		var r := Rect2(0.0, h.size.y - 1.0, h.size.x, 4.0)
+		h.draw_rect(r, Color(1, 1, 1, 0.16))
+		if _pito > 0.0:
+			h.draw_rect(Rect2(r.position, Vector2(r.size.x * _pito, r.size.y)), KELTA))
 
 
 ## Näppäinhattu (vaalea, tumma alareuna kuin näppäimen sivu).
 func _keycap(t: String) -> PanelContainer:
+	t = t.trim_suffix(Lopetus.MERKKI)
 	var cap := PanelContainer.new()
 	var cs := StyleBoxFlat.new()
 	cs.bg_color = Color(0.96, 0.94, 0.88)

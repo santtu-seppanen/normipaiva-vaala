@@ -119,7 +119,7 @@ func _r() -> Vector3:
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_prev_cam = get_viewport().get_camera_3d()
 	_me = Looks.make(self, AmatooriAsu.look(Looks.player()))
 	AmatooriAsu.pue(_me)
@@ -353,7 +353,7 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 2.5)
 	var lp := _lasso_paino()
 	_lasso_w = 0.0 if int(_cur.hands) != 1 else move_toward(_lasso_w, lp, delta * 3.0)
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty():
 		_end("lopetti")
 		return
 	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact"):
@@ -426,7 +426,7 @@ func _process(delta: float) -> void:
 	_cam.transform = _cam_base
 	if _shake > 0.0:
 		_cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.04
-	_keys.set_text("%s %s   %s lopeta" % [Settings.cap("jump"), "liike nyt!" if _phase == "wait" else "odota", Settings.cap("mount")])
+	_keys.set_text("%s %s   %s lopeta" % [Settings.cap("jump"), "liike nyt!" if _phase == "wait" else "odota", Lopetus.cap()])
 	_hud_c.queue_redraw()
 
 

@@ -162,6 +162,10 @@ func _nappaimet() -> void:
 		_numerot[i] = alas
 
 
+func _peli_kesken() -> bool:
+	return not _lopetus
+
+
 func _can_quit() -> bool:
 	if _end_t >= 0.0:
 		return false
@@ -803,7 +807,7 @@ func _tilanne() -> String:
 
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var pois := "   %s lopeta" % Settings.cap("mount")
+	var pois := "   %s lopeta" % Lopetus.cap()
 	match _vaihe:
 		"valmis":
 			var puuttuu := panos > pelit
@@ -821,7 +825,7 @@ func _ohjeteksti() -> String:
 		"pyorii":
 			return "%s pysäytä rullat" % e
 		"maksaa":
-			return "%s ohita" % Settings.cap("mount") if _lopetus else ""
+			return "%s ohita" % Lopetus.cap() if _lopetus else ""
 	return ""
 
 

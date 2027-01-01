@@ -205,7 +205,7 @@ static func _irrota_teksti(plate: Node3D, k: float) -> void:
 # --- Peli ---------------------------------------------------------------------------------------------------------
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	if seed_value != 0:
 		_rng.seed = seed_value
 	else:
@@ -356,7 +356,7 @@ func _process(delta: float) -> void:
 			_floats.erase(f)
 	if _done:
 		return
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(not _over):
 		if _over:
 			_end(false)
 		else:
@@ -658,9 +658,9 @@ func _update_view() -> void:
 		_keys.set_text("%s pöydän takaa pois" % Settings.cap("interact"))
 	elif not _c.is_empty() and _c.tila == "poydalla":
 		_keys.set_text("%s pyyntö   %s myy pyynnöllä   %s hyväksy tarjous   %s ei kauppaa   %s pakkaa pöytä" % [
-			Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("jump"), Settings.cap("bell"), Settings.cap("mount")])
+			Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("jump"), Settings.cap("bell"), Lopetus.cap()])
 	else:
-		_keys.set_text("%s pakkaa pöytä" % Settings.cap("mount"))
+		_keys.set_text("%s pakkaa pöytä" % Lopetus.cap())
 
 
 # --- Käyttöliittymä -----------------------------------------------------------------------------------------------

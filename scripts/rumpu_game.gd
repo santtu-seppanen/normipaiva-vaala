@@ -75,7 +75,7 @@ static func chart() -> Array:
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 6
 	_notes = chart()
 	_hud = Control.new()
@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	# Tulosvaiheessa lopetus ohittaa odotuksen: valmis suoritus ei muutu keskeytykseksi.
-	if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(_phase != "loppu"):
 		_finish(_phase != "loppu")
 		return
 	match _phase:
@@ -240,9 +240,9 @@ func _finish(quit: bool) -> void:
 func _update_keys() -> void:
 	if _phase == "soitto" or _phase == "intro":
 		_keys.set_text("%s virveli   %s hi-hat   %s bassorumpu   %s lopeta" % [Settings.cap("left"), Settings.cap("right"),
-			Settings.cap("jump"), Settings.cap("mount")])
+			Settings.cap("jump"), Lopetus.cap()])
 	else:
-		_keys.set_text("%s lopeta" % Settings.cap("mount"))
+		_keys.set_text("%s lopeta" % Lopetus.cap())
 
 
 func _play(k: int, db := -4.0) -> void:

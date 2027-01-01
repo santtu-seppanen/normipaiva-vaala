@@ -96,7 +96,7 @@ var _bot_t := 0.0
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.randomize()
 	var dn: Node3D = kt.ch
 	_snake = kt.snake
@@ -246,7 +246,7 @@ func _process(delta: float) -> void:
 	_veto_l = maxf(0.0, _veto_l - delta * 4.0)
 	_veto_r = maxf(0.0, _veto_r - delta * 4.0)
 	if _vaihe in ["tartu", "kierra"]:
-		if Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
+		if Lopetus.pyydetty():
 			_ramin_vuoro("lopetti")
 		elif _vaihe == "tartu" and Input.is_action_just_pressed("interact"):
 			tartu()
@@ -774,11 +774,11 @@ func _end(result: String) -> void:
 func _ohje() -> String:
 	match _vaihe:
 		"tartu", "intro", "riuhtaisu":
-			return "%s tartu Makea niskasta, kun pää pysähtyy   %s anna Ramin hoitaa" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("mount")]
+			return "%s tartu Makea niskasta, kun pää pysähtyy   %s anna Ramin hoitaa" % [Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()]
 		"kierra":
 			if _rytmi == "puristus":
-				return "ODOTA – Make puristaa   %s anna Ramin hoitaa" % Settings.cap("mount")
-			return "%s kierrä auki vuorokäsin – odota puristuksen yli   %s anna Ramin hoitaa" % [Settings.pair("left", "right"), Settings.cap("mount")]
+				return "ODOTA – Make puristaa   %s anna Ramin hoitaa" % Lopetus.cap()
+			return "%s kierrä auki vuorokäsin – odota puristuksen yli   %s anna Ramin hoitaa" % [Settings.pair("left", "right"), Lopetus.cap()]
 	return ""
 
 

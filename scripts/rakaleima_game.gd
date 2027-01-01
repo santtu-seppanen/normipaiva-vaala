@@ -133,7 +133,7 @@ var _suunta := 0.0  # vartalon suunta (kulma Y:n ympäri)
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_juuri = get_parent()
 	_cam = Camera3D.new()
 	_cam.near = 0.06
@@ -431,7 +431,7 @@ func _process(delta: float) -> void:
 	_pt += delta
 	_viesti_t = maxf(0.0, _viesti_t - delta)
 	_huutelu.askel(delta)
-	if Input.is_action_just_pressed("mount") or Input.is_action_just_pressed("ui_cancel"):
+	if Lopetus.pyydetty(_end_t < 0.0):
 		_finish(_end_res if _end_t >= 0.0 else {"ok": false, "caught": false, "aborted": true})
 		return
 	_alas = (testi_alas == 1) if testi_alas >= 0 else (Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
@@ -969,7 +969,7 @@ func _sano(t: String, s := 3.0) -> void:
 
 
 func _ohje() -> void:
-	var pois := "%s lopeta" % Settings.cap("mount")
+	var pois := "%s lopeta" % Lopetus.cap()
 	match _phase:
 		"kopio":
 			var t := "[Hiiri] vie kämmen leimalle   %s pidä pohjassa: paina   %s kostuta kämmen" % [Settings.cap("interact"), Settings.cap("jump")]

@@ -918,9 +918,13 @@ func _aanitaulu() -> Dictionary:
 
 # --- Käyttöliittymä ----------------------------------------------------------------------------------------------------------------
 
+func _peli_kesken() -> bool:
+	return _vaihe != "tarkistus"
+
+
 func _ohjeteksti() -> String:
 	var e := Settings.cap("interact")
-	var f := "   %s lopeta" % Settings.cap("mount")
+	var f := "   %s lopeta" % Lopetus.cap()
 	var ad := Settings.pair("left", "right")
 	match _vaihe:
 		"vasen", "oikea":

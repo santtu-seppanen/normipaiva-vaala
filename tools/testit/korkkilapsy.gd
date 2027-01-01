@@ -138,7 +138,7 @@ func _check_keys(tag: String) -> void:
 	var txt: String = k._text
 	print("KL NAPPAIMET %s: %s '%s'" % [tag, path, txt])
 	_ok(path == "res://scripts/hint_bar.gd", "%s: näppäinohje hint_bar.gd:llä" % tag)
-	_ok(txt.contains(Settings.cap("mount")), "%s: lopetusnäppäin asetuksista (%s)" % [tag, Settings.cap("mount")])
+	_ok(txt.contains(Lopetus.cap()), "%s: lopetusnäppäin asetuksista (%s)" % [tag, Lopetus.cap()])
 	if g._turn == "me" and g._phase in ["aim", "power"]:
 		_ok(txt.contains(Settings.cap("jump")) and txt.contains(Settings.pair("left", "right")), "%s: lyönti- ja tähtäysnäppäimet asetuksista" % tag)
 

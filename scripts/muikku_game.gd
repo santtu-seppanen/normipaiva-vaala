@@ -353,6 +353,9 @@ func _process(delta: float) -> void:
 	_pull_cd -= delta
 	if _msg_t <= 0.0:
 		_msg.text = ""
+	if not bot and _state in ["row", "lift"] and Lopetus.pyydetty():
+		quit()
+		return
 	match _state:
 		"row":
 			_row(delta)
@@ -361,6 +364,10 @@ func _process(delta: float) -> void:
 	_apply_boat()
 	_count.text = "Muikkuja %d%s   Verkkoja %d / %d" % [_r.muikut, ("  (+%d muuta)" % (_r.ahvenet + _r.kiisket)) if _r.ahvenet + _r.kiisket > 0 else "",
 		_r.nets, _nets.size()]
+
+
+func _ohje(t: String) -> void:
+	_hint.set_text(t + "   %s lopeta" % Lopetus.cap())
 
 
 func _row(delta: float) -> void:
@@ -411,17 +418,17 @@ func _row(delta: float) -> void:
 	var ni := _near_net()
 	var at_dock := Vector2(_pos.x - dock.x, _pos.z - dock.z).length() < 8.0  # venepaikan tasku on ahdas: riittää, että on laiturin kyljessä
 	if ni >= 0:
-		_hint.set_text("%s soutu   %s käännös   %s nosta verkko" % [Settings.pair("forward", "back"), Settings.pair("left", "right"),
+		_ohje("%s soutu   %s käännös   %s nosta verkko" % [Settings.pair("forward", "back"), Settings.pair("left", "right"),
 			Settings.cap("interact")])
 		if not bot and Input.is_action_just_pressed("interact"):
 			start_lift(ni)
 	elif at_dock:
-		_hint.set_text("%s soutu   %s käännös   %s laituriin%s" % [Settings.pair("forward", "back"), Settings.pair("left", "right"),
+		_ohje("%s soutu   %s käännös   %s laituriin%s" % [Settings.pair("forward", "back"), Settings.pair("left", "right"),
 			Settings.cap("interact"), "" if _r.nets >= _nets.size() else " (verkkoja vielä järvellä)"])
 		if not bot and Input.is_action_just_pressed("interact") and _slide >= START_SLIDE and _t > 2.0:
 			dock_in()
 	else:
-		_hint.set_text("%s soutu   %s käännös   soutele punaisen lipun luo" % [Settings.pair("forward", "back"), Settings.pair("left", "right")]
+		_ohje("%s soutu   %s käännös   soutele punaisen lipun luo" % [Settings.pair("forward", "back"), Settings.pair("left", "right")]
 			if _r.nets < _nets.size() else "%s soutu   %s käännös   takaisin laituriin" % [Settings.pair("forward", "back"), Settings.pair("left", "right")])
 
 
@@ -540,11 +547,11 @@ func _lift(delta: float) -> void:
 	_pose_lift()
 	var at = _fish_at_gunwale()
 	if _snagged:
-		_hint.set_text("%s anna löysää (verkko kiinni pohjassa)   %s %s vedä" % [Settings.cap("back"), Settings.cap("left"), Settings.cap("right")])
+		_ohje("%s anna löysää (verkko kiinni pohjassa)   %s %s vedä" % [Settings.cap("back"), Settings.cap("left"), Settings.cap("right")])
 	elif at != null:
-		_hint.set_text("%s irrota %s" % [Settings.cap("interact"), "muikku" if at.kind == "muikku" else at.kind])
+		_ohje("%s irrota %s" % [Settings.cap("interact"), "muikku" if at.kind == "muikku" else at.kind])
 	else:
-		_hint.set_text("%s %s vedä vuorokäsin" % [Settings.cap("left"), Settings.cap("right")])
+		_ohje("%s %s vedä vuorokäsin" % [Settings.cap("left"), Settings.cap("right")])
 
 
 ## Kala, joka on laidan kohdalla (estää vedon, kunnes irrotetaan) tai null.
@@ -839,18 +846,12 @@ func dock_in() -> void:
 	finished.emit(_r.duplicate())
 
 
-## Testi ja Esc: lopetus järvellä (main.gd tuo pelaajan laiturille).
+## Lopetus järvellä (myös testi) (main.gd tuo pelaajan laiturille).
 func quit() -> void:
 	if _state == "end":
 		return
 	_state = "end"
 	finished.emit(_r.duplicate())
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not bot and event.is_action_pressed("ui_cancel") and _state in ["row", "lift"]:
-		get_viewport().set_input_as_handled()
-		quit()
 
 
 func _say(text: String, t := 2.5) -> void:

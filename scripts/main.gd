@@ -3677,11 +3677,12 @@ const VAPAAT_SISATILAT := ["in_shop", "in_siitari", "in_apteekki", "in_urheiluta
 	"in_kajaani", "in_linja", "in_valjus", "in_kirjasto", "in_kino", "in_sisu", "in_museo", "in_bandi", "in_kbaari", "in_kamppa", "in_talo"]
 
 
-## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (minipeli lopettaa itse, ks. esc_lopettaa) ja sisätiloissa ja
+## Esc-taukovalikon saa auki (menu.gd): ulkona, minipelissä (tauolla on "Lopeta minipeli", lopetus.gd) ja sisätiloissa ja
 ## Kajaanissa, kun hahmo on vapaana (ei keskustelua, valikkoa eikä välianimaatiota; sisätilan minipeli pitää tilan, mutta
 ## ottaa hahmolta ohjauksen). Ennen vain ulkona, kaupassa ja mökissä: Kajaanissa ja muissa sisätiloissa Esc ei tehnyt mitään.
 func esc_valikko_ok() -> bool:
-	if state in ["ulkona", "in_shop", "in_mokki", "minigame"]:
+	if state in ["ulkona", "in_shop", "in_mokki", "minigame"] or Lopetus.kaynnissa() \
+			or not get_tree().get_nodes_in_group("minipeli").is_empty():
 		return true
 	if not state in VAPAAT_SISATILAT or cutscene.busy or _talk_box.is_open() or _item_menu.is_open():
 		return false
@@ -9252,12 +9253,13 @@ func _vinkki_keys() -> void:
 
 
 ## Valintapyörän (valintapyora.gd) saa auki, kun hahmo on vapaana jalan tai ajossa: samat ehdot kuin Walkmanilla ja puhelimella,
-## eikä maailmassa pelattava minipeli (ryhmä esc_lopettaa) ole kesken. Muualla Tab avaa repun heti kuten ennen.
+## eikä maailmassa pelattava minipeli (ryhmä minipeli) ole kesken. Muualla Tab avaa repun heti kuten ennen.
 func pyora_ok() -> bool:
 	return state in NIGHT_STATES and _hud.visible and not get_tree().paused and not cutscene.busy and not _talk_box.is_open() \
 		and not _item_menu.is_open() and not _paper.visible and not _journal.visible and not _matkaopas.visible and not menu.visible \
 		and not CamCtl.typing and not CamCtl.need_mouse and not CamCtl.free_mouse and not CamCtl.loading and not Touch.active \
-		and get_tree().get_nodes_in_group("esc_lopettaa").is_empty()
+		and not Lopetus.kaynnissa() and get_tree().get_nodes_in_group("minipeli").is_empty() \
+		and get_tree().get_nodes_in_group("esc_oma").is_empty()
 
 
 func _headphones_keys() -> void:
@@ -23951,6 +23953,17 @@ func _maybe_screenshot() -> void:
 				await vpt.run()
 			get_tree().quit()
 			return
+		"mokkilopetus", "lopetus_vaala":
+			# Minipelien yhteinen lopetus: F pohjassa, Esc taukoon (tools/testit/lopetus.gd).
+			var lop: Node = load("res://tools/testit/lopetus.gd").new()
+			lop.main = self
+			lop.shot_dir = path.get_base_dir()
+			add_child(lop)
+			if scene == "mokkilopetus":
+				await lop.run()
+			else:
+				await lop.vaala()
+			get_tree().quit()
 		"mokkiliikkuminen", "mokkiliikkuminen_vene", "mokkiliikkuminen_ralli":
 			# Kävely, FPS-näkymä, mopo, muskelivene ja ralliauto oikeilla näppäimillä ja hiirellä (tools/testit/liikkuminen.gd).
 			var lkt: Node = load("res://tools/testit/liikkuminen.gd").new()
@@ -34263,9 +34276,7 @@ func _maybe_screenshot() -> void:
 			_testi_hud = true  # --nohud piilottaisi HUDin joka ruudulla: palautus tarkistetaan näkyvästä
 			var raijan_paikka: Vector3 = ki.raija.global_position
 			await wait.call(60)
-			Input.action_press("mount")
-			await wait.call(2)
-			Input.action_release("mount")
+			await load("res://tools/testit/pida.gd").f(get_tree())
 			await wait.call(4)
 			print("ATK keskeytys: peli kiinni %s, pelaaja näkyy %s, mittarit %s, Raija siirtyi %.2f m" % [_atk_game == null, ki.walker.visible,
 				_hud.visible, ki.raija.global_position.distance_to(raijan_paikka)])

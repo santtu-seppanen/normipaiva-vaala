@@ -180,7 +180,7 @@ var _npcs_answer_t := 0.0
 
 func _ready() -> void:
 	_cam_saved = [CamCtl.fps, CamCtl.yaw, CamCtl.pitch]
-	add_to_group("esc_lopettaa")  # Esc lopettaa pelin: taukovalikko ei aukea (menu.gd)
+	add_to_group("minipeli")
 	layer = 6
 	_root = Control.new()
 	_root.anchor_right = 1.0
@@ -308,8 +308,8 @@ func _pressed_ok() -> bool:
 	return Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump") or click
 
 
-func _quit_pressed() -> bool:
-	return Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)
+func _quit_pressed(kesken := true) -> bool:
+	return Lopetus.pyydetty(kesken)
 
 
 ## Konttauksen näppäimet ohjeriville: ylös, vasen, alas, oikea (oletuksena [W/A/S/D]).
@@ -399,7 +399,7 @@ func _process(delta: float) -> void:
 			_fade = maxf(0.0, _fade - delta * 1.5)
 			if _t > 0.8 and _pressed_ok():
 				_lights_out()
-			elif _quit_pressed():
+			elif _quit_pressed(false):
 				_done(false)
 				return
 		"sammutus":
@@ -420,7 +420,7 @@ func _process(delta: float) -> void:
 		"nuolu":
 			_maisto_step(delta)
 		"loppu":
-			if _t > 1.2 and (_pressed_ok() or _quit_pressed()):
+			if _t > 1.2 and (_pressed_ok() or _quit_pressed(false)):
 				_done(true)
 				return
 		"puhelu":
@@ -456,23 +456,23 @@ func _update_texts() -> void:
 			_info.text = ""
 			if _answered < 0 and _hatch > 0.9 and _t > 2.4:
 				_keys.set_text("%s valitse   [%s] sano   %s lähde" % [Settings.pair("forward", "back"), Settings.action_key("interact"),
-					Settings.cap("mount")])
+					Lopetus.cap()])
 			else:
-				_keys.set_text("%s lähde" % Settings.cap("mount"))
+				_keys.set_text("%s lähde" % Lopetus.cap())
 		"esittely":
 			_info.text = "Ennen valojen sammutusta: muista kuka ääntelee miten"
-			_keys.set_text("[%s] valot pois   %s lähde" % [Settings.action_key("interact"), Settings.cap("mount")])
+			_keys.set_text("[%s] valot pois   %s lähde" % [Settings.action_key("interact"), Lopetus.cap()])
 		"pimea":
 			var left := maxf(0.0, MAX_TIME - _game_t)
 			if nappi == -1:
 				_info.text = "Olet RASVANAPPI · tökkää jotakuta takaapäin peppuun · tökkäyksiä %d/%d" % [pokes, MAX_POKES]
 				_keys.set_text("%s   %s ripeästi (kolisee)   [%s] tökkää   %s kamera   %s lopeta" % [_move_keys(),
 					Settings.cap("sprint"), Settings.action_key("interact") + ("/Klikkaus" if _mouse_on else ""),
-					Settings.cap("camera"), Settings.cap("mount")])
+					Settings.cap("camera"), Lopetus.cap()])
 			else:
 				_info.text = "Rasvanappi liikkuu pimeässä · älä anna takapuolta · %d:%02d" % [int(left) / 60, int(left) % 60]
 				_keys.set_text("%s   %s ripeästi (kolisee)   %s kamera   %s lopeta" % [_move_keys(),
-					Settings.cap("sprint"), Settings.cap("camera"), Settings.cap("mount")])
+					Settings.cap("sprint"), Settings.cap("camera"), Lopetus.cap()])
 		"nimi":
 			_info.text = "Tökkäsit! Kuka se oli?"
 			_keys.set_text("[↑/↓] valitse   [%s] huuda" % [Settings.action_key("interact")])
@@ -515,7 +515,7 @@ func _luukku_step(delta: float) -> void:
 		_bubble = "Salasana."
 		_talk_t = 0.8
 	if _answered < 0:
-		if _quit_pressed():
+		if _quit_pressed(false):
 			_done(false)
 			return
 		if _t < 2.4:

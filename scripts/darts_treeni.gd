@@ -165,7 +165,7 @@ func _to_aim() -> void:
 
 func _nappaimet() -> void:
 	if _phase == "valmis":
-		_keys.set_text("%s uudestaan   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("mount")])
+		_keys.set_text("%s uudestaan   %s lopeta" % [Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()])
 	else:
 		super()
 

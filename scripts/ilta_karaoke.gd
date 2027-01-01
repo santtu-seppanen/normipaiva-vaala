@@ -53,7 +53,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	layer = 6
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	_rng.randomize()
 	_build()
 	_ui = Control.new()
@@ -181,7 +181,7 @@ func _process(delta: float) -> void:
 			_bubble_t[s] -= delta
 			if _bubble_t[s] <= 0.0:
 				_bubbles[s] = ""
-	if _phase != "laulu" and Input.is_action_just_pressed("mount") and _phase != "loppu" and _phase != "valmis":
+	if not _phase in ["laulu", "loppu", "valmis"] and Lopetus.pyydetty():
 		_finish({"luovutti": true, "kiva": "karaoke"})
 		return
 	match _phase:
@@ -327,7 +327,7 @@ func _update_keys() -> void:
 		"loppu":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))
 		_:
-			_keys.set_text("%s lopeta" % Settings.cap("mount"))
+			_keys.set_text("%s lopeta" % Lopetus.cap())
 
 
 func _draw_ui() -> void:

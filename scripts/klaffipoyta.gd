@@ -272,6 +272,10 @@ func _process(delta: float) -> void:
 
 
 ## F tai Esc taittaa ensin pöydän kasaan; toinen painallus lopettaa heti.
+func _peli_kesken() -> bool:
+	return _vaihe != "kasaan"
+
+
 func _quit() -> void:
 	if _vaihe == "kasaan":
 		super()
@@ -1038,7 +1042,7 @@ func _tilanne() -> String:
 
 
 func _ohjeteksti() -> String:
-	var pois := "%s taita pöytä" % Settings.cap("mount")
+	var pois := "%s taita pöytä" % Lopetus.cap()
 	if _vaihe != "peli" or _kohde.is_empty():
 		return pois if _vaihe == "auki" else ""
 	if str(_teko.get("laji", "")) == "taika":

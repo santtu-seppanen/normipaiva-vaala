@@ -127,7 +127,7 @@ var _r := {"quit": false, "varaus": false, "varaus_nimi": "", "vaarat": 0, "oma"
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	if seed_value != 0:
 		_rng.seed = seed_value
@@ -385,8 +385,8 @@ func _process(delta: float) -> void:
 	_bubble_t -= delta
 	if _done:
 		return
-	if not bot and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and Lopetus.pyydetty(_phase != "loppu"):
+		_end(_phase != "loppu")
 		return
 	if bot:
 		delta = 1.0 / 60.0
@@ -729,10 +729,10 @@ func _animate(delta: float) -> void:
 func _update_keys() -> void:
 	match _phase:
 		"palautus":
-			_keys.set_text("%s laske lainat tiskille   %s poistu" % [Settings.cap("interact"), Settings.cap("mount")])
+			_keys.set_text("%s laske lainat tiskille   %s poistu" % [Settings.cap("interact"), Lopetus.cap()])
 		"varaus":
 			_keys.set_text("%s %s kirja   %s ota hyllystä   %s \"anteeksi\"   %s poistu" % [Settings.pair("left", "right"),
-				Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("bell"), Settings.cap("mount")])
+				Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("bell"), Lopetus.cap()])
 		"oma":
 			_keys.set_text("%s %s kirja   %s lainaa tämä   %s \"anteeksi\"   %s en lainaa mitään" % [Settings.pair("left", "right"),
 				Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("bell"), Settings.cap("jump")])

@@ -722,8 +722,8 @@ func _process(delta: float) -> void:
 
 
 func _read_input() -> void:
-	if Input.is_key_pressed(KEY_ESCAPE) or Input.is_action_just_pressed("mount"):
-		_finish(true)
+	if Lopetus.pyydetty(phase != "loppu"):
+		_finish(phase != "loppu")
 		return
 	for a in ["interact", "jump", "left", "right", "back", "forward"]:
 		if Input.is_action_just_pressed(a):
@@ -734,7 +734,7 @@ func _read_input() -> void:
 func _hint_text() -> String:
 	var e := Settings.cap("interact")
 	var j := Settings.cap("jump")
-	var lo := Settings.cap("mount")
+	var lo := Lopetus.cap()
 	match posmod(ohjelma, OHJELMAT.size()):
 		1:
 			return "%s asento   %s lepo   %s ojennus / katse oikeaan   %s katse eteen   %s lakki   %s rukous / aamen   %s lopeta" % [e, j, Settings.cap("right"),

@@ -183,7 +183,7 @@ var _lit_mat: StandardMaterial3D
 
 
 func _ready() -> void:
-	add_to_group("esc_lopettaa")
+	add_to_group("minipeli")
 	layer = 7
 	_rng.seed = 1996
 	var svc := SubViewportContainer.new()
@@ -970,8 +970,8 @@ func tick(delta: float) -> void:
 	_pt += delta
 	_narr_t -= delta
 	_cd -= delta
-	if not bot and not auto and (Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE)):
-		quit()
+	if not bot and not auto and Lopetus.pyydetty(_phase != "loppu"):
+		_end(_phase != "loppu")
 		return
 	match _phase:
 		"alku":
@@ -1694,7 +1694,7 @@ func _update_keys() -> void:
 		"alku":
 			_keys.set_text("%s matkaan   %s %s tähtää" % [e, Settings.pair("left", "right"), Settings.pair("forward", "back")])
 		"ajo":
-			_keys.set_text("%s %s tähtää   %s heitä   %s lopeta" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), e, Settings.cap("mount")])
+			_keys.set_text("%s %s tähtää   %s heitä   %s lopeta" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), e, Lopetus.cap()])
 		"loppu":
 			_keys.set_text("%s jatka" % e)
 		_:
