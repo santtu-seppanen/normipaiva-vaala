@@ -1940,8 +1940,8 @@ static func horizon(parent: Node3D, color: Color, plate := "", maali: Material =
 	const BELT := 0.93
 	const ROOF := 1.41
 	const ROOF_T := 0.05
-	const FRONT := -1.95  # keulapinnan alareuna z: puskurin etupinta -2,02
-	const BACK := 1.87  # peräpaneeli z: puskurin takapinta 1,94 (pituus 3,96)
+	const FRONT := -1.91  # keulapinnan alareuna z: puskurin etupinta -2,025 (korin kaarevuus _merge_partsissa tuo 4 cm)
+	const BACK := 1.835  # peräpaneeli z: puskurin takapinta 1,94 (pituus 3,96)
 	const WS0 := -0.82
 	const WS1 := -0.22
 	const HT0 := 1.08  # takaluukun yläreuna z

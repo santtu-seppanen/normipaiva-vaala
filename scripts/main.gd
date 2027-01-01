@@ -6035,6 +6035,29 @@ func _kirjastoauto_vihje(kerta := "kirjastoauto_vihje") -> String:
 	return Kirjastoauto.SANTTU_TANAAN if wd == KIRJASTOAUTO_PAIVA else Kirjastoauto.SANTTU_HUOMENNA
 
 
+## Astutaan autoon mustan ruudun kautta: sisätilan ja Hiljan ensimmäinen rakennus (noin 0,5 s) jäisi muuten näkyväksi
+## nykäykseksi (V-764).
+func _kirjastoautoon() -> void:
+	walker_out.controls_enabled = false
+	walker_out.speed = 0.0
+	var kerros := CanvasLayer.new()
+	kerros.layer = 90
+	var musta := ColorRect.new()
+	musta.color = Color.BLACK
+	musta.set_anchors_preset(Control.PRESET_FULL_RECT)
+	kerros.add_child(musta)
+	add_child(kerros)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not _start_kirjastoauto():
+		walker_out.controls_enabled = true
+	for i in 3:  # ensimmäiset ruudut kääntävät varjostimet
+		await get_tree().process_frame
+	var tw := kerros.create_tween()
+	tw.tween_property(musta, "color:a", 0.0, 0.35)
+	tw.tween_callback(kerros.queue_free)
+
+
 ## Hyllypeli auton sisällä (kirjastoauto_game.gd). force = testi: ei tarkista päivää. Palauttaa, käynnistyikö.
 func _start_kirjastoauto(force := false) -> bool:
 	if is_instance_valid(_kirjastoauto_game) or (not force and _kirjastoauto_asiointi_day == day):
@@ -12227,7 +12250,7 @@ func _talk_choose(id: String) -> void:
 		"kirjastoauto":
 			if id == "kirjastoauto_sisaan":
 				_talk_box.close()
-				_start_kirjastoauto()
+				_kirjastoautoon()
 		"tyokkari":
 			if id == "kesaduuni":
 				_kesaduuni()

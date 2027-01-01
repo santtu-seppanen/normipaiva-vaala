@@ -40,7 +40,7 @@ const HELLO_ODOTTAA := "Joko? Kylmät Tervaportin K-Marketista. Mää ootan täs
 const HELLO_KYLMAT := "Kilisekö se kassi? Kuulosti kylmältä."
 const PYYNTO := "Kyytiä mää tarviin. Vie mut johonki, missä on lämmintä ja kylmää juotavaa. Mut kylmät ensin, en mää tyhjin käsin lähe. Tervaportin K-Marketista saa, ja yheksältä lähtee viimenen juna."
 const LAMPIMAT := "Noi sun repun kaljat on haaleeta lientä. Kylmät mää sanoin, suoraan kaupan kylmiöstä."
-const LAHE := "No niin! Laukku tarakalle ja mää taakse. Lämmintä ja kylmää... Uiton sauna Uitontien päässä, ois siinä."
+const LAHE := "No niin! Laukku jää baariin säilöön, ja mää taakse. Lämmintä ja kylmää... Uiton sauna Uitontien päässä, ois siinä."
 const EI := "No mee sitte. Mää jäätyn tähän laiturille."
 const LINES := [
 	"Mää oon Helena. Kajaanista, ku tiedät sen paikan. Paperitehdas, linna ja kaks baaria.",
