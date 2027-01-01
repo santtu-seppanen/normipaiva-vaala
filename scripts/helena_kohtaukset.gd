@@ -181,8 +181,6 @@ func kiulupesu(pelaaja: Dictionary, done: Callable) -> void:
 	_pesutila(p)
 	var he := Looks.make(p, markana(cs.sauna_look(cs.HELENA)))
 	var me := Looks.make(p, markana(cs.sauna_look(_paljain_pain(pelaaja))))
-	Looks.add_towel_wrap(he, Color(0.95, 0.8, 0.35), false)
-	Looks.add_towel_wrap(me, Color(0.3, 0.42, 0.62), true)
 	he.position = Vector3(-0.27, 0, 0)
 	me.position = Vector3(0.27, 0, 0)
 	he.rotation.y = B.yaw_to(Vector3.RIGHT)
@@ -191,9 +189,10 @@ func kiulupesu(pelaaja: Dictionary, done: Callable) -> void:
 		c.play("Idle", 0.0)
 	hahmot = {"helena": he, "sankari": me}
 	cs._cam.current = true
-	cs._cam.fov = 38.0
-	cs._cam.global_position = p.to_global(Vector3(0.25, 1.62, 2.1))
-	cs._cam.look_at(p.to_global(Vector3(0, 1.47, 0)), Vector3.UP)
+	# Alasti kuten saunassa muutenkin (sauna_look). Kuva hartioista kiulun yläreunaan: kasvot, vesi ja kiulu ovat isona.
+	cs._cam.fov = 22.0
+	cs._cam.global_position = p.to_global(Vector3(0.25, 1.78, 2.1))
+	cs._cam.look_at(p.to_global(Vector3(0, 1.73, 0)), Vector3.UP)
 	await _ruutuja(6)
 	cs._fade_to(0.0, 0.6)
 	ilme(he, "hymy")

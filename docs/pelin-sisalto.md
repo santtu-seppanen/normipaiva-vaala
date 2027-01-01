@@ -2257,7 +2257,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   "johonki, missä on lämmintä ja kylmää juotavaa", kunhan kylmät tuodaan ensin. Kylmät ostetaan K-Market Tervaportista pyynnön
   jälkeen (kuutonen tai Koskenkorva; repun vanhat kaljat ovat lämpimiä), ja Helena nousee mopon takapenkille (sama istuma-asento kuin
   Santulla) ja ottaa kylmät mukaan. Uiton saunalla (Uitontien päässä) löylyvälikohtaus on Helenan kanssa Santun sijaan, ja lopuksi kiulupesu: kumpikin heittää
-  vettä toisen niskaan (`helena_kohtaukset.gd kiulupesu`, myös Paapelin vierailulla).
+  vettä toisen niskaan, alasti kuten saunassa muutenkin (`helena_kohtaukset.gd kiulupesu`, myös Paapelin vierailulla).
   Saunan jälkeen hän kuivattelee bikineissä Uiton laiturilla eikä enää odota asemalla (luku 5, alla). Kun hyvästit on sanottu ja
   pelaaja lähtee laiturilta, tai viimeistään klo 22, hän kävelee laiturilta rantaan ja pois. Jos kylmiä ei tuoda, klo 21 hän lähtee illan viimeisellä
   junalla. Kyyti päättyy, jos mopolla poistutaan Vaalan kartalta. Kun pelaaja nousee kyydin aikana selästä, Helena seisoo
@@ -2365,7 +2365,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Vaalan kämpän kalusteet, televisio ja purkamattomat muuttolaatikot (`kamppa_interior.gd` versio "kerrostalo"). Keskustan
   kämpässä on myös makuuhuoneen ovi (kaks huonetta ja keittiö), ja lopun 6 jälkeen Helena on kotona ikkunan ääressä. Kylpyhuoneen
   ovesta pääsee suihkuun: yksin sama suihkupeli kuin mökillä (`suihku_game.gd`, lämmin vesi ei lopu, ja kotona oleva Helena huutaa ohjeet oven takaa), ja kun Helena on kotona, kerran päivässä **suihku kaksin** (`suihku_kaksin_game.gd`): vesi riittää
-  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (oma tukka, hartiat, selkä ja jalat sekä Helenan tukka ja hartiat; Helena tulee pyyhkeessä, vetää verhon eteen ja näyttää uuteen kohtaan ensin mallia; verhon alaosa on maitomaista muovia) ja suihkun alla huuhdellaan. Helena tykkää
+  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (toinen pesee aina toista: tukka, hartiat ja yläselkä; Helena tulee pyyhkeessä, vetää verhon eteen ja näyttää uuteen kohtaan ensin mallia sankarille; verhon alaosa on maitomaista muovia) ja suihkun alla huuhdellaan. Helena tykkää
   kuumemmasta vedestä kuin sankari, ja naapurin hana kylmentää veden. Sen jälkeen aamukahvit ikkunan luona. Sängyllä
   päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
   alkavat talosta. Omakotitalo ei muuta loppua, mutta jatko Paapelista (loput 1–3 ja 7) vie sen: 1 pankille,

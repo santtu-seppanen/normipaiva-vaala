@@ -2,7 +2,8 @@ extends Node3D
 ## Suihku kaksin Kajaanin kämpän kylpyhuoneessa (main.gd _talo_suihku, loppu 6): samat säännöt kuin mökin suihkussa (suihku_game.gd),
 ## mutta vesi riittää kerralla vain yhdelle. Suihkuverhon yläosa on kirkas (kasvot, hartiat ja kädet) ja alaosa maitomainen: läpi erottuu vain epätarkka varjo.
 ##
-## Kohdat: sankarin koko keho (tukka, hartiat, selkä ja jalat: jaloille kyykistytään ammeeseen) ja Helenan tukka ja hartiat. Valitse [W/S] ja saippuoi pitämällä [E] pohjassa; saippua ei tartu
+## Toista pestään, ei itseä: sankari pesee Helenan ja Helena sankarin tukan, hartiat ja yläselän (selkää pestessä pestävä
+## kääntyy). Valitse [W/S] ja saippuoi pitämällä [E] pohjassa (sankarin kohdissa Helena pesee); saippua ei tartu
 ## siihen, joka on suihkun alla. [Välilyönti] vaihtaa vuoroa. Kohta on pesty, kun se on ollut vaahdossa ja huuhdeltu.
 ## Lämpö [A/D]: Helena tykkää kuumasta ja sankari haaleasta, ja molemmat viihtyvät vain kapealla alueella (YHTEINEN). Naapurin
 ## hana vie välillä lämpimän veden. Lopetus: lopetus.gd.
@@ -17,19 +18,19 @@ const Kylpyhuone := preload("res://scripts/helena_kohtaukset.gd")
 signal finished(result: Dictionary)
 
 const KOHDAT := [
-	{"id": "oma_tukka", "nimi": "oma tukka", "kuka": "me", "osa": "tukka"},
+	{"id": "oma_tukka", "nimi": "sankarin tukka", "kuka": "me", "osa": "tukka"},
 	{"id": "helenan_tukka", "nimi": "Helenan tukka", "kuka": "he", "osa": "tukka"},
-	{"id": "omat_hartiat", "nimi": "omat hartiat", "kuka": "me", "osa": "hartiat"},
-	{"id": "oma_selka", "nimi": "oma selkä", "kuka": "me", "osa": "selka"},
-	{"id": "omat_jalat", "nimi": "omat jalat", "kuka": "me", "osa": "jalat"},  # kyykkyyn ammeeseen
+	{"id": "omat_hartiat", "nimi": "sankarin hartiat", "kuka": "me", "osa": "hartiat"},
 	{"id": "helenan_hartiat", "nimi": "Helenan hartiat", "kuka": "he", "osa": "hartiat"},
+	{"id": "oma_selka", "nimi": "sankarin selkä", "kuka": "me", "osa": "selka"},
+	{"id": "helenan_selka", "nimi": "Helenan selkä", "kuka": "he", "osa": "selka"},
 ]
 const ALLA_X := 0.05
 const SIVU := 0.47  # sivussa seisovan etäisyys suihkusta
 const SYV := -0.58
-const MALLI_KESTO := 3.2  # Helenan malliesimerkki uuteen kohtaan (s)
+const MALLI_KESTO := 3.2  # Helenan malliesimerkki uuteen kohtaan sankarille (s)
 const MALLIT := {"tukka": "Kato, näin. Sormenpäillä, ei kynsillä.", "hartiat": "Näin, pyörivin liikkein kaulasta olkapäälle.",
-	"selka": "Kyynärpää ylös ja käsi hartian yli. Näin.", "jalat": "Kyykkyyn ja varpaanvälit. Sitä mää en näytä, mää kaadun."}
+	"selka": "Käänny. Lapojen välistä, näin."}
 const KULMA := 1.12  # vartalo toiseen päin (rad kamerasta poispäin); pää kääntyy hieman kameraan
 const SAIPPUA := 0.6
 const HUUHTELU := 0.55
@@ -51,8 +52,8 @@ const LINES := {
 	"helenan_hartiat": [["he", "Ahh. Koko viikko seisty kampaamossa."]],
 	"oma_tukka": [["he", "Sun tukka haisee vieläki savusaunalta. Hyvällä tavalla."]],
 	"omat_hartiat": [["he", "Korvantaustat kans."]],
-	"oma_selka": [["he", "Kurota vähän. Melekein."], ["me", "Ei ihmisen käsiä oo tähän tehty."]],
-	"omat_jalat": [["he", "Mihin sää katosit?"], ["me", "Varpaanväleihin."]],
+	"oma_selka": [["he", "Täältä sää et oo ylettäny pestä ikinä."], ["me", "Ei ihmisen käsiä oo tähän tehty."]],
+	"helenan_selka": [["he", "Siitä lapojen välistä. Siihen mää en ylety."]],
 	"saippua": [["he", "Ei se vaaho suihkun alla. Vaiheta ensin vuoroa."]],
 	"valmis": [["he", "Puhtaita ollaan. Kuka keittää kahvit?"]],
 }
@@ -87,7 +88,7 @@ var _valittu := 0
 var _vaahto: Array = []
 var _max: Array = []
 var _pesty: Array = []
-var _kyykky := 0.0
+var _selin := {"me": 0.0, "he": 0.0}  # 1 = selkä pesijään päin
 var _malli := ""  # kohta, josta Helena näyttää mallia
 var _malli_t := 0.0
 var _naytetty := {}
@@ -153,8 +154,6 @@ func _vaahtoa(c: Node3D, osa: String) -> Array:
 	mat.roughness = 0.35
 	mat.rim_enabled = true
 	mat.rim = 0.4
-	if osa == "jalat":  # verhon takana: ei näy
-		return out
 	for p: Array in {"tukka": [["Head", Vector3(0, 0.2, 0.02)]], "selka": [["spine_03", Vector3(0, 0.12, 0.13)]],
 			"hartiat": [["clavicle_l", Vector3(-0.11, 0.035, 0.0)], ["clavicle_r", Vector3(0.11, 0.035, 0.0)]]}[osa]:
 		var n := Node3D.new()
@@ -416,9 +415,6 @@ func _sekoitus() -> float:
 func _lampo(delta: float) -> void:
 	_naapuri_t -= delta
 	if _naapuri_t <= 0.0:
-		if KOHDAT[_valittu].id == "omat_jalat" and _hankaa:  # "Mihin sää katosit?" ei jää naapurin alle
-			_naapuri_t = 3.0
-			return
 		_naapuri = 19.0
 		_naapuri_t = randf_range(NAAPURI_VALI.x, NAAPURI_VALI.y)
 		_jono.clear()
@@ -444,7 +440,7 @@ func _lampo(delta: float) -> void:
 
 
 func _pesu(delta: float) -> void:
-	# Helena näyttää ensin mallia itsellään, kun kohta valitaan ensimmäisen kerran; pelaaja voi aloittaa heti.
+	# Helena näyttää ensin mallia sankarille, kun kohta valitaan ensimmäisen kerran; pelaaja voi aloittaa heti.
 	var osa: String = KOHDAT[_valittu].osa
 	if not _naytetty.has(osa) and not autopilot and (_jono.is_empty() or testi_ohjaus):
 		_naytetty[osa] = true
@@ -461,7 +457,7 @@ func _pesu(delta: float) -> void:
 			_vaahto[_valittu] = minf(float(_vaahto[_valittu]) + SAIPPUA * delta, 1.0)
 			_max[_valittu] = maxf(float(_max[_valittu]), float(_vaahto[_valittu]))
 			if _hankaa_t > 0.6:
-				_puhu(o.id, o.osa in ["selka", "jalat"], 14.0)
+				_puhu(o.id, o.id == "oma_selka", 14.0)
 		else:
 			_saippua_t += delta
 			if _saippua_t > 1.0:
@@ -486,12 +482,12 @@ func _asento(delta: float) -> void:
 	var he: Node3D = _h.he
 	me.position = Vector3(lerpf(ALLA_X + 0.02, ALLA_X + SIVU, _vuoro), 0, SYV)
 	he.position = Vector3(lerpf(ALLA_X - SIVU, ALLA_X - 0.02, _vuoro), 0, SYV + 0.02)
-	var jalat: bool = _hankaa and _phase == "pesu" and KOHDAT[_valittu].id == "omat_jalat"
-	_kyykky = move_toward(_kyykky, 1.0 if jalat else 0.0, delta * 2.2)
-	me.position.y = -0.52 * smoothstep(0.0, 1.0, _kyykky)
-	me.set_override("spine_01", Vector3.RIGHT, -0.5 * _kyykky)
-	me.rotation.y = PI - KULMA
-	he.rotation.y = PI + KULMA
+	var pestava := _pestava()
+	for k: String in _selin:
+		var kohde := 1.0 if pestava == k and _pestava_osa() == "selka" else 0.0
+		_selin[k] = move_toward(float(_selin[k]), kohde, delta * 2.4)
+	me.rotation.y = PI - KULMA + 2.0 * KULMA * smoothstep(0.0, 1.0, float(_selin.me))
+	he.rotation.y = PI + KULMA - 2.0 * KULMA * smoothstep(0.0, 1.0, float(_selin.he))
 	he.position.y = -0.62 * _nousu
 	for k: String in ["me", "he"]:
 		var c: Node3D = _h[k]
@@ -517,69 +513,46 @@ func _asento(delta: float) -> void:
 	_kadet()
 
 
-## Sankarin kädet pesevät valittua kohtaa (oma tai Helenan tukka tai hartiat) pienin pyörivin liikkein.
+## Kenen kohtaa pestään juuri nyt ("" = ei kenenkään): pelaajan hankaus tai Helenan malliesimerkki sankarille.
+func _pestava() -> String:
+	if _phase != "pesu":
+		return ""
+	return str(KOHDAT[_valittu].kuka) if _hankaa else "me" if _malli_t > 0.0 else ""
+
+
+func _pestava_osa() -> String:
+	return str(KOHDAT[_valittu].osa) if _hankaa else _malli
+
+
+## Toinen pesee aina toista: pesijän kädet tukassa, hartioilla tai selän yläosassa pienin pyörivin liikkein.
 func _kadet() -> void:
-	_helenan_malli()
-	var me: Node3D = _h.me
-	if not _hankaa or _phase != "pesu":
-		for lr: String in ["_l", "_r"]:
-			me.clear_ik_chain("arm" + lr)
-			me.set_open_hand(lr, 0.0)
-		return
-	var o: Dictionary = KOHDAT[_valittu]
-	var c: Node3D = _h[o.kuka]
-	if o.osa == "jalat":
-		for lr: String in ["_l", "_r"]:
-			me.clear_ik_chain("arm" + lr)
-		return
-	if o.osa == "selka":  # oikea käsi hartian yli lapojen väliin, vasen alhaalla
-		var k: Vector3 = me.bone_position("upperarm_r") + Vector3(-0.07, 0.03, 0.1) + Vector3(sin(_hankaa_t * 8.0), cos(_hankaa_t * 8.0), 0) * 0.014
-		me.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k, me.bone_position("upperarm_r") + Vector3(0.25, 0.4, -0.35))
-		me.clear_ik_chain("arm_l")
-		return
-	var tf := me.transform.affine_inverse() * c.transform
-	for lr: String in ["_l", "_r"]:
-		var sx := -1.0 if lr == "_l" else 1.0
-		# Toisen hahmon vasen on sankarin oikealla (kasvokkain).
-		var cx := sx if o.kuka == "me" else -sx
-		var p := Vector3(cos(_hankaa_t * 8.0 + sx), sin(_hankaa_t * 8.0 + sx), 0) * 0.014
-		var kohta: Vector3
-		if o.osa == "tukka":
-			kohta = c.bone_position("Head") + Vector3(cx * 0.115, 0.11, 0.05) + p
+	var pestava := _pestava()
+	for k: String in ["me", "he"]:
+		if pestava == "" or pestava == k or float(_selin[pestava]) < 0.95 and _pestava_osa() == "selka":
+			for lr: String in ["_l", "_r"]:
+				_h[k].clear_ik_chain("arm" + lr)
+				_h[k].set_open_hand(lr, 0.0)
 		else:
-			kohta = c.bone_position("upperarm_l" if cx < 0.0 else "upperarm_r") + Vector3(cx * 0.03, 0.075, -0.02) + p
-		if o.kuka == "me" and o.osa == "hartiat":  # kädet ristiin omille hartioille
-			kohta = c.bone_position("upperarm_r" if sx < 0.0 else "upperarm_l") + Vector3(sx * 0.04, 0.05, -0.1) + p
-		kohta = tf * kohta
-		me.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, kohta, me.bone_position("upperarm" + lr) + Vector3(sx * 0.45, -0.35, -0.15))
-		me.set_open_hand(lr, 0.6)
+			_pese(_h[k], _h[pestava], _pestava_osa())
 
 
-## Helena näyttää itsellään, miten valittu kohta pestään (kädet näkyvät verhon kirkkaassa yläosassa).
-func _helenan_malli() -> void:
-	var he: Node3D = _h.he
-	if _malli_t <= 0.0 or _malli == "jalat" or _phase != "pesu" or (_hankaa and KOHDAT[_valittu].kuka == "he"):
-		for lr: String in ["_l", "_r"]:
-			he.clear_ik_chain("arm" + lr)
-			he.set_open_hand(lr, 0.0)
-		return
-	var t := MALLI_KESTO - _malli_t
+func _pese(pesija: Node3D, c: Node3D, osa: String) -> void:
+	var tf := pesija.transform.affine_inverse() * c.transform
 	for lr: String in ["_l", "_r"]:
 		var sx := -1.0 if lr == "_l" else 1.0
-		var p := Vector3(cos(t * 7.0 + sx), sin(t * 7.0 + sx), 0) * 0.014
-		var olka: Vector3 = he.bone_position("upperarm" + lr)
-		match _malli:
+		var cx := sx if osa == "selka" else -sx  # kasvokkain toisen vasen on pesijän oikealla, selin samalla puolella
+		var p := Vector3(cos(_t * 8.0 + sx), sin(_t * 8.0 + sx), 0) * 0.014
+		var kohta: Vector3
+		match osa:
 			"tukka":
-				he.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, he.bone_position("Head") + Vector3(sx * 0.115, 0.1, 0.04) + p, olka + Vector3(sx * 0.45, 0.1, -0.2))
+				kohta = c.bone_position("Head") + Vector3(cx * 0.115, 0.11, 0.05)
 			"hartiat":
-				var toinen: Vector3 = he.bone_position("upperarm_r" if sx < 0.0 else "upperarm_l")
-				he.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, toinen + Vector3(sx * 0.04, 0.05, -0.1) + p, olka + Vector3(sx * 0.3, -0.35, -0.3))
-			"selka":
-				if sx > 0.0:  # kameran puoleinen (vasen) käsi
-					he.clear_ik_chain("arm_r")
-				else:
-					he.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", olka + Vector3(0.06, 0.05, 0.1) + p, olka + Vector3(-0.2, 0.5, -0.35))
-		he.set_open_hand(lr, 0.6)
+				kohta = c.bone_position("upperarm_l" if cx < 0.0 else "upperarm_r") + Vector3(cx * 0.03, 0.075, -0.02)
+			_:  # selän yläosa lapojen päällä (+Z = selkäpuoli)
+				kohta = c.bone_position("upperarm_l" if cx < 0.0 else "upperarm_r") + Vector3(-cx * 0.09, 0.0, 0.15)
+		pesija.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, tf * (kohta + p),
+			pesija.bone_position("upperarm" + lr) + Vector3(sx * 0.45, -0.35, -0.15))
+		pesija.set_open_hand(lr, 0.6)
 
 
 # --- Loppu --------------------------------------------------------------------------------------------------------------
