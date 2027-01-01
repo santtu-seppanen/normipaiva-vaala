@@ -2964,8 +2964,25 @@ video, jossa ykkönen ja kakkonen pelataan peräkkäin.
 Kuvaa alun, suihkun alla ja sivussa, jokaisen kohdan hankauksen (`pesu_<kohta>`, parikohdista molemmat puolet), vaahdon,
 huuhtelun, kuuman (höyry), kylmän, huutokuplan ja lopun sekä suurennokset hahmosta. Tarkistaa läpimenot (`Asento.solids`,
 rivit `LAPIMENOT suihku`), ranteen etäisyyden IK-kohteesta (`KASI`-rivit) ja kulun: botti pesee kaiken, ja toisella kerralla
-pallit unohtaen tulos on oikea ja Santtu muistuttaa palleista (`SUIHKU kulku`). `scene mokkisisalla` käynnistää pelin
-toimintopisteestä ja lopettaa sen.
+pallit unohtaen tulos on oikea ja Santtu muistuttaa palleista (`SUIHKU kulku`). Lisäksi alun kuvista ja ensimmäisestä
+höyrystä tarkistetaan kaulan musta läiskä (`KAULA`-rivit, V-991), elossa olevat pisarat eivät saa olla kehon sisällä
+(`PISARAT`) ja hankausäänen pitää soida saippuoidessa ja lakata hankauksen loputtua (`AANI`). Jokaisessa
+hankausasennossa, harjan haussa koukulta ja tarttuessa tarkistetaan nivelrajaukset (`NIVEL`-rivit, yksikin on vika;
+parikohdat lukitaan testissä ensin vasemmalle ja sitten oikealle, `testi_puoli`). Selkää pestessä harjan pitää olla kädessä,
+harjasten kärjet iholla (`HARJA`: rako paistetusta verkosta −1,5…+1,0 cm) ja varsi irti päästä ja käsivarsista, ja jalkoja
+pestessä harja on palannut koukkuun. Koukussa roikkuva harja ei saa osua hyllyyn, pulloihin eikä hanaan (`HARJA koukussa`),
+eikä koukulla oleva käsi mihinkään (`LAPIMENOT suihku harjan haku`). Kuva `pesu_02_harjan_haku` otetaan peli pysäytettynä
+käden ollessa koukulla, ja koukusta ja selästä otetaan lähikuvat muista suunnista (`harja_koukussa_*`, `harja_koukulla_*`,
+`harja_selka_*`, lähikuvaikkunan kameralla). Osat `--osa=`: `kuvat` ja
+`kulku` (oletus), `nuppi` (termostaatin säätö suihkun alla ja sivussa: käsi nupilla `Ote.tartu`-otteella, lähikuvaikkuna,
+ote kolmesta muusta suunnasta `nuppi_*_ala|yla|paa.png`, läpimenot), `haku` (käsien kyynärpääsuunnat ja kohteen siirrot,
+`HAKU_VAIN=<asento>` rajaa), `nuppihaku` (säädön kierto, askel, ote ja kyynärpää, rivit `NHAKU`; `NHAKU_SIVUSSA=1`
+sivussa), `otehaku` (hankaavan kämmenen kierto ja kallistus pelin omilla ruuduilla: läpimenomuisti nollataan, asento
+asettuu 1,3 s ja nivelrajaukset mitataan kahden sekunnin ajan, rivit `OTEHAKU`; `OTEHAKU_TAPA=siirto` hakee kämmenen sijaan
+hankausliikkeen koon, kohteen siirron ja kyynärpään, myös ilman kämmenen asentoa eli animaation mukaan, `OTEHAKU_KASI=l|r`
+rajaa käden, `HAKU_VAIN` asennon) ja `harjahaku` (harjan haku koukusta ja palautus pelin omilla ruuduilla harjan eri
+kierroilla koukussa ja kyynärpään suunnilla, `HHAKU_VAIN=koukku` vain tämä; sitten selässä harjasten kallistus, varren suunta
+ja kyynärpää neljänä Idle-hetkenä vedon ääripäissä; rivit `HHAKU`). `scene mokkisisalla` käynnistää pelin toimintopisteestä ja lopettaa sen.
 `tscn tools/testit/ronttonen.tscn [-- --osa=keittio,uuni,peli,hiiri,huono]`: rönttösten leivonta (`ronttonen_game.gd`)
 oikeassa mökin sisätilassa ilman koko peliä. `keittio` kuvaa tason ja uunin, `uuni` luukun sulkemisen ja avaamisen eri
 kulmilla (käsi kahvalla: ranteen etäisyys otekohdasta), `peli` pelaa botilla koko erän ja kuvaa joka vaiheen pelin
