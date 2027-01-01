@@ -83,6 +83,15 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 | Hiiri, C pohjassa | kierrä kameraa, katso taakse |
 | E | nouse laiturille (aja ensin laiturin viereen ja hidasta) |
 
+## Ohjerivi ja hiiri
+
+Ruudun ohjeissa hiiri on ensin ja näppäin toisena, koska oikea käsi on jo hiirellä ja E painetaan samalla sormella kuin W. Hiiri on kuva, jossa painettava nappi on
+oranssi: vasen nappi tekee saman kuin E ja oikea saman kuin Välilyönti (kotapihan peleissä Q). Nuolet tarkoittavat hiiren liikettä tai rullan pyöritystä.
+
+- Hiiri näkyy vain silloin, kun sen nappi todella tekee saman kuin näppäin. Jos pelissä ei voi klikata, ohjeessa on pelkkä E.
+- Jos näppäimen tai hiiren napin vaihtaa asetuksista, ohjeet vaihtuvat mukana.
+- Viesteissä ja valikoissa on sama järjestys: *Pidä hiiren vasen tai E pohjassa: kelaa*, *Klikkaus, E tai Enter valitsee*.
+
 ## Minipelin lopetus
 
 Kaikki minipelit loppuvat samoin:

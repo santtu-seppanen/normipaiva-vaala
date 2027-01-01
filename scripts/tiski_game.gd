@@ -456,8 +456,8 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact"):
 		_lift()
 	_info_teksti(dishes_left)
-	_keys.set_text("%s hankaa (tai hiiri)   [%s / %s] kuivauskaappiin   %s lopeta" % [Settings.pair("left", "right"),
-		Settings.action_key("jump"), Settings.action_key("interact"), Lopetus.cap()])
+	_keys.set_text("[Hiiri sivulle] tai %s hankaa   [%s / %s] kuivauskaappiin   %s lopeta" % [Settings.pair("left", "right"),
+		Settings.action_key("interact"), Settings.action_key("jump"), Lopetus.cap()])
 
 
 func _update_camera() -> void:

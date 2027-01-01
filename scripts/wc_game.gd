@@ -859,7 +859,7 @@ func _karki() -> Array:
 
 
 func _ykkonen(delta: float) -> void:
-	_keys.set_text("[%s/%s] suunta   [%s/%s] kaari (tai hiiri)   %s lopeta" % [Settings.action_key("left"), Settings.action_key("right"),
+	_keys.set_text("[Hiiri sivulle] tai [%s/%s] suunta   [Hiiri pystyyn] tai [%s/%s] kaari   %s lopeta" % [Settings.action_key("left"), Settings.action_key("right"),
 		Settings.action_key("forward"), Settings.action_key("back"), Lopetus.cap()])
 	var virtaa := _phase == "virta"
 	if virtaa:

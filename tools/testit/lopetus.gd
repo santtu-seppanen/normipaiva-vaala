@@ -9,6 +9,7 @@ extends Node
 const Mokki := preload("res://scripts/mokki.gd")
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+const Ohjerivi := preload("res://tools/testit/ohjerivi.gd")
 
 ## Tiedostot, joissa Esc tai lopetusnäppäin luetaan suoraan: valikot, listat ja kulkupelit, ei minipelien lopetus.
 const SAA_LUKEA := ["menu.gd", "dialogue_box.gd", "valintapyora.gd", "paper_map.gd", "matkaopas.gd", "journal.gd", "touch_controls.gd",
@@ -146,10 +147,10 @@ func _saannot() -> void:
 	add_child(k)
 	k.set_text("%s ammu   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()])
 	await _ruudut(3)
-	_ok(k._pidot.is_empty() and _tekstit(k) == ["E", "ammu", "F", "lopeta"], "tulosruudun ohjerivi %s" % [_tekstit(k)])
+	_ok(k._pidot.is_empty() and _tekstit(k) == ["<Hiiri vasen>", "/", "E", "ammu", "F", "lopeta"], "tulosruudun ohjerivi %s" % [_tekstit(k)])
 	g.kesken = true
 	await _ruudut(3)
-	_ok(k._pidot.size() == 1 and _tekstit(k) == ["E", "ammu", "F", "pidä:", "lopeta"], "kesken pelin ohjerivi %s" % [_tekstit(k)])
+	_ok(k._pidot.size() == 1 and _tekstit(k) == ["<Hiiri vasen>", "/", "E", "ammu", "F", "pidä:", "lopeta"], "kesken pelin ohjerivi %s" % [_tekstit(k)])
 	# Oma näppäin: lopetus siirtyy sen mukana.
 	var rivi := -1
 	for i in Settings.KEY_ROWS.size():
@@ -189,7 +190,7 @@ func _saannot() -> void:
 
 
 func _tekstit(k: Control) -> Array:
-	return k._rows.find_children("*", "Label", true, false).map(func(l: Node) -> String: return (l as Label).text)
+	return Ohjerivi.osat(k._rows)
 
 
 ## Koodi: yksikään peli ei lue Esciä tai lopetusnäppäintä itse.
@@ -360,6 +361,25 @@ const KAIKKI := {
 }
 
 
+## Pelin ohjerivi: näkyvät osat, ja asetusten mukaan lisätty hiiri vain, jos klikkaus on juuri nyt toiminto (ikkunassa).
+func _ohjerivi(nimi: String) -> void:
+	for k in get_tree().root.find_children("*", "Control", true, false):
+		if k.get_script() != HintBar or not (k as Control).is_visible_in_tree() or k._text == "":
+			continue
+		var o := _tekstit(k)
+		print("OHJERIVI %s: %s%s" % [nimi, " ".join(o), "   (oma %s)" % [k.oma_hiiri] if k.oma_hiiri != null else ""])
+		if not ikkuna or k.oma_hiiri != null:
+			continue
+		var oma: bool = "Hiiri vasen" in k._text or "Hiiri oikea" in k._text
+		if "<Hiiri vasen>" in o or "<Hiiri oikea>" in o:
+			_ok(oma or Settings.hiiri_nyt(), "%s: ohjeen hiiren nappi toimii (lukko %d, sisällä %s, alla %s)" % [nimi, Input.mouse_mode, CamCtl.indoors,
+				get_viewport().gui_get_hovered_control()])
+		elif Settings.cap("interact") in k._text or Settings.cap("jump") in k._text:
+			_ok(not Settings.hiiri_nyt(), "%s: hiiren nappi puuttuu ohjeesta, vaikka se toimii" % nimi)
+	if ikkuna:
+		await _kuva("rivi_" + nimi)
+
+
 func _kaikki(paikka: String) -> void:
 	await _valmistele()
 	main.money = 300.0
@@ -395,6 +415,7 @@ func _kaikki(paikka: String) -> void:
 		if not Lopetus.kaynnissa():
 			eivat.append("%s (tila %s, '%s')" % [nimi, main.state, main._msg.text.left(60)])
 			continue
+		await _ohjerivi(nimi)
 		var kesken: bool = Lopetus.kesken()
 		await _napauta(KEY_F)
 		await _s(0.4)

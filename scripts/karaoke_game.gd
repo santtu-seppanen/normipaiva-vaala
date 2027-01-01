@@ -66,7 +66,7 @@ func _ready() -> void:
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)
-	_keys.set_text("[↑/↓] selaa · %s / Enter / klikkaus aloittaa · %s takaisin" % [Settings.cap("interact"), Lopetus.cap()])
+	_keys.set_text("%s aloittaa (myös Enter)   [↑/↓] selaa   %s takaisin" % [Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()])
 
 
 ## Kappalevalikko: paikan oma kappale ja äänitteet, joiden tiedosto löytyy.

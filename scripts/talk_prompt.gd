@@ -1,15 +1,17 @@
 extends Control
-## Puhevihje ruudun alaosassa keskellä (vanhan vihjerivin paikalla, ei peitä hahmon puhekuplaa): näppäinhattu
-## (asetuksissa valittu näppäin), toiminto ("Puhu"), nimi hahmon värillä ja pieni rivi siitä, mitä hahmon kanssa voi
+## Puhevihje ruudun alaosassa keskellä (vanhan vihjerivin paikalla, ei peitä hahmon puhekuplaa): hiiren nappi ja
+## näppäinhattu (asetuksissa valitut, nappain.gd), toiminto ("Puhu"), nimi hahmon värillä ja pieni rivi siitä, mitä hahmon kanssa voi
 ## nyt tehdä. Liukuu näkyviin ja häipyy, kun show_for-kutsuja ei enää tule (main.gd kutsuu joka ruutu lähellä).
 
+const Nappain := preload("res://scripts/nappain.gd")
 const BOTTOM := 150.0  # keskikohdan etäisyys ruudun alareunasta (px)
 
 var _target: Node3D
 var _seen := -10
 var _a := 0.0
 var _pill: PanelContainer
-var _key: Label
+var _hatut: HBoxContainer
+var _key := ""  # näppäin ja nappien tila, joille hatut rakennettiin
 var _action: Label
 var _name: Label
 var _sub: Label
@@ -36,27 +38,9 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	_pill.add_child(row)
-	# Näppäinhattu: vaalea, pyöristetty, alareunassa tummempi "reuna" kuin oikeassa näppäimessä.
-	var cap := PanelContainer.new()
-	var cs := StyleBoxFlat.new()
-	cs.bg_color = Color(0.96, 0.94, 0.88)
-	cs.set_corner_radius_all(7)
-	cs.border_color = Color(0.62, 0.6, 0.55)
-	cs.border_width_bottom = 4
-	cs.content_margin_left = 10
-	cs.content_margin_right = 10
-	cs.content_margin_top = 1
-	cs.content_margin_bottom = 1
-	cap.add_theme_stylebox_override("panel", cs)
-	cap.custom_minimum_size = Vector2(38, 38)
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(cap)
-	_key = Label.new()
-	_key.add_theme_font_size_override("font_size", 22)
-	_key.add_theme_color_override("font_color", Color(0.12, 0.12, 0.14))
-	_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cap.add_child(_key)
+	_hatut = HBoxContainer.new()
+	_hatut.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_hatut)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", -4)
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -89,7 +73,13 @@ func show_for(target: Node3D, key: String, action: String, who: String, color: C
 		_a = 0.0
 	_target = target
 	_seen = Engine.get_process_frames()
-	_key.text = key
+	var nyt := key + " " + Settings.nappien_tila()
+	if nyt != _key:
+		_key = nyt
+		for c in _hatut.get_children():
+			_hatut.remove_child(c)
+			c.queue_free()
+		_hatut.add_child(Nappain.hatut(key, 38.0, 22))
 	_action.text = action
 	_name.text = who
 	_name.add_theme_color_override("font_color", color)

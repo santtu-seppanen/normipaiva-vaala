@@ -76,10 +76,10 @@ func _update_keys() -> void:
 	if not visible:
 		_keys.set_text("")
 	elif _tab in INV_TABS:
-		_keys.set_text(("[Klikkaus] soita kasetti, punainen nappi äänittää" if game._inventory._kotelo else "[Klikkaus] syö tai juo evästä (T)")
+		_keys.set_text(("[Hiiri vasen] soita kasetti, punainen nappi äänittää" if game._inventory._kotelo else "[Hiiri vasen] syö tai juo evästä (%s)" % Settings.action_key("eat"))
 			+ "   [←][→] välilehdet   %s päiväkirja   %s sulje" % [Settings.cap("journal"), Settings.cap("inventory", "Esc")])
 	else:
-		_keys.set_text("[←][→] välilehdet   [Rulla] selaa   %s reppu   %s sulje"
+		_keys.set_text("[Rulla] selaa   [←][→] välilehdet   %s reppu   %s sulje"
 			% [Settings.cap("inventory"), Settings.cap("journal", "Esc")])
 
 

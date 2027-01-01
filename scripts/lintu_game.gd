@@ -826,7 +826,7 @@ func _paivita_ui() -> void:
 	_count.text = "Lajeja %d   ·   havainto %d / %d  " % [_r.oikein.size(), _r.nahdyt, LINTUJA]
 	match _state:
 		"katse":
-			_hint.set_text("%s katse   %s kiikari (pohjassa)   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump"),
+			_hint.set_text("[Hiiri] tai %s katse   %s kiikari (pohjassa)   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump"),
 				Lopetus.cap()])
 		"kirja":
 			_hint.set_text("%s laji   %s merkitse   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])

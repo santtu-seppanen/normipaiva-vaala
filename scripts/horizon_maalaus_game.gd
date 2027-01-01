@@ -119,7 +119,8 @@ func _ready() -> void:
 	_keys.compact = true
 	_keys.centered = true
 	_hud.add_child(_keys)
-	_keys.set_text("Hiiri maalaa   %s näkymä   %s suutin   Rulla väri   %s kumoa veto   %s valmis   %s keskeytä" % [
+	_keys.oma_hiiri = {}  # klikkaus maalaa tai painaa ruudun nappia
+	_keys.set_text("[Hiiri vasen] maalaa   [Rulla] väri   %s näkymä   %s suutin   %s kumoa veto   %s valmis   %s keskeytä" % [
 		Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("jump"), Settings.cap("interact"), Lopetus.cap()])
 	_sano("Masa: Pohjamaali on pinnassa. Purkit on tuossa, maalaa miten huvittaa, me ei katota.")
 	_vari_purkkiin()

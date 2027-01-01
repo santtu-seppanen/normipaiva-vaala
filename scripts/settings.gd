@@ -106,6 +106,7 @@ const HIIRI_AJOSSA := ["Kiertää kameraa", "Ohjaa ajoneuvoa"]
 var _hint_re := RegEx.create_from_string(r"\[(Shift\+)?([A-Z])\]")
 ## Tosi, jos tämä käynnistys tallensi yhteensopivan grafiikan pysyväksi (Windowsin varakäynnistin).
 var renderer_auto_saved := false
+var _nappiversio := 0  # kasvaa, kun näppäimiä vaihdetaan (nappien_tila)
 var latauksen_laatu := -1  # selain: varjot ja tehosteet valitaan tämän mukaan (main.gd _selaimen_laatu), muualla -1
 
 
@@ -291,6 +292,7 @@ func reset_keys() -> void:
 
 ## Luo toiminnot ja asettaa niille valitut näppäimet.
 func apply_keys() -> void:
+	_nappiversio += 1
 	for r in KEY_ROWS.size():
 		var ks := keys_of(r)
 		for a in KEY_ROWS[r][0]:
@@ -320,11 +322,8 @@ func key_name(code: int) -> String:
 ## hiiriohjausta kursori on vapaana: silloin napit toimivat, kun kursori ei ole käyttöliittymän päällä. Rulla antaa
 ## vain painalluksen, joten se vapautetaan seuraavalla ruudulla.
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton) or get_tree().paused or CamCtl.need_mouse or CamCtl.free_mouse:
+	if not (event is InputEventMouseButton) or not hiiri_nyt():
 		return
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		if not CamCtl.indoors or Touch.active or get_viewport().gui_get_hovered_control() != null:
-			return
 	var code: int = MOUSE_BASE + event.button_index
 	var wheel: bool = event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT,
 		MOUSE_BUTTON_WHEEL_RIGHT]
@@ -340,10 +339,52 @@ func _input(event: InputEvent) -> void:
 				Input.action_release(a)
 
 
-## Ohjeiden näppäinhattu (hint_bar.gd) toiminnolle asetusten mukaan, esim. "[E]"; extra lisätään perään, esim.
-## hiiren nappi, jota minipeli lukee itse: cap("interact", "Hiiri vasen") = "[E / Hiiri vasen]".
+## Muuttuuko hiiren napin painallus juuri nyt toiminnoksi? Ohjerivi kysyy saman tilasta: CamCtl.napit_pelissa.
+func hiiri_nyt() -> bool:
+	if get_tree().paused or CamCtl.need_mouse or CamCtl.free_mouse:
+		return false
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
+		or (CamCtl.indoors and not Touch.active and get_viewport().gui_get_hovered_control() == null)
+
+
+## Ohjeiden näppäinhattu (hint_bar.gd) toiminnolle asetusten mukaan, esim. "[E]". Hiiren napin, joka tekee saman,
+## lisää hint_bar.gd (hiiri_napille). extra = toinen nappi, jonka minipeli tai ikkuna lukee itse: hiiri tulee ensin,
+## cap("interact", "Hiiri vasen") = "[Hiiri vasen / E]", ja muu viimeiseksi, cap("guide", "Esc") = "[B / Esc]".
 func cap(action: String, extra := "") -> String:
+	if extra.begins_with("Hiiri"):
+		return "[%s / %s]" % [extra, action_key(action)]
 	return "[%s]" % (action_key(action) + (" / " + extra if extra != "" else ""))
+
+
+## Hiiren vasen tai oikea nappi, joka tekee juuri nyt saman kuin näppäin nimi ("E" -> "Hiiri vasen"). "" = ei kumpikaan.
+## Muita hiiren nappeja (rulla, sivunapit) ei nosteta ohjeeseen: niissä näppäin on helpompi.
+## oma = peli lukee hiiren napit itse: {toiminto: "Hiiri vasen"} (hint_bar.gd oma_hiiri), {} = klikkaus tekee muuta.
+func hiiri_napille(nimi: String, oma: Variant = null) -> String:
+	if oma is Dictionary:
+		for a: String in oma:
+			if action_key(a) == nimi:
+				return oma[a]
+		return ""
+	if not CamCtl.napit_pelissa():
+		return ""
+	for r in KEY_ROWS.size():
+		var ks := keys_of(r)
+		for nappi: int in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			if MOUSE_BASE + nappi in ks and ks.any(func(k: int) -> bool: return k != 0 and k < MOUSE_BASE and key_name(k) == nimi):
+				return MOUSE_NAMES[nappi]
+	return ""
+
+
+## Muuttuu, kun näppäimiä vaihdetaan tai hiiren napit alkavat tai lakkaavat toimimasta: ohjeet rakennetaan uudelleen.
+func nappien_tila() -> String:
+	return "%d %s" % [_nappiversio, CamCtl.napit_pelissa()]
+
+
+## Toiminnon napit lauseeseen: "hiiren vasen tai E", tai pelkkä "E", kun hiiren nappi ei tee samaa.
+func nappi(action: String, oma: Variant = null) -> String:
+	var n := action_key(action)
+	var h := hiiri_napille(n, oma)
+	return n.replace("Hiiri", "hiiren") if h == "" else "%s tai %s" % [h.replace("Hiiri", "hiiren"), n]
 
 
 ## Kahden toiminnon pari samaan hattuun, esim. pair("left", "right") = "[A/D]".

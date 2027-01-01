@@ -4,8 +4,12 @@ extends Control
 ## "Tietoa   [E] Toiminto (lisä)   [Q] Toinen – selitys"; rivinvaihto tekee uuden rivin, ja liian leveä rivi
 ## jaetaan useammalle. main.gd antaa tekstin set_text:llä joka ruutu (näppäimet jo asetusten mukaisina).
 ## "[F¤] lopeta" (Lopetus.cap) = näppäintä pidetään pohjassa: perään tulee "pidä" ja alle mittari, joka täyttyy pidon aikana.
+## Hiiren nappi näkyy kuvana ennen näppäintä: "[E]" = hiiren vasen ja E aina, kun nappi tekee saman (nappain.gd,
+## Settings.hiiri_napille). Minipeli, joka lukee hiiren napit itse, kertoo ne: oma_hiiri = {"interact": "Hiiri vasen"} tai
+## tekstissä Settings.cap("interact", "Hiiri vasen").
 ## compact = näppäinohjerivi vasemmassa alakulmassa: pienemmät näppäinhatut, kevyempi tausta.
 
+const Nappain := preload("res://scripts/nappain.gd")
 const BOTTOM := 150.0  # keskikohdan etäisyys ruudun alareunasta (px), sama kuin puhevihjeellä
 const GAP := 22.0  # toimintojen väli rivillä
 const KELTA := Color(1.0, 0.82, 0.25)
@@ -14,6 +18,7 @@ const HARMAA := Color(0.7, 0.7, 0.74)
 var compact := false  # näppäinohjerivi vasemmassa alakulmassa (aseta ennen add_child)
 var centered := false  # compact keskelle alareunaan (tappelun ohjeet, fight.gd)
 var middle := false  # isona alareunassa keskellä (tappelun alun ohjeet ennen ROUND 1:tä, fight.gd): ei peitä tappelijoita
+var oma_hiiri: Variant = null  # peli lukee hiiren napit itse: {toiminto: "Hiiri vasen"}, {} = klikkaus tekee muuta kuin näppäimet (null = asetusten mukaan)
 var left := 0.0  # vasen raja (lappu auki: main.gd _avoid_note), myös compact-rivillä
 var right := 0.0  # varattu oikealta (minikartta: main.gd _avoid_note)
 var _text := ""
@@ -25,6 +30,7 @@ var _rows: VBoxContainer
 var _re := RegEx.new()
 var _pidot: Array = []  # osat, joiden näppäintä pidetään pohjassa: [osa, "pidä"-teksti]
 var _pito := 0.0  # mittarin näkyvä täyttö
+var _napit := ""  # näppäinten ja hiiren tila, jolle rivit rakennettiin (Settings.nappien_tila)
 var _kesken := true  # rivit rakennettiin pidolle (true) vai painallukselle
 
 
@@ -67,7 +73,7 @@ func set_text(t: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if _text != _shown or (_text != "" and (absf(_area_w() - _built_w) > 1.0 \
+	if _text != _shown or (_text != "" and (absf(_area_w() - _built_w) > 1.0 or _napit != Settings.nappien_tila() \
 			or (Lopetus.MERKKI in _text and Lopetus.kesken() != _kesken))):
 		_shown = _text
 		if _text != "":
@@ -103,6 +109,7 @@ func _process(delta: float) -> void:
 func _rebuild() -> void:
 	_pidot.clear()
 	_kesken = Lopetus.kesken()
+	_napit = Settings.nappien_tila()
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
@@ -203,7 +210,7 @@ func _chunk(part: Array) -> HBoxContainer:
 		if "|" in part[0]:
 			h.add_child(_cluster(part[0]))
 		else:
-			h.add_child(_keycap(part[0]))
+			h.add_child(Nappain.hatut(part[0], 24.0 if compact else 32.0, 14 if compact else 19, oma_hiiri))
 		if part[1] != "":
 			h.add_child(_label(part[1], 16 if compact else 22, Color.WHITE))
 	elif part[1] != "":
@@ -228,28 +235,6 @@ func _pidettava(h: HBoxContainer) -> void:
 			h.draw_rect(Rect2(r.position, Vector2(r.size.x * _pito, r.size.y)), KELTA))
 
 
-## Näppäinhattu (vaalea, tumma alareuna kuin näppäimen sivu).
-func _keycap(t: String) -> PanelContainer:
-	t = t.trim_suffix(Lopetus.MERKKI)
-	var cap := PanelContainer.new()
-	var cs := StyleBoxFlat.new()
-	cs.bg_color = Color(0.96, 0.94, 0.88)
-	cs.set_corner_radius_all(6)
-	cs.border_color = Color(0.62, 0.6, 0.55)
-	cs.border_width_bottom = 4
-	cs.content_margin_left = 8
-	cs.content_margin_right = 8
-	cs.content_margin_top = 0
-	cs.content_margin_bottom = 1
-	cap.add_theme_stylebox_override("panel", cs)
-	cap.custom_minimum_size = Vector2(24, 24) if compact else Vector2(32, 32)
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var k := _label(t, 14 if compact else 19, Color(0.12, 0.12, 0.14), false)
-	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cap.add_child(k)
-	return cap
-
-
 ## Näppäinryhmä kuin näppäimistöllä: "[W|A,S,D]" = pystyviivaa edeltävät ylempään riviin keskelle, loput alempaan
 ## (pilkuin erotettuina, koska asetuksissa valitun näppäimen nimessä voi olla välilyönti, esim. "Nuoli ylös").
 ## Nuolinäppäimet piirretään nuolina. Esim. tappelun liikkuminen (fight.gd).
@@ -265,21 +250,18 @@ func _cluster(spec: String) -> VBoxContainer:
 		row.add_theme_constant_override("separation", 3)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		for key in row_spec.split(",", false):
-			var cap := _keycap(NUOLET.get(key.strip_edges(), key.strip_edges()))
-			cap.custom_minimum_size.x = 32.0 if not compact else 24.0
-			row.add_child(cap)
+			row.add_child(Nappain.hattu(NUOLET.get(key.strip_edges(), key.strip_edges()), 24.0 if compact else 32.0, 14 if compact else 19))
 		v.add_child(row)
 	return v
 
 
-func _label(t: String, size: int, c: Color, outline := true) -> Label:
+func _label(t: String, size: int, c: Color) -> Label:
 	var l := Label.new()
 	l.text = t
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", c)
-	if outline:
-		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-		l.add_theme_constant_override("outline_size", 3)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	l.add_theme_constant_override("outline_size", 3)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l

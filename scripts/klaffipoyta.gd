@@ -1060,7 +1060,7 @@ func _ohjeteksti() -> String:
 		q = "%s takaisin pinoon" % Settings.cap("bell")
 	elif _cells.count("") < 9:
 		q = "%s tyhjennä ruudukko" % Settings.cap("bell")
-	var osat := ["%s %s siirrä" % [Settings.pair("left", "right"), Settings.pair("forward", "back")], "%s %s" % [Settings.cap("interact"), e] if e != "" else "", q, pois]
+	var osat := ["[Hiiri] tai %s %s siirrä" % [Settings.pair("left", "right"), Settings.pair("forward", "back")], "%s %s" % [Settings.cap("interact"), e] if e != "" else "", q, pois]
 	return "   ".join(osat.filter(func(t: String) -> bool: return t != ""))
 
 

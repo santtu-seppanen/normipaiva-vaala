@@ -66,7 +66,7 @@ Yhteiset korjaukset, tärkein ensin:
    painallus. Esc avaa tauon eikä lopeta maksettua peliä.
 5. **Hiiren oikea nappi ei enää hyppää** (tehty). Hyppy on Välilyönti, ja sillä on oma rivi näppäinasetuksissa. Minipeleissä oikea nappi toimii kuten ennen.
 6. **Valintapyörä ja C katso taakse** (tehty).
-7. **Ohjeissa näkyy hiiren nappi ensin** ja E toisena, koska E ja W painetaan samalla sormella.
+7. **Ohjeissa näkyy hiiren nappi ensin** (tehty) ja E toisena, koska E ja W painetaan samalla sormella.
 8. **Juoksun lukitus asetuksiin** (tehty): yksi Shiftin painallus pitää juoksun päällä. Oletuksena Shiftiä pidetään pohjassa kuten nyt.
 9. **Kaiken, minkä saa rullalla, saa myös näppäimillä,** ja vieritys toimii kannettavan ohjauslevyllä (V-1011).
 10. **Peli menee tauolle, kun ikkuna vaihtuu** (V-1012). Tämän saa asetuksista pois.
@@ -96,7 +96,7 @@ Ennallaan pysyvät hiirellä tehtävät työt (sahaus, kaulinta, maalaus, hankau
 
 ## Järjestys
 
-1. **Liikkuminen ja hiiri:** korjaukset 1–6 ja 8 on tehty 1.1.2027. Jäljellä on 7 (hiiri ohjeisiin ensin).
+1. **Liikkuminen ja hiiri:** korjaukset 1–8 on tehty 1.1.2027.
 2. **Asetukset:** korjaukset 9–11.
 3. **Pelikohtaiset korjaukset** taulukon mukaan. Jokainen peli ajetaan näppäimistöllä, hiirellä ja vaihdetuilla näppäimillä.
 4. **Peliohjain** samoilla säännöillä: A pääteko, X toinen teko, LT tarkenna, LB valintapyörä, Y kyytiin ja pois, B takaisin (minipelissä pito lopettaa) ja

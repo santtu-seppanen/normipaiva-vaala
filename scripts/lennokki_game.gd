@@ -231,8 +231,8 @@ func _process(delta: float) -> void:
 	if _phase == "loppu":
 		_keys.set_text("%s jatka" % Settings.cap("interact"))
 	else:
-		_keys.set_text("[Hiiri] %s %s tähtää   %s ammu   %s lopeta" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
-			Settings.cap("interact"), Lopetus.cap()])
+		_keys.set_text("[Hiiri] tai %s %s tähtää   %s ammu   %s lopeta" % [Settings.pair("left", "right"), Settings.pair("forward", "back"),
+			Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()])
 	_hud_c.queue_redraw()
 
 

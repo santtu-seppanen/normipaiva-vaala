@@ -716,7 +716,7 @@ func _ohjeteksti() -> String:
 			return "%s vie kupongin kassalle   %s %s takaisin ruudukkoon   %s" % [Settings.cap("interact"), Settings.pair("left", "right"), Settings.pair("forward", "back"), pois]
 		var e := "uusi kuponki" if _nro in _sel else "viiva"
 		var loput := "%s arvo loput" % Settings.cap("bell") if _sel.size() < PICK else "%s vie kassalle" % Settings.cap("jump")
-		return "%s %s numero   %s %s   %s   %s" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("interact"), e, loput, pois]
+		return "[Hiiri] tai %s %s numero   %s %s   %s   %s" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("interact"), e, loput, pois]
 	return pois if _vaihe == "ota" else ""
 
 

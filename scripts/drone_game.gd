@@ -448,9 +448,9 @@ func _build_hud() -> void:
 	_help.compact = true
 	_help.centered = true
 	_layer.add_child(_help)
-	_help.set_text("%s ylös   %s alas   %s käänny (tai hiiri)   %s täysi kaasu\n%s kuva (tai klikkaus)   %s etsin   %s Santtu kotiin   %s laskeudu" % [
-		Settings.cap("jump"), Settings.cap("drone_down"), Settings.pair("bell", "interact"), Settings.cap("sprint"),
-		Settings.cap("drone_photo"), Settings.cap("camera"), Settings.cap("drone_home"), Settings.cap("mount")])
+	_help.set_text("[Hiiri sivulle] tai %s käänny   %s ylös   %s alas   %s täysi kaasu\n%s kuva   %s etsin   %s Santtu kotiin   %s laskeudu" % [
+		Settings.pair("bell", "interact"), Settings.cap("jump"), Settings.cap("drone_down"), Settings.cap("sprint"),
+		Settings.cap("drone_photo", "Hiiri vasen"), Settings.cap("camera"), Settings.cap("drone_home"), Settings.cap("mount")])
 	_thumb = TextureRect.new()
 	_thumb.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_thumb.offset_left = 76

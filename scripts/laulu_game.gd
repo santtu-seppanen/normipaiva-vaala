@@ -105,7 +105,7 @@ func _ready() -> void:
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)
-	_keys.set_text("[Hiiri] tai %s ääni ylös ja alas · [Välilyönti] tai hiiren nappi laulaa · päästä ja hengitä · %s lopeta" % [
+	_keys.set_text("[Hiiri pystyyn] tai %s ääni ylös ja alas   [Hiiri vasen / Välilyönti] laulaa, päästä ja hengitä   %s lopeta" % [
 		Settings.pair("forward", "back"), Lopetus.cap()])
 	_vanha_hiiri = Input.mouse_mode
 	CamCtl.free_mouse = true
