@@ -3618,46 +3618,52 @@ func _mopo_menu(open: bool) -> void:
 
 ## Ohjattava hahmo: sisätiloissa sisätilan oma kävelijä, muuten pelaaja (ulkona odottava kävelijä ei liiku).
 func _active_walker() -> CharacterBody3D:
+	if state == "in_kajaani":
+		return kajaani.walker
+	var s := _sisatila()
+	return s.walker if s != null else player
+
+
+## Sisätila, jossa pelaaja on, tai null ulkona ja Kajaanin kadulla.
+func _sisatila() -> Node3D:
 	match state:
 		"in_shop":
-			return interior.walker
+			return interior
 		"in_siitari":
-			return siitari_int.walker
+			return siitari_int
 		"in_apteekki":
-			return apteekki_int.walker
+			return apteekki_int
 		"in_urheilutalo":
-			return urheilutalo_int.walker
+			return urheilutalo_int
 		"in_asema":
-			return asema_int.walker
+			return asema_int
 		"in_taneli":
-			return taneli_int.walker
+			return taneli_int
 		"in_retki":
-			return retki_int.walker
-		"in_kajaani":
-			return kajaani.walker
+			return retki_int
 		"in_linja":
-			return linja_int.walker
+			return linja_int
 		"in_kbaari":
-			return kbaari_int.walker
+			return kbaari_int
 		"in_valjus":
-			return valjus_int.walker
+			return valjus_int
 		"in_kirjasto":
-			return kirjasto_int.walker
+			return kirjasto_int
 		"in_kino":
-			return kino_int.walker
+			return kino_int
 		"in_sisu":
-			return sisu_int.walker
+			return sisu_int
 		"in_museo":
-			return museo_int.walker
+			return museo_int
 		"in_bandi":
-			return bandi_int.walker
+			return bandi_int
 		"in_kamppa":
-			return kamppa_int.walker
+			return kamppa_int
 		"in_talo":
-			return talo_int.walker
+			return talo_int
 		"in_mokki":
-			return mokki_int.walker
-	return player
+			return mokki_int
+	return null
 
 
 ## Sisätilat ja Kajaanin kävely (tila "in_*"), joissa hahmo kävelee vapaasti (_indoor_eat, esc_valikko_ok).
@@ -23255,11 +23261,13 @@ func _minigame_open() -> bool:
 			return true
 	if _vvaala_peli != null and is_instance_valid(_vvaala_peli):  # Veturitallin salin lapsi
 		return true
-	# Tuvan minipelit (PA-kytkentä, tiskit, rönttöset, MM-radio) ovat tuvan lapsia ja tila pysyy "in_mokki": ilman tätä
-	# häätö tai sammuminen siirsi kuvan kuistille ja peli jäi päälle tupaan.
-	if state == "in_mokki" and mokki_int != null and mokki_int.busy:
+	if _wc_game != null and is_instance_valid(_wc_game):  # huussin lapsi, tila pysyy "ulkona"
 		return true
-	if state == "in_kbaari" and kbaari_int != null and kbaari_int.busy:  # baarin minipelit (tanko, kuristus) ovat baarin lapsia
+	# Sisätilan minipelit (tuvan PA-kytkentä ja tiskit, Siitarin pitsahaaste ja lottoarvonta, filmin liimaus, ATK-kurssi, tanko) ovat
+	# huoneen lapsia ja tila pysyy "in_*": ilman tätä häätö tai sammuminen siirsi kuvan ulos ja peli jäi päälle huoneeseen.
+	# busy on jokaisessa huoneessa tosi vain pelin tai näytellyn hetken ajan.
+	var huone := _sisatila()
+	if huone != null and huone.get("busy") == true:
 		return true
 	var lapset := get_children()
 	if retki_int != null and is_instance_valid(retki_int):  # kuvakirkon etsintä on kirkkosalin lapsi
@@ -23915,7 +23923,7 @@ func _maybe_screenshot() -> void:
 			get_tree().quit()
 			return
 		"tarina_arki", "alku_logiikka", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "laavu_makkara", "sisasauna", \
-				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
+				"tynnyri_ajo", "kaisua_ajo", "teot", "jarkkari_piha", "kamerat", "pidatys", "mokki_raja", "paikkaviestit", "viestit_kello", "ajoneuvot", "kamera_nakyma", "lennokit", "kajaani_ovet", "kajaani_tilat", "puut_tiella", "sammuminen_peleissa", "santun_neuvot", "tarinaviat", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "kohtauskuvat", "heina_kohtaus", "nurmi_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "porukka", "porukka_golf", "yovahti", "neittavan_open", "tuparit", "katuvalot", "cutscenet":
 			# Luku 1 Arki (#161): tarina_arki = logiikka (tools/testit/tarina_arki.gd), alku_logiikka = ensimmäisen illan ja
 			# heippalapun tarkistukset (tools/testit/alku_logiikka.gd), arki_kuvat = välikohtausten kuvat
 			# (tools/testit/arki_kuvat.gd, kuvat --shot-kansioon). Korpi-Kallen kantokeikka (#162): kalle_keikka = logiikka
