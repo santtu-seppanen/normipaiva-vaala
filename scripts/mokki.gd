@@ -282,7 +282,8 @@ const BROKEN_HEAT := 0.55
 const BROKEN_SMOKE := 1.8
 ## Viinakätköt mökin ympäröivässä metsässä geokätköjen tapaan: kompassi ja HUD näyttävät lähimmän löytämättömän
 ## kätkön suunnan ja matkan (main.gd _viina_logic). Paikat arvotaan kiinteällä siemenellä (viina_positions);
-## "at" = kiinteä paikka (rosvo: viski Ranta-Rosvon patsaan takana), nämä listan lopussa.
+## "at" = kohteen mukana (rosvo: viski patsaan takana; rosvo_metsa ja laavu_metsa: metsässä VIINA_KAUKO_R:n päässä
+## Ranta-Rosvosta ja tynnyrisaunan laavusta), nämä listan lopussa, viski viimeisenä.
 const VIINA := [
 	{"id": "kossu", "desc": "Koskenkorva 0,5 l", "spot": "kivikasan alta"},
 	{"id": "jallu", "desc": "Jaloviina 0,5 l", "spot": "kaatuneen kuusen juurakosta"},
@@ -290,10 +291,18 @@ const VIINA := [
 	{"id": "salmari", "desc": "Salmiakkikossu 0,5 l", "spot": "kannon kolosta"},
 	{"id": "lakka", "desc": "Lakkalikööri 0,5 l", "spot": "kiven kupeesta"},
 	{"id": "pontikka", "desc": "Pontikkapullo 0,7 l", "spot": "risukasan alta"},
+	{"id": "gini", "desc": "Gini 0,5 l", "spot": "kuusen juurelta Rosvon metsästä", "at": "rosvo_metsa"},
+	{"id": "vodka", "desc": "Vodka 0,5 l", "spot": "sammalkiven alta Rosvon metsästä", "at": "rosvo_metsa"},
+	{"id": "rommi", "desc": "Rommi 0,5 l", "spot": "varpujen seasta Rosvon metsästä", "at": "rosvo_metsa"},
+	{"id": "konjakki", "desc": "Konjakki 0,5 l", "spot": "kiven kolosta tynnyrisaunan metsästä", "at": "laavu_metsa"},
+	{"id": "likoori", "desc": "Mesimarjalikööri 0,5 l", "spot": "kivien alta tynnyrisaunan rannan tuntumasta", "at": "laavu_metsa"},
+	{"id": "punssi", "desc": "Punssi 0,7 l", "spot": "kivikasasta tynnyrisaunan metsästä", "at": "laavu_metsa"},
 	{"id": "viski", "desc": "Viskipullo 0,7 l", "spot": "Ranta-Rosvon takaa", "at": "rosvo"},
 ]
 const VIINA_R := Vector2(45.0, 220.0)  # etäisyys mökistä (min, max)
 const VIINA_GAP := 45.0                # kätköjen väli vähintään
+const VIINA_KAUKO_R := Vector2(22.0, 85.0)  # Rosvon ja laavun metsäkätköt: etäisyys kohteesta
+const VIINA_KAUKO_GAP := 28.0
 
 # Karttageometria (ks. minimap.gd ja paper_map.gd: mökin piha piirretään Neittävä–Vaala-kartalle).
 const YARD_CENTER := Vector2(-2.0, 10.0)
@@ -1536,7 +1545,43 @@ static func viina_positions() -> Array[Vector2]:
 	for c in fixed:
 		if c.at == "rosvo":
 			_viina_pos.append(rosvo_stash())
+		else:
+			_viina_pos.append(_viina_kauko(rng, to_local2(ROSVO_MAP if c.at == "rosvo_metsa" else LAAVU_MAP)))
 	return _viina_pos
+
+
+## Metsäkätkön paikka kohteen c ympärillä: kuivaa metsää tasaisella maalla, ei tiellä, suolla, pellolla eikä rakennuksen vieressä.
+static func _viina_kauko(rng: RandomNumberGenerator, c: Vector2) -> Vector2:
+	for yritys in 4000:
+		var p := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(VIINA_KAUKO_R.x, VIINA_KAUKO_R.y)
+		if in_field(p) or in_bog(p) or _near_building(p, VIINA_WALL_GAP):
+			continue
+		var ok := _viina_pos.all(func(q: Vector2) -> bool: return p.distance_to(q) >= VIINA_KAUKO_GAP)
+		for k in 8:  # vesi ja tie vähintään 5 m päässä, jyrkkä rinne pois
+			var q := p + Vector2.from_angle(k * TAU / 8.0) * 5.0
+			ok = ok and not in_water(q.x, q.y) and _mask(q) == 0 and absf(_dem(q.x, q.y) - _dem(p.x, p.y)) < 1.2
+		if ok:
+			return p
+	push_warning("viinakätkölle ei löytynyt paikkaa")
+	return c + Vector2(VIINA_KAUKO_R.x, 0.0)
+
+
+## Kohteen metsäkätköjen laatikot (vaala.gd _build_north: Neittävän kartta). at = "rosvo_metsa" tai "laavu_metsa".
+func build_viina_rosvo() -> void:
+	_build_viina_kauko("rosvo_metsa")
+
+
+func build_viina_laavu() -> void:
+	_build_viina_kauko("laavu_metsa")
+
+
+func _build_viina_kauko(at: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(at)
+	var pos := viina_positions()
+	for i in pos.size():
+		if VIINA[i].get("at", "") == at:
+			_viina_box(pos[i], rng.randf() * TAU, rng)
 
 
 ## Ranta-Rosvon viskikätkö: patsaan takana (katseesta poispäin), vähän sivussa.
@@ -1550,6 +1595,7 @@ static func rosvo_stash() -> Vector2:
 ## Korpi-Kallen pannun päällä. Santtu merkitsee ne karttaan (main.gd). Hillat kasvavat vain soilla, eikä Santtu kerro
 ## niiden paikkoja. Järjestys on tallennuksessa ("peli/poimitut" on indeksejä): uudet paikat vain listan loppuun.
 const FORAGE_N := 12
+const FORAGE_AUKIO := 5.0  # aukion säde (m): poimija 1,6 m paikasta ja kamera hänen takanaan
 const FORAGE_WEIGHTS := {"puolukka": 0.35, "mustikka": 0.3, "kantarelli": 0.2, "herkkutatti": 0.15}
 const FORAGE_COLORS := {"puolukka": Color(0.8, 0.08, 0.1), "mustikka": Color(0.15, 0.2, 0.55),
 	"kantarelli": Color(0.95, 0.65, 0.1), "herkkutatti": Color(0.5, 0.3, 0.15), "hilla": Color(1.0, 0.55, 0.08)}
@@ -1561,6 +1607,7 @@ static var _forage_pos: Array = []
 static func forage_positions() -> Array:
 	if not _forage_pos.is_empty():
 		return _forage_pos
+	var paikat: Array = []  # valmis lista kerralla: metsää raivataan myös taustasäikeessä
 	var data := map_data()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
@@ -1568,7 +1615,7 @@ static func forage_positions() -> Array:
 	avoid.append_array(viina_positions())
 	var taken: Array = []
 	for tries in 6000:
-		if _forage_pos.size() >= FORAGE_N:
+		if paikat.size() >= FORAGE_N:
 			break
 		var a := rng.randf() * TAU
 		var p := COTTAGE_LOCAL + Vector2(cos(a), sin(a)) * rng.randf_range(35.0, 230.0)
@@ -1594,14 +1641,33 @@ static func forage_positions() -> Array:
 				kind = k
 				break
 		taken.append(p)
-		_forage_pos.append([p, kind])
-	_lisaa_paikkoja("herkkutatti", TATTI_N, 5151, avoid + taken)
-	_lisaa_paikkoja("hilla", HILLA_N, 5152, avoid + taken)
-	return _forage_pos
+		paikat.append([p, kind])
+	_lisaa_paikkoja(paikat, "herkkutatti", TATTI_N, 5151, avoid + taken)
+	_lisaa_paikkoja(paikat, "hilla", HILLA_N, 5152, avoid + taken)
+	for f: Array in paikat:
+		f[0] = _pois_tilan_pihasta(f[0])
+	_forage_pos = paikat
+	return paikat
+
+
+## Kaisuan tila on rakennettu arvonnan jälkeen: sen pihaan osunut paikka (konevajan lattia) siirtyy lähimpään metsään 18 m pihan
+## ulkopuolelle (välissä on niittyä). Muut paikat ja järjestys eivät muutu (tallennus viittaa niihin numerolla).
+static func _pois_tilan_pihasta(p: Vector2) -> Vector2:
+	var pihassa := func(q: Vector2, vara: float) -> bool:
+		return KAISUA_YARD.any(func(y: Array) -> bool: return q.distance_to(y[0]) < float(y[1]) + vara)
+	if not pihassa.call(p, 0.0):
+		return p
+	for k in range(2, 30):
+		for a in 24:
+			var q := p + Vector2.from_angle(TAU * a / 24.0) * k * 3.0
+			if not pihassa.call(q, 18.0) and _mask(q) == 0 and not in_water(q.x, q.y) and not in_field(q) and not in_bog(q) \
+					and in_area(q.x, q.y, 25.0) and not _near_building(q, 8.0):
+				return q
+	return p
 
 
 ## Lajin omat paikat: herkkutatit kankaalla lähempänä mökkiä, hillat suolla vähintään 4 m rannasta.
-static func _lisaa_paikkoja(kind: String, n: int, siemen: int, avoid: Array) -> void:
+static func _lisaa_paikkoja(paikat: Array, kind: String, n: int, siemen: int, avoid: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = siemen
 	var suolla := kind == "hilla"
@@ -1619,7 +1685,7 @@ static func _lisaa_paikkoja(kind: String, n: int, siemen: int, avoid: Array) -> 
 		if varatut.any(func(q: Vector2) -> bool: return p.distance_to(q) < (45.0 if suolla else 28.0)):
 			continue
 		varatut.append(p)
-		_forage_pos.append([p, kind])
+		paikat.append([p, kind])
 		loytyi += 1
 
 
@@ -2250,6 +2316,12 @@ func _lataa_metsa(f: Node3D) -> void:
 func _forest_maa(clear: Dictionary) -> Dictionary:
 	clear["maa"] = ground_h
 	clear["aukiot"] = [[Vector2(TERVA_LOCAL.x, TERVA_LOCAL.z), TERVA_AUKIO], [still_position(), 3.4]]  # tervahauta ja Korpi-Kallen leiri
+	for f: Array in forage_positions():  # marja- ja sienipaikat ovat metsän aukoissa: poimijan kamera ei jää kuusen sisään (V-647)
+		clear.aukiot.append([f[0], FORAGE_AUKIO])
+	var vp := viina_positions()
+	for i in vp.size():  # puu ei kasva Rosvon ja tynnyrisaunan viinakätkön päällä
+		if str(VIINA[i].get("at", "")).ends_with("_metsa"):
+			clear["aukiot"].append([vp[i], 1.2])
 	return clear
 
 
@@ -2756,7 +2828,7 @@ func _build_summer_kitchen() -> void:
 	add_child(pino)
 	_halot_avoin = MeshInstance3D.new()
 	_halot_avoin.position = Vector3(0.83, 0, 0)
-	_halot_avoin.material_override = B.vcol_srgb_mat()
+	_halot_avoin.material_override = Halkopino.aine()
 	pino.add_child(_halot_avoin)
 	for z: float in [-0.12, 0.12]:  # aluspuut näkyvät, kun aloitettu osa on loppu
 		B.mesh(pino, B.cyl(Halkopino.ALUSPUU / 2.0, Halkopino.ALUSPUU / 2.0, 0.8, 8), Vector3(1.28, Halkopino.ALUSPUU / 2.0, z), Halkopino.KAARNA.darkened(0.2), Vector3(0, 0, 90))

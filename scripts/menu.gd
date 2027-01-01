@@ -17,6 +17,8 @@ var _root: Control
 var _panel: PanelContainer
 var _box: VBoxContainer
 var _mode := ""  # main | pause
+var _sivu_ms := 0  # milloin näkyvä sivu aukesi
+const KAKSOISKLIKKAUS_MS := 450
 var _menu_cam: Camera3D
 var _cam_t := 0.0
 var _capture := {}  # näppäinasetus odottaa painallusta: {row, slot}
@@ -157,9 +159,8 @@ func open_main() -> void:
 	_button("Asetukset", func() -> void: _settings("sub_main"))
 	_button("Tekijät", func() -> void: _credits("sub_main"))
 	# Selaimessa peliä ei voi sulkea: "Lopeta" pysäytti moottorin, ja sivulle jäi valikon kuva, joka ei vastaa mihinkään.
-	# Se oli lisäksi samassa kohdassa kuin alavalikon "Takaisin", joten kaksoisklikkaus osui siihen.
 	if not OS.has_feature("web"):
-		_button("Lopeta", game.lopeta_peli)
+		_button("Lopeta", _lopeta)
 	if lataa and not odottaa_valintaa and not game.esirakennus:
 		_box.add_child(_label("Maailma latautuu taustalla…", 16, Color(0.75, 0.75, 0.75)))
 	_paivitykset_valikkoon()
@@ -198,6 +199,11 @@ func kun_valmis(cb: Callable, uudelleen := false) -> void:
 	if odottaa_valintaa:
 		odottaa_valintaa = false
 		valittu.emit()  # main.gd aloittaa rakennuksen latausruudussa
+
+
+## Onko pelaaja jo valinnut ja odottaa latausta ("Ladataan…")?
+func odottaa_maailmaa() -> bool:
+	return _odottava.is_valid()
 
 
 ## Ennakkovalikko: maailma on rakennettu. Kamera kiertämään ja peli tauolle; valikko pysyy peittävänä loppuun asti.
@@ -240,7 +246,13 @@ func open_pause(saved := false) -> void:
 			game._save_game()  # päävalikon "Jatka peliä" jatkaa tästä
 		get_tree().reload_current_scene())
 	if not OS.has_feature("web"):
-		_button("Lopeta peli", game.lopeta_peli)
+		_button("Lopeta peli", _lopeta)
+
+
+## "Lopeta" on samassa kohdassa kuin alavalikon "Takaisin", joten sen kaksoisklikkaus sulki pelin: vasta auennut sivu ei lopeta.
+func _lopeta() -> void:
+	if Time.get_ticks_msec() - _sivu_ms >= KAKSOISKLIKKAUS_MS:
+		game.lopeta_peli()
 
 
 func close() -> void:
@@ -639,13 +651,23 @@ func _settings(from: String) -> void:
 	_slider(a, "Tehosteet", "vol_sfx", 0.0, 1.0, 0.05, "%d %%", 100.0)
 	_slider(a, "Ympäristö", "vol_ambience", 0.0, 1.0, 0.05, "%d %%", 100.0)
 	_slider(a, "Musiikki", "vol_music", 0.0, 1.0, 0.05, "%d %%", 100.0)
-	var c := _tab(tabs, "Ohjaus")
-	_slider(c, "Hiiren herkkyys", "mouse_sens", 0.3, 3.0, 0.1, "%.1f", 1.0)
+	var c := _vieriva(_tab(tabs, "Ohjaus"))
+	_otsikko(c, "Hiiri")
+	_slider(c, "Herkkyys: 3. persoona", "mouse_sens", 0.3, 3.0, 0.1, "%.1f", 1.0)
+	_slider(c, "Herkkyys: 1. persoona ja tähtäys", "mouse_sens_fps", 0.3, 3.0, 0.1, "%.1f", 1.0)
 	_check(c, "Käänteinen pystyakseli", "invert_y")
 	_check(c, "Hiiri kääntää kameraa", "mouse_look")
-	_check(c, "Hiiri ohjaa kulkusuuntaa (FPS-tyyli)", "mouse_steer")
-	_check(c, "Sisätiloissa hiiri ohjaa kulkusuuntaa", "mouse_steer_indoor")
-	_check(c, "Kamera palaa itsestään taakse", "auto_recenter")
+	_otsikko(c, "Jalan")
+	_option(c, "Kävely", Settings.KAVELY, Settings.get_v("walk_mode"), func(i: int) -> void: Settings.set_v("walk_mode", i))
+	_option(c, "Juoksu", Settings.JUOKSU, int(Settings.get_v("run_toggle")), func(i: int) -> void: Settings.set_v("run_toggle", i == 1))
+	_check(c, "Kamera palaa taakse kävellessä", "auto_recenter_walk")
+	_check(c, "Sisätiloissa hiiri kääntää hahmoa", "mouse_steer_indoor")
+	_otsikko(c, "Ajoneuvot")
+	_option(c, "Hiiri ajossa", Settings.HIIRI_AJOSSA, int(Settings.get_v("mouse_drive")), func(i: int) -> void: Settings.set_v("mouse_drive", i == 1))
+	_check(c, "Kamera palaa taakse ajossa", "auto_recenter")
+	for h in c.get_children():  # säätimet samaan sarakkeeseen pisimmän nimen mukaan
+		if h is HBoxContainer:
+			(h.get_child(0) as Label).custom_minimum_size.x = 290.0
 	_keys_tab(tabs)
 	if Paivitys.kaytossa():
 		_paivitys_valilehti(tabs, from)
@@ -658,7 +680,7 @@ func _keys_tab(tabs: TabContainer) -> void:
 	_capture = {}
 	_key_buttons.clear()
 	_key_note = _label("Napsauta paikkaa ja paina uutta näppäintä tai hiiren nappia. Esc peruu, oikea klikkaus tyhjentää. "
-		+ "Sama näppäin voi olla vain yhdessä kohdassa. Hiiren napit toimivat, kun hiiri on lukittu peliin.", 15,
+		+ "Sama näppäin voi olla vain yhdessä kohdassa (paitsi kävelyssä ja ajossa tai kopterissa). Hiiren napit toimivat, kun hiiri on lukittu peliin.", 15,
 		Color(0.85, 0.85, 0.85))
 	_key_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_key_note.custom_minimum_size = Vector2(520, 0)
@@ -739,6 +761,7 @@ func _show() -> void:
 
 func _clear() -> void:
 	_capture = {}
+	_sivu_ms = Time.get_ticks_msec()
 	for ch in _root.get_children():
 		ch.queue_free()
 	var dim := ColorRect.new()
@@ -834,6 +857,20 @@ func _tab(tabs: TabContainer, name: String) -> VBoxContainer:
 	return v
 
 
+## Vierivä lista välilehdelle, jossa on paljon rivejä.
+func _vieriva(valilehti: VBoxContainer) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.follow_focus = true
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	valilehti.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 10)
+	sc.add_child(v)
+	return v
+
+
 func _row(parent: Control, text: String) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
@@ -843,6 +880,10 @@ func _row(parent: Control, text: String) -> HBoxContainer:
 	h.add_child(l)
 	parent.add_child(h)
 	return h
+
+
+func _otsikko(parent: Control, text: String) -> void:
+	parent.add_child(_label(text, 16, YELLOW))
 
 
 func _check(parent: Control, text: String, key: String) -> void:

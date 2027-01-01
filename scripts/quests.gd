@@ -21,7 +21,7 @@ const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 ## parametriksi (tynnyrisauna.gd korjattu, mopo_avaimet_ehto), jotta testit voivat kokeilla vanhaa käytöstä.
 const TYNNYRI_VALIAIKAINEN := false
 ## Näytöksen 2 luvun paikalla näytöksessä 1 (mopo lukossa, #160).
-const MOPO_LUKKO_RIVI := "Mopon avaimet on Santulla. Tee hommia, niin hän luottaa."
+const MOPO_LUKKO_RIVI := "Mopon avaimet on Santulla. Ne saa, kun Arki, Kaisua ja tynnyrisauna on tehty."
 ## Luku 2 Kaisua (#163): vapaaehtoinen lisäketju heinäketjun päälle ("|" sitoo löysemmin kuin "&", ks. check).
 const KETJU_TOINEN := "first:maatila_kaisua_puinti&first:maatila_kaisua_kuivuri|first:maatila_kaisua_kynto&first:maatila_kaisua_kivet&first:maatila_kaisua_aestys&first:maatila_kaisua_kylvo"
 
@@ -300,7 +300,7 @@ const SIDE := [
 	{"id": "santtu5", "title": "Viisi tähteä Santulta", "text": "Santtu arvostelee päivän hommat. Täydet tähdet tarvitaan.",
 		"known": "firstp:homma_|flag:heippalappu", "done": "flag:santtu_5",
 		"idea": "Santtu kattoo päivän hommat tarkkaan ja antaa tähtiä. Viis tähteä, se ois jotain."},
-	{"id": "viinakatkot", "title": "Mökin viinakätköt", "text": "Mökin metsissä on vanhoja viinakätköjä.",
+	{"id": "viinakatkot", "title": "Neittävän viinakätköt", "text": "Mökin metsissä, Ranta-Rosvon ympärillä ja Keskimmäisen tynnyrisaunan lähellä on vanhoja viinakätköjä.",
 		"known": "first:viinakatko", "done": "flag:viina_all", "progress": "viinakatkot",
 		"idea": "Lokikirjassa on muitakin nimiä. Mökin metsissä on näitä kätköjä enemmänkin."},
 	{"id": "asemakatkot", "title": "Aseman rahakätköt", "text": "Odotussalin juopot ja narkkarit tietää kätköjen paikat hörppyä vastaan.",
@@ -475,16 +475,14 @@ static func hommat_ehto(reviews: Array) -> Dictionary:
 	return {"paivat": paiva.size(), "hyvat": hyvat, "ok": paiva.size() >= 3 and hyvat >= 2}
 
 
-## Mopon avainten ehto (#160): luvut 1–3 tehty ja luottamus >= RAJA_MOPO. Palauttaa syyn: "ok", "luvut" tai
-## "luottamus" (main.gd valitsee Santun repliikin syyn mukaan). Tynnyrisauna lasketaan tehdyksi, kun valiaikainen.
+## Mopon avainten ehto (#160): luvut 1–3 tehty ("ok"), muuten "luvut". Luottamusta ei vaadita: pihahommat eivät portita
+## tarinaa luvun 1 jälkeen. Tynnyrisauna lasketaan tehdyksi, kun valiaikainen.
 func mopo_avaimet_ehto(firsts: Array, flag: Callable, valiaikainen := TYNNYRI_VALIAIKAINEN) -> String:
 	for ch in CHAPTERS:
 		if ch.id in ["luku2", "luku7"] and not luku_tehty(ch, firsts, flag):
 			return "luvut"
 	if not (valiaikainen or tarina.lippu("tynnyrisauna_tehty")):
 		return "luvut"
-	if tarina.arvo("luottamus") < Luottamus.RAJA_MOPO:
-		return "luottamus"
 	return "ok"
 
 
@@ -593,13 +591,53 @@ func seuraava_vinkki(firsts: Array, flag: Callable, ohita: Array = []) -> String
 		return st.text + ("" if neuvo == "" else " " + neuvo)
 	if not ohita.is_empty() and not active_step(firsts, flag).is_empty():
 		return "Tämän päivän hommat on tehty. Nuku yö, aamulla jatketaan."
-	if tarina.naytos == 1:
-		match mopo_avaimet_ehto(firsts, flag):
-			"ok":
-				return "Jututa Santtua: mopon avaimet odottaa."
-			"luottamus":
-				return "Santtu ei vielä anna mopoa. Tee pihahommia hyvin, niin luottamus kasvaa."
+	if tarina.naytos == 1 and mopo_avaimet_ehto(firsts, flag) == "ok":
+		return "Jututa Santtua: mopon avaimet odottaa."
 	return "Päätarinassa ei ole nyt mitään tekemättä."
+
+
+## Ruudun tavoiterivi (main.gd _update_hud): tarinan seuraava askel lyhyesti, aina yksi. Jokaisella pääpolun pakollisella
+## vaiheella on teksti (testi tarina_ruutu). Kuulematon vihje = mene puhumaan (TAVOITE_PUHU).
+const TAVOITE := {
+	"santtu": "Puhu Santulle", "esittely": "Puhu Santulle", "halko": "Kanna halot nuotiolle", "kahvi": "Keitä iltakahvit ja vie Santulle",
+	"kalja": "Istu vieraan kannolle kalja kädessä", "yo": "Nuku yö tuvassa", "hommat": "Tee Santun pihahommat",
+	"sauna": "Korjaa savusauna", "loylyt": "Lämmitä savusauna ja mene löylyihin",
+	"m_kaisua": "Käy Kaisuan isännän puheilla", "m_niitto": "Niitä Kaisuan heinäpelto", "m_karhous": "Karhota heinä Kaisualla",
+	"m_paalaus": "Paalaa heinä Kaisualla", "m_latoon": "Vie paalit Kaisuan latoon", "m_paalikauppa": "Vie Raijalle paali lehmille",
+	"t_alku": "Puhu Santulle", "t_terva": "Polta 20 l tervaa tervahaudalla", "t_laudat": "Sahaa 12 lautaa mökin sahapukilla",
+	"t_vanteet": "Hae tynnyrinvanteet Kaisualta", "t_kuljetus": "Pyydä Kaisuan isännältä kuljetus laavulle",
+	"t_korjaus": "Korjaa tynnyrisauna laavulla", "t_loylyt": "Tynnyrisaunan ensilöylyt Santun kanssa",
+	"siitari": "Aja mopolla Siitariin Vaalaan", "lava": "Mene tansseihin Oulujärven lavalle",
+	"kiihdytys": "Voita mopopojat Zabukin kiihdytyksessä", "v_tyokkari": "Mene työkkärin jonoon aamulla klo 8",
+	"v_helena": "Käy illalla aseman laiturilla", "v_talbot": "Korjaa ja maalaa amisten Talbot", "v_turnajaiset": "Haasta sankkopääritari turnajaisiin",
+	"h_laituri": "Tapaa Helena aseman laiturilla illalla", "h_duetto": "Laula Helenan kanssa Siitarissa illalla",
+	"h_valssi": "Vie Helena lavalle valssille", "h_paapeli": "Vie Helena mopolla Paapeliin", "h_lupaus": "Puhu Helenalle ennen lähtöä",
+	"k_avain": "Hanki oma kämppä Vaalasta", "k_muutto": "Muuta omaan kämppään", "k_kajaani": "Vastaa kämpän puhelimeen",
+	"k7_toimeentulo": "Hanki toimeentulo Kajaanista", "k7_asunto": "Etsi asunto Kajaanista",
+	"m8_raha": "Kerää 200 mk muuttorahaa", "m8_muutto": "Muuta Kajaanin kämppään", "m8_aamu": "Herää uuteen kotiin",
+}
+const TAVOITE_PUHU := {"santtu": "Puhu Santulle", "siitari": "Puhu Siitarin väelle", "nuoret": "Puhu mopopojille Zabukin pihalla"}
+
+
+## lista = päivän hommalista luvussa 1 [käynnissä, tehty, kaikki]. Palauttaa "" , kun tarinassa ei ole avointa askelta.
+func tavoite(firsts: Array, flag: Callable, lista: Array = [false, 0, 0]) -> String:
+	var avoimet: Array = open_steps(firsts, flag).filter(func(a: Array) -> bool:
+		return not a[0].get("parallel", false) and not a[1].get("optional", false)).map(func(a: Array) -> Dictionary: return a[1])
+	var hommat: bool = avoimet.any(func(st: Dictionary) -> bool: return st.id == "hommat")
+	if hommat and lista[0] and int(lista[1]) < int(lista[2]):
+		return "Santun pihahommat %d / %d" % [lista[1], lista[2]]
+	for st: Dictionary in avoimet:
+		if st.id == "hommat":
+			continue
+		var h: String = st.get("hint", "")
+		if "|" in h and not heard.has(st.id) and TAVOITE_PUHU.has(h.get_slice("|", 0)):
+			return TAVOITE_PUHU[h.get_slice("|", 0)]
+		return TAVOITE.get(st.id, st.text)
+	if hommat:
+		return TAVOITE.yo  # päivän lista on tehty (tai lappu tulee vasta aamulla)
+	if tarina.naytos == 1 and mopo_avaimet_ehto(firsts, flag) == "ok":
+		return "Kysy Santulta mopon avaimia"
+	return ""
 
 
 ## Vihjeen kuuleminen keskustelussa: palauttaa repliikin, jos puhujalla on avoimen vaiheen vihje.

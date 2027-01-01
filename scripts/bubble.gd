@@ -199,24 +199,32 @@ func _metria_pikselille(cam: Camera3D) -> float:
 		/ get_viewport().get_visible_rect().size.y
 
 
+const PUHUJA := 0.34  # puhujan puolileveys (m): alas siirtyvä kupla menee hahmon viereen, ei vartalon päälle
+
+
 func _avoid_hud(cam: Camera3D, lines: float) -> void:
 	var esteet := hud_rects + lisa_rects
 	var r := _alue(cam, lines)
 	if not esteet.any(func(h: Rect2) -> bool: return r.intersects(h)):
 		return
 	var vp := get_viewport().get_visible_rect()
-	var siirto := vaisto(r, esteet, vp)
 	var per_px := _metria_pikselille(cam)
+	var p := get_parent() as Node3D
+	var siirto := vaisto(r, esteet, vp, cam.unproject_position(p.to_global(rest)).x if p != null else r.get_center().x, PUHUJA / maxf(per_px, 0.0001))
 	global_position += (cam.global_transform.basis.x * siirto.x - cam.global_transform.basis.y * siirto.y) * per_px
 
 
 ## Lyhin siirto (px), jolla kuplan alue r ei osu yhteenkään esteeseen ja pysyy ruudulla (V-751: viestin alta siirretty
 ## kupla jäi toimintovihjeen alle). Reilusti alas siirretty kupla menisi puhujan pään alle ja näyttäisi alempana
-## seisovan hahmon repliikiltä, joten sivulle siirtyminen on silloin parempi. Nolla, jos vapaata paikkaa ei ole.
-static func vaisto(r: Rect2, esteet: Array[Rect2], ruutu: Rect2) -> Vector2:
+## seisovan hahmon repliikiltä, joten sivulle siirtyminen on silloin parempi. Kun sivulla ei ole tilaa esteen vieressä, kupla laskeutuu
+## puhujan viereen pään korkeudelle (V-334; puhuja_x ja puhuja_w: hahmon keskikohta ja puolileveys, px). Nolla, jos vapaata
+## paikkaa ei ole.
+static func vaisto(r: Rect2, esteet: Array[Rect2], ruutu: Rect2, puhuja_x := INF, puhuja_w := 0.0) -> Vector2:
 	var kuva := ruutu.grow(-MARGIN + 1.0).merge(r)
 	var xs := [0.0]
 	var ys := [0.0]
+	if puhuja_w > 0.0:
+		xs.append_array([puhuja_x + puhuja_w - r.position.x, puhuja_x - puhuja_w - r.end.x])
 	for h in esteet:
 		xs.append_array([h.end.x + MARGIN - r.position.x, h.position.x - MARGIN - r.end.x])
 		ys.append_array([h.end.y + MARGIN - r.position.y, h.position.y - MARGIN - r.end.y])
@@ -227,7 +235,8 @@ static func vaisto(r: Rect2, esteet: Array[Rect2], ruutu: Rect2) -> Vector2:
 			var q := Rect2(r.position + Vector2(dx, dy), r.size)
 			if not kuva.encloses(q) or esteet.any(func(h: Rect2) -> bool: return q.intersects(h)):
 				continue
-			var c := absf(dx) + absf(dy) + (400.0 if dy > r.size.y * 0.6 else 0.0)
+			var vieressa := puhuja_w > 0.0 and (q.position.x >= puhuja_x + puhuja_w - 1.0 or q.end.x <= puhuja_x - puhuja_w + 1.0)
+			var c := absf(dx) + absf(dy) + (400.0 if dy > r.size.y * 0.6 and not vieressa else 0.0)
 			if c < hinta:
 				hinta = c
 				paras = Vector2(dx, dy)

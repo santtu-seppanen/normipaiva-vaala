@@ -136,9 +136,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused or _done:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var sens: float = SENS * Settings.get_v("mouse_sens")
+		var sens: float = SENS * Settings.get_v("mouse_sens_fps")
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
-		var rel := Vector2(event.relative.x, event.relative.y * inv) * sens
+		var rel := CamCtl.liike(event) * Vector2(1.0, inv) * sens
 		if mouse_aims and walk_ring != Vector2.ZERO:
 			_yaw = wrapf(_yaw - rel.x, -PI, PI)
 			_pitch = clampf(_pitch - rel.y, pitch_min, pitch_max)

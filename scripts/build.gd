@@ -441,12 +441,12 @@ const LABEL_MAX_FONT := 96
 
 
 ## Epäsäännöllinen, sileä luonnonkivi (säde r, muoto luvusta k): pinta kallio.gdshader.
-static func kivi_mesh(k: int, r: float) -> ArrayMesh:
+static func kivi_mesh(k: int, r: float, tiheys := 22) -> ArrayMesh:
 	var pallo := SphereMesh.new()
 	pallo.radius = 1.0
 	pallo.height = 2.0
-	pallo.radial_segments = 22
-	pallo.rings = 12
+	pallo.radial_segments = tiheys  # satojen kivien parvessa harvempi
+	pallo.rings = maxi(5, tiheys * 12 / 22)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var arr := pallo.get_mesh_arrays()

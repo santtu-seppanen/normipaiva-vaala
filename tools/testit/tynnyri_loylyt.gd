@@ -4,7 +4,7 @@ extends Node
 ## Tarkistaa: L1 Santun valinta korjauksen jälkeen ja luku 3 ei enää väliaikaisesti tehty; L2 ansaittu reitti: saapuminen
 ## (Santtu ja Korpi-Kalle), löylyt ja Santun suora puhe, lippu tynnyrisauna_tehty ja legendaarinen hetki, Kallen kysymys,
 ## kieltäytyminen -> avaimet pihalla, näytös 2 ja ilmoitus; L3 Rosvon pullo: luottamus -5, viskikätkö tyhjä, avaimet vasta
-## seuraavana päivänä; L4 luottamus alle 50: Melekein; L5 varastus: päivällä ei, yöllä naulasta, luottamus -20, kuumuus +10,
+## seuraavana päivänä; L4 matala luottamus ei estä avaimia; L5 varastus: päivällä ei, yöllä naulasta, luottamus -20, kuumuus +10,
 ## avaimet pois naulasta, Santtu muistaa kolmena päivänä. Kuvat shot_dir-kansioon (tl_*).
 
 const Quests := preload("res://scripts/quests.gd")
@@ -378,15 +378,15 @@ func _l3() -> void:
 	_ok(h2 == main.SANTTU_AVAIMET and _t().naytos == 2, "L3 seuraavana päivänä avaimet: '%s'" % h2.left(40))
 
 
-## L4: luottamus alle 50: löylyt käydään, mutta avaimia ei tule.
+## L4: matala luottamus ei estä: löylyjen jälkeen avaimet.
 func _l4() -> void:
 	main._tynnyri_loylyt_loppu()
 	await _frames(10)
 	main._talk_choose("rosvo_ei")
 	await _frames(10)
-	_ok(_t().lippu("tynnyrisauna_tehty") and not _t().lippu("mopo_avaimet") and _t().naytos == 1 and not main.cutscene.busy,
-		"L4 luottamus 40: ei avaimia")
-	_ok(_viestit().contains(main.SANTTU_MELEKEIN), "L4 Melekein: '%s'" % _viestit().right(120))
+	await _kunnes(func() -> bool: return not main.cutscene.busy and main.state == "ulkona", 3000, "L4 avainten loppu")
+	await _frames(20)
+	_ok(_t().lippu("tynnyrisauna_tehty") and _t().lippu("mopo_avaimet") and _t().naytos == 2, "L4 luottamus 40: avaimet tulivat")
 	_ok(main.state == "ulkona" and main.player.controls_enabled, "L4 ohjaus palasi")
 
 

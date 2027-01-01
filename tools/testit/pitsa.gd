@@ -91,6 +91,14 @@ func run() -> void:
 	main._on_siitari_acted("pitsa")
 	await _frames(6)
 	var g = main._pitsa
+	# Sammuminen odottaa pelin loppuun (V-995): ennen kuva siirtyi mökille ja peli jäi päälle Siitariin.
+	var yli0: float = main.tilat.yli
+	main.tilat.yli = main.DayStats.YLI_PASS_OUT + 0.1
+	await _frames(20)
+	_ok(main._drunk_out_t < 0.0 and main.state == "in_siitari", "sammuminen odottaa pitsahaasteen loppuun")
+	main.tilat.yli = yli0
+	if main._drunk_out_t >= 0.0:
+		return
 	_ok(g != null and si.busy and not si.walker.visible, "haaste alkoi")
 	if g == null:
 		return

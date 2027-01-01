@@ -55,6 +55,7 @@ var _bump_t := 0.0
 var _code := Vaala.ROAD
 var _sway_t := 0.0
 var _steer_lag := 0.0
+var _nappi_kaanto := 0.0  # näppäinten pehmennetty kääntö (cam_ctl.gd pehmea)
 var _ohjaus := 0.0  # etupään kulma, rad (+ = vasemmalle)
 var _yank := 0.0
 var _yank_t := 4.0
@@ -123,6 +124,9 @@ func set_carrying(_on: bool) -> void:
 func activate_camera() -> void:
 	_cam.current = true
 	_cam_ready = false
+	if is_inside_tree():  # heti paikalleen kuten on_foot.gd: ei kuvaa vanhasta paikasta ennen fysiikkaruutua
+		_update_camera(0.0)
+		_cam_ready = false
 
 
 ## Getaway-video (#77, rikos/getaway.gd): VHS-C-videokamera teipattuna peltitelineeseen ohjaustangon keskelle,
@@ -268,13 +272,16 @@ func _physics_process(delta: float) -> void:
 	var braking := false
 	if controls_enabled:
 		throttle = Input.get_axis("back", "forward")
-		steer = clampf(Input.get_axis("right", "left") + CamCtl.vehicle_steer(speed), -1.0, 1.0)
+		_nappi_kaanto = CamCtl.pehmea(_nappi_kaanto, Input.get_axis("right", "left"), delta)
+		steer = clampf(_nappi_kaanto + CamCtl.vehicle_steer(speed), -1.0, 1.0)
 		braking = Input.is_action_pressed("brake")
 		if Input.is_action_just_pressed("bell"):
 			if car:
 				Sfx.play("torvi", -4.0)
 			else:
 				Sfx.play("horn", -8.0, 1.8)  # mopon piippari
+	else:
+		_nappi_kaanto = 0.0
 	if controls_enabled and drunk > 0.0 and autopilot == Vector2.INF:
 		var dl := _drunk_inputs(throttle, steer, braking, delta)
 		throttle = dl.x
@@ -362,12 +369,17 @@ func _physics_process(delta: float) -> void:
 	var k := clampf(absf(speed) / (car_max if car else MAX_SPEED), 0.0, 1.0)
 	Moottori.aja(_engine, speed, maxf(throttle, 0.0), delta)
 	_engine.volume_db = move_toward(_engine.volume_db, lerpf(-11.0, -2.0, maxf(k, 0.6 if throttle > 0.0 else 0.0)), 24.0 * delta)
+	_update_camera(delta)
+
+
+func _update_camera(delta: float) -> void:
 	var eye: Vector3 = _rider.to_global(_rider.bone_position("Head")) + Vector3.UP * 0.1
 	# Kännissä kuva huojuu (katse keinuu hitaasti sivulta toiselle).
 	var dd := clampf(drunk * DRUNK_GAIN, 0.0, 1.0)
 	var sway := Vector3(sin(_sway_t * 0.9), sin(_sway_t * 0.55 + 0.7) * 0.4, 0.0) * dd * 0.9
 	if car:
 		eye = global_position + Vector3.UP * 1.6
+	CamCtl.ajossa = true
 	CamCtl.update_camera(_cam, self, eye, 8.5 if car else 5.2, 3.4 if car else 2.4, absf(speed) > 1.0, delta, not _cam_ready, sway)
 	_cam_ready = true
 

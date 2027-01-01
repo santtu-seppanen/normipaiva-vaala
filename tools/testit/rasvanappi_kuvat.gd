@@ -243,8 +243,8 @@ func _run() -> void:
 		print("TESTI VIKA FPS-näkymässä W ei konttaa katsesuuntaan")
 	# Hiiriohjaus (asetus "hiiri ohjaa kulkusuuntaa"): hiiri lukitaan, sivuliike kääntää, pystyliike kallistaa
 	# katsetta, D konttaa sivuttain oikealle.
-	var old_steer: bool = Settings.values.get("mouse_steer", false)
-	Settings.values["mouse_steer"] = true
+	var old_tapa: int = Settings.values["walk_mode"]
+	Settings.values["walk_mode"] = 2
 	await get_tree().process_frame
 	await get_tree().process_frame
 	print("RASVA hiiri lukittu %s, need_mouse %s" % [g._mouse_on, CamCtl.need_mouse])
@@ -266,7 +266,7 @@ func _run() -> void:
 	print("RASVA hiiri D: liike %s, oikea %s" % [liike, oikea])
 	if liike.length() < 0.03 or liike.normalized().dot(oikea) < 0.9:
 		print("TESTI VIKA hiiriohjauksessa D ei konttaa sivuttain oikealle")
-	Settings.values["mouse_steer"] = old_steer
+	Settings.values["walk_mode"] = old_tapa
 	g._hall.fps_pitch = -0.16
 	g._hall.set_fps(false)
 	g.fps_valinta = false

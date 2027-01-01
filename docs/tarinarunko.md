@@ -94,11 +94,10 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 - **Mopon lukko (#160): näytös on lukko.** Näytöksessä 1 mopoon ei nouse ("Mopo on mun. Ansaitse se."), Santun
   lavakyyti ei käynnisty, eivätkä taksiretket tai juna lähde ("Ilman mopoa ei pääse Paapelista mihinkään."). Häätö vie yöksi
   Kaisuan latoon (ei Gasthausiin), ja sammuminen ja WASTED herättävät mökin kuistilta. Päiväkirjassa "4. Vaala" näkyy vain
-  rivillä "Mopon avaimet on Santulla. Tee hommia, niin hän luottaa.", eikä Santtu vihjaa Vaalasta.
-- **Avainten ehto** on yksi funktio `quests.mopo_avaimet_ehto` (syy `"ok"`, `"luvut"` tai `"luottamus"`): luvut 1. Arki ja
-  2. Kaisua tehty, 3. Tynnyrisauna tehty ja luottamus ≥ `Luottamus.RAJA_MOPO` (50). Santtu laskee sen jutellessa: ehto
-  täynnä -> avaimet kerran (lippu `mopo_avaimet`, näytös 2); luvut tehty mutta luottamus alle 50 -> "Melekein. Vielä pari
-  päivää hommia." (kerran päivässä).
+  rivillä "Mopon avaimet on Santulla. Ne saa, kun Arki, Kaisua ja tynnyrisauna on tehty.", eikä Santtu vihjaa Vaalasta.
+- **Avainten ehto** on yksi funktio `quests.mopo_avaimet_ehto` (syy `"ok"` tai `"luvut"`): luvut 1. Arki ja
+  2. Kaisua tehty, 3. Tynnyrisauna tehty. Luottamusta ei vaadita (2027-01-01: pihahommat eivät portita tarinaa luvun 1 jälkeen). Santtu laskee sen jutellessa: ehto
+  täynnä -> avaimet kerran (lippu `mopo_avaimet`, näytös 2).
 - **Luku 3 avaimiin (#166):** `quests.TYNNYRI_VALIAIKAINEN = false`: luku 3 on tehty vasta lipulla `tynnyrisauna_tehty`
   (ensilöylyt). Avainten jälkeen kerrotaan näytöksen vaihtuminen ("NÄYTÖS II VAALA") ja päiväkirjan uusi luku. Jos avaimet
   varastetaan kesken luvun 3 (Santun vihje kuultu), sen voi tehdä loppuun näytöksessä 2 (tarvikkeet, kuljetus, korjaus ja
@@ -241,17 +240,16 @@ Sitten löylyt (`sauna_relax`, tynnyrisaunan asettelu) Santun kanssa, ja Santun 
 lähdetäänkö Rosvon pullolle. Lähtö: lippu `tynnyri_rosvo`, luottamus −5 (kerran), Rosvon viskikätkö tyhjä (juotiin), humala ja
 ilta kuluu; Santtu antaa avaimet aikaisintaan seuraavana päivänä jutellessa. Kieltäytyminen: jos ehto on täynnä, välianimaatio
 mökin takana mopon luona: Santtu ojentaa avaimet ("Nyt sää oot valmis.") ja otsikko "NÄYTÖS II: VAALA"; muuten Santun syy
-("Melekein..." tai hommat kesken). Testi `tools/testit/aja.sh scene tynnyri_loylyt`.
+(luvut kesken). Testi `tools/testit/aja.sh scene tynnyri_loylyt`.
 
-**Ehdot näytöksen loppuun (mopon avaimet):** luvut 1–3 tehty ja Santun luottamus ≥ 50. Jos luottamus on alempi, Santtu
-sanoo: "Melekein. Vielä pari päivää hommia." Mopon voi myös **varastaa** (avaimet kuistin naulasta yöllä): Vaala aukeaa
+**Ehdot näytöksen loppuun (mopon avaimet):** luvut 1–3 tehty. Mopon voi myös **varastaa** (avaimet kuistin naulasta yöllä): Vaala aukeaa
 heti, mutta luottamus putoaa 20 ja kuumuus nousee 10. Kenenkään ei ole pakko olla kiltti. Pelissä (#166) avaimet roikkuvat kuistin
 seinän naulassa penkin yllä (`Mokki.AVAIN_NAULA`); päivällä "Santtu näkee pihalle", yöllä 22–05 E ottaa ne (liput
 `mopo_varastettu`, `mopo_avaimet`, näytös 2). Santtu muistaa: tervehdys kolmena päivänä (`TynnyriSauna.SANTTU_VARKAUS`).
 
 **Kesto ja luottamus (#167):** `tarina_paapeli` laskee tyypillisen pelin luottamuksen päivä päivältä (hommat 3–4★ joka
 päivä, savusauna, kaksi Kaisuan ketjua, totuus emännälle, tervahauta kolmena päivänä, rehellinen ansio joka toinen päivä,
-tynnyrisaunan korjaus +5 ja ensilöylyt +8): 0, 5, 17, 25, 35, 45, 58, eli avaimet päivänä 7, kun luvut ovat valmiit
+tynnyrisaunan korjaus +5 ja ensilöylyt +8): 0, 5, 17, 25, 35, 45, 58, ja avaimet tulevat päivänä 7, kun luvut ovat valmiit
 (tavoite 5–7, testi tarkistaa). Ennen tynnyrisaunan luottamusta avaimet tulivat vasta päivänä 8.
 
 **Rahat (#167, V-251):** näytöksessä I ei ole pakollisia menoja: Santtu majoittaa, nälkä on vain yksi päivän arvotuista
@@ -487,7 +485,7 @@ vain osa sitä, mistä lähdettiin. Lapsia ei ole tarinassa.
 
 Mitä nykyiseen peliin pitää muuttaa:
 
-1. **Mopon lukitus** *tehty (#160):* avaimet Santulla, kunnes luvut 1–3 on tehty ja luottamus ≥ 50 (luku 3 väliaikaisesti
+1. **Mopon lukitus** *tehty (#160):* avaimet Santulla, kunnes luvut 1–3 on tehty (luku 3 väliaikaisesti
    tehdyksi vain ennen #166:ta). Häätö näytöksessä I vie yöksi Kaisuan latoon. Näytöksen nostavat Santun avaimet
    (`_anna_avaimet`), varastus naulasta yöllä (#166), vanha tallennus (`quests.sync`) ja huijauskoodit `vaala` ja `kajaani`
    (jälkimmäinen suoraan näytökseen III).
@@ -520,7 +518,8 @@ Mitä nykyiseen peliin pitää muuttaa:
    jo avattu pysyy auki, ja tekemättömät Paapelin luvut näkyvät ohitettuina.
 5. **Sankarin peli (6.12.):** alkuperäinen Normipäivä GitHubissa; tämä on jatko-osa. Näkyy alkuvälianimaatiossa (tehty),
    Vaalan levykkeessä "NORMIPÄIVÄ v0.1" ja lopussa 6.
-6. **Santun luottamus alkaa 0:sta (8.12.)**, joten mopon avaimet (≥ 50) pitää ansaita.
+6. **Santun luottamus alkaa 0:sta (8.12.)**. Mopon avaimiin sitä ei vaadita (1.1.2027): luvut 1–3 riittävät. Santun hommat ovat
+   tarinaa vain luvussa 1, ja Kaisuan auettua ne ovat vapaaehtoisia (rahaa ja mainetta). Ruudulla on vain seuraava askel.
 7. **Kämpän sisätila (12.12.):** Vaalan kämppään tulee oma sisätila (`kamppa_interior.gd`), kolmena versiona (Kiertotie,
    Gasthausin huone, aseman yläkerta).
 8. **Loppujen järjestys ja aukot (13.12., V-263 (2) ja (5)):** järjestys 1, 2, 3, 7, 6, 4, 5: salainen ennen

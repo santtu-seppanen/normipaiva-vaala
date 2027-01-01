@@ -17,6 +17,9 @@ const RUN := 5.4
 ## Juoksu kuluttaa kuntoa hitaammin kuin pyörän spurtti: täydellä kunnolla jaksaa juosta noin 20 s.
 const RUN_DRAIN := 5.0
 const TURN := 2.6
+## Kameran suuntaan kuljettaessa (cam_ctl.gd kameran_suuntaan) hahmo kääntyy kulkusuuntaan: 1/s, puolikäännös noin 0,3 s.
+const KAANNOS := 10.0
+const KAANNOS_KUORMA := 4.0  # ruohonleikkuri tai kivi käsissä
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const KIILA_VAUHTI := 2.0  # kiilautuneen putoamisvauhti ei kasva tästä (V-687)
@@ -104,15 +107,24 @@ func _ready() -> void:
 	add_child(_cam)
 
 
+## Kamera päälle ja heti paikalleen. Muuten se siirtyisi vasta seuraavassa fysiikkaruudussa, ja väliin jäisi kuva vanhasta
+## paikasta: uuden pelin alussa harmaa ruutu 8,5 km maan alta, kunnes pihan ensimmäinen kuva oli piirretty.
 func activate_camera() -> void:
 	_cam.current = true
-	_cam_ready = false
+	kamera_paikalleen()
 
 
-## Kamera heti seuraamaan pelaajaa, vaikka peli on tauolla (main.gd _piirra_piha).
 func kamera_paikalleen() -> void:
-	_update_camera(0.0)
+	if is_inside_tree():
+		_update_camera(0.0)
 	_cam_ready = false
+
+
+## Alun paikka maan pintaan (main.gd _ready, peli tauolla): hahmo ei putoa 0,3 m pelin ensimmäisillä ruuduilla.
+func laske_maahan() -> void:
+	move_and_collide(Vector3.DOWN * 0.6)
+	_ilmassa = 0.0
+	_body.play("Idle", 0.0)
 
 
 func _process(delta: float) -> void:
@@ -283,13 +295,17 @@ func _physics_process(delta: float) -> void:
 	var strafe := 0.0
 	var running := false
 	var jump_pressed := false
+	var kameraan := false  # kulku kameran suuntaan, hahmo kääntyy itse
 	if controls_enabled:
 		throttle = Input.get_axis("back", "forward")
 		steer = Input.get_axis("right", "left")
-		running = Input.is_action_pressed("sprint") and throttle > 0.0 and not exhausted and not no_run and not no_sprint
-		jump_pressed = Input.is_action_just_pressed("jump") and pose == ""
+		kameraan = not CamCtl.steering() and CamCtl.kameran_suuntaan()
+		var juoksu := CamCtl.juoksee(throttle != 0.0 or steer != 0.0)
+		running = juoksu and (throttle > 0.0 or (kameraan and (throttle != 0.0 or steer != 0.0))) \
+			and not exhausted and not no_run and not no_sprint
+		jump_pressed = Input.is_action_just_pressed("hop") and pose == ""
 		if CamCtl.steering():
-			# FPS-tyyli: hiiri kääntää hahmoa, A/D sivuttain.
+			# Hiiri kääntää hahmoa, A/D sivuttain.
 			rotation.y += CamCtl.yaw
 			CamCtl.yaw = 0.0
 			strafe = -steer  # steer on vasemmalle positiivinen, side (basis.x) osoittaa oikealle
@@ -298,11 +314,25 @@ func _physics_process(delta: float) -> void:
 		var st := _drunk_controls(steer, strafe, delta)
 		steer = st.x
 		strafe = st.y
+	var kaannos := 0.0  # hahmon käännös kohti kulkusuuntaa (rad), kamera pysyy paikallaan
+	var hidas := 1.0
+	if kameraan:
+		# Kuten GTA V:ssä ja Red Dead 2:ssa: kulkusuunta on kameran suunta + WASD:n suunta. Hahmo kääntyy siihen ja kulkee
+		# nenänsä suuntaan, joten täyskäännös on pieni kaari. Kuorma ja ruohonleikkuri kääntyvät hitaammin.
+		var ero := wrapf(CamCtl.yaw + atan2(steer, throttle), -PI, PI)
+		throttle = minf(Vector2(steer, throttle).length(), 1.0)
+		steer = 0.0
+		if throttle > 0.05:
+			hidas = clampf(cos(ero), 0.15, 1.0)
+			kaannos = ero * (1.0 - exp(-(KAANNOS_KUORMA if no_run else KAANNOS) * delta))
+			if no_run:
+				kaannos = clampf(kaannos, -TURN * delta, TURN * delta)
 	tire(running, absf(speed) < 0.2, delta, RUN_DRAIN)
 	var ground: float = world.speed_factor(global_position, "runner") if world != null else 1.0
 	var want := throttle * (RUN * run_mult if running else WALK) * ground * speed_mult
 	if throttle < 0.0:
 		want *= 0.6  # peruutuskävely
+	want *= hidas
 	if hurt:
 		want *= hurt_speed  # ontuu
 	if kahluu != null:
@@ -312,7 +342,9 @@ func _physics_process(delta: float) -> void:
 	speed = move_toward(speed, want, 12.0 * delta)
 	if controls_enabled:
 		steer += _drunk_wobble.steer(drunk, clampf(absf(speed) / WALK, 0.0, 1.0), delta) * 0.6
-	rotation.y += steer * TURN * delta
+	rotation.y += steer * TURN * delta + kaannos
+	if kameraan:
+		CamCtl.yaw = wrapf(CamCtl.yaw - kaannos, -PI, PI)
 	_strafe = move_toward(_strafe, strafe * WALK * 0.8 * ground * speed_mult, 12.0 * delta)
 
 	var fwd := -global_transform.basis.z

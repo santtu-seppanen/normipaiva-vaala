@@ -53,6 +53,7 @@ const Pihaesineet := preload("res://scripts/pihaesineet.gd")
 const Pihatyokalut := preload("res://scripts/pihatyokalut.gd")
 const Mankka := preload("res://scripts/mankka.gd")
 const Muskelivene := preload("res://scripts/muskelivene.gd")
+const Aallonmurtaja := preload("res://scripts/aallonmurtaja.gd")
 const Rakennukset := preload("res://scripts/rakennukset.gd")
 const Taytto := preload("res://scripts/taytto.gd")
 const Liikkeet := preload("res://scripts/vaala_liikkeet.gd")
@@ -292,6 +293,8 @@ func _init(p_alue := "") -> void:
 	_far = f.get_buffer(_fnx * _fnz * 4).to_float32_array()
 	if f.get_buffer(4) == "RAN1".to_ascii_buffer():
 		_lue_rannat(f)
+	if yksi and alue == "vaala":
+		Aallonmurtaja.maasto_pois(self, WATER)
 	for i in road.size():
 		var key := Vector2i(floori(road[i][0] / 20.0), floori(road[i][2] / 20.0))
 		if not _road_grid.has(key):
@@ -687,6 +690,7 @@ const MOKKI_FADE := 40.0
 ## Rannan vesipisteet ovat tätä matalammassa (piste q -> nosto pohjasta, m), jotta maan ja veden leikkaus seuraa järven oikeaa
 ## rantaviivaa (_pehmenna_ranta). Vedenpinta kohdassa q = _h[q] + 1,2 - nosto (_vesipinta).
 var _ranta_nosto := {}
+var _murtaja_ruudut := {}  # ruutu -> maankäyttö ennen kuin aallonmurtaja.gd muutti sen vedeksi
 var _nosto_ruudukko: Array = []  # ruudukko, jossa tiedoston nostot on annettu: [_nx, _x0, _z0] (ennen laajennusta)
 ## Maaston korkeusliukuma levenee tähän, kun reitti on kauempana (oikean alueen reunassa mökin korkeusmalli ja Vaalan
 ## maasto eroavat jopa 10 m: 40 m:n liukumasta tuli jyrkänne). Koodit (vesi, pelto) käyttävät silti MOKKI_FADE:a.
@@ -3493,8 +3497,18 @@ func boat_free(x: float, z: float) -> bool:
 	return true
 
 
+## Maankäytön ruudukko karttoja varten (tutka ja paperikartta): aallonmurtajat ovat maata, vaikka maastossa niiden ruudut ovat vettä.
+func kartan_koodit() -> PackedByteArray:
+	if _murtaja_ruudut.is_empty():
+		return _codes
+	var c := _codes.duplicate()
+	for q: int in _murtaja_ruudut:
+		c[q] = _murtaja_ruudut[q]
+	return c
+
+
 ## Veneen alue: vesiruudut, joihin pääsee laiturilta 4-naapuruudun täytöllä, kun rannan ja kaikkien ei-vesiruutujen
-## viereiset ruudut, lavan aidan (3 m) ja Oulujoen sillan (20 m) ympäristö on jätetty pois.
+## viereiset ruudut, lavan aidan (3 m) ja Oulujoen sillan (20 m) ja satama-altaan aallonmurtajien (6 m) ympäristö on jätetty pois.
 func _boat_mask() -> PackedByteArray:
 	if _memo.has(alue + "/boat"):
 		return _memo[alue + "/boat"]
@@ -3513,6 +3527,8 @@ func _boat_mask() -> PackedByteArray:
 	for br in data.bridges:
 		for q in range(int(br[0]), int(br[1]) + 1):
 			_sat_block(blocked, Vector2(road[q][0], road[q][2]), 20.0)
+	if not _murtaja_ruudut.is_empty():
+		Aallonmurtaja.venelta_pois(func(p: Vector2, r: float) -> void: _sat_block(blocked, p, r))
 	var mask := PackedByteArray()
 	mask.resize(_nx * _nz)
 	var d := Vector2(sd.dir[0], sd.dir[1])
@@ -3660,6 +3676,7 @@ func _build_satama() -> void:
 	Muskelivene.build(satama_boat)
 	_veneen_koydet(satama_boat, dock, satama_boat_tf)
 	_sat_shore(d, root, wy)
+	Aallonmurtaja.rakenna(self)
 	_sat_park(sd, d, side, yaw)
 	# Kyltti kahdella tolpalla pihan ja laiturin rajalla.
 	var sp := root - d * 4.0 + side * 5.6
@@ -6040,7 +6057,10 @@ func _siitari_obb() -> Dictionary:
 ## samassa päädyssä kuin baarin ulko-ovi, ja ulkoa tiehen päin katsoen +ax on oikea.
 func _hotel_door_q(obb: Dictionary, y0: float, mesh := true) -> Vector2:
 	var ax: Vector2 = obb.ax
-	var side := ax if ax.dot(_siitari_obb().ax) > 0.0 else -ax
+	var sd := ax.dot(_siitari_obb().ax)
+	if absf(sd) < 0.7:  # oikea kartta: hotelli on poikittain ravintolaan nähden, ovi ravintolan ja asfalttipihan päätyyn
+		sd = ax.dot((_siitari_obb().center as Vector2) - (obb.center as Vector2))
+	var side := ax if sd > 0.0 else -ax
 	var q: Vector2 = (obb.center as Vector2) + side * ((obb.size as Vector2).x / 2.0 + 0.05)
 	if mesh:
 		var y := h(q.x, q.y) + 0.1
@@ -6051,7 +6071,10 @@ func _hotel_door_q(obb: Dictionary, y0: float, mesh := true) -> Vector2:
 ## HOTELLI SIITARI valomainoksena katon harjalle (näkyy tielle ravintolan katon yli) ja vastaanoton kyltti oven
 ## yläpuolelle.
 func _hotel_signs(obb: Dictionary, base: float, top: float, door: Vector2, out: Vector2) -> void:
-	var to_bar: Vector2 = _siitari_obb().front
+	# Mainos harjan suuntaisena ravintolan puolelle (oikeassa kartassa hotelli on eri kulmassa kuin ravintola).
+	var to_bar: Vector2 = obb.ay
+	if to_bar.dot((_siitari_obb().center as Vector2) - (obb.center as Vector2)) < 0.0:
+		to_bar = -to_bar
 	# Valomainos harjalla tolppien päällä (harja _gable: nousu 0,32 x syvyys, enintään 3,2 m).
 	var ridge := top + clampf((obb.size as Vector2).y * 0.32, 0.8, 3.2)
 	var big := Kyltit.valolaatikko(self, "HOTELLI SIITARI", Color(0.55, 0.05, 0.06), Color(1.0, 0.92, 0.6), {"font": 150, "fontti": "funkis", "kaksi": true,
@@ -6072,29 +6095,41 @@ func _hotel_signs(obb: Dictionary, base: float, top: float, door: Vector2, out: 
 	small.rotation.y = atan2(out.x, out.y)
 
 
-## Hotellin piha: puut pois pohjan ympäriltä ja ravintolan parkkipaikalta hotellin ovelle, ja väliin asfalttipolku
-## (kutsutaan rakennusten jälkeen, kun siitari_park ja hotel_door tunnetaan).
+## Hotellin piha: puut pois pohjan ympäriltä ja polulta, ja asfalttipolku lähimmän parkkipihan reunalta hotellin ovelle
+## (kutsutaan rakennusten jälkeen, kun hotel_door ja parkkipaikat tunnetaan).
+var hotel_polku := PackedVector2Array()  # parkkipihan reuna, oven edusta, ovi
+
+
 func _hotel_yard() -> void:
-	if hotel_door == Vector3.ZERO or siitari_park == Vector3.ZERO:
+	if hotel_door == Vector3.ZERO:
 		return
-	var a := Vector2(siitari_park.x, siitari_park.z)
+	var pohja := PackedVector2Array()
+	for bd in data.buildings:
+		if bd.id == HOTEL_ID:
+			for q in bd.pts:
+				pohja.append(Vector2(q[0], q[1]))
+	var ovi := _hotel_door_q(_obb(pohja), 0.0, false)
 	var b := Vector2(hotel_door.x, hotel_door.z)
-	# Polku maata pitkin ravintolan päädyn ja kuistin (3 m) ohi, ei kuistin läpi.
-	var so := _siitari_obb()
-	var sax: Vector2 = so.ax
-	var vieri: Vector2 = (so.center as Vector2) + sax * ((so.size as Vector2).x / 2.0 + 4.7)
-	var polku := _smooth_line([vieri + (so.front as Vector2) * ((so.size as Vector2).y / 2.0 + 6.2), vieri, vieri - (so.front as Vector2) * ((so.size as Vector2).y / 2.0), b], 1.5, 2)
+	var a := Vector2.INF
+	for pk in data.parkings:
+		for k in pk.size():
+			var q := Geometry2D.get_closest_point_to_segment(b, Vector2(pk[k][0], pk[k][1]),
+				Vector2(pk[(k + 1) % pk.size()][0], pk[(k + 1) % pk.size()][1]))
+			if q.distance_to(b) < a.distance_to(b):
+				a = q
+	if a == Vector2.INF:
+		return
+	hotel_polku = PackedVector2Array([a + (a - b).normalized() * 0.4, b, ovi])  # vähän pihan asfaltin alle
 	if not _tree_clear.is_empty():
 		var keep := _drive
 		_drive = _tree_clear  # piirtoapurit kirjoittavat _driveen
-		_drive_poly(_hotel_pts(), 4.0)
-		for i in polku.size() - 1:
-			_drive_seg(polku[i], polku[i + 1], 4.0)
+		_drive_poly(pohja, 4.0)
+		_drive_seg(a, b, 4.0)
 		_tree_clear = _drive
 		_drive = keep
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_ribbon(st, polku, 1.1, LIFT_ASPHALT)
+	_ribbon(st, hotel_polku, 1.1, LIFT_PATH)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _surf_mat("asphalt")
@@ -9771,6 +9806,8 @@ func _build_street_details() -> void:
 		var rd := _fill_road(dp, grid)
 		var gap: float = rd[1]
 		var dir: Vector2 = rd[0]
+		if gap <= PATH_MAX:
+			gap = _parkkiin(dp, out, gap)
 		if dir == Vector2.ZERO or gap < 2.0 or gap > PATH_MAX or dir.dot(out) < 0.5:
 			continue
 		var n := int(gap / 2.0)
@@ -9792,6 +9829,17 @@ func _build_street_details() -> void:
 			B.mesh(self, B.boxm(Vector3(0.07, 1.0, 0.07)), mp + Vector3(0, 0.5, 0), Color(0.4, 0.28, 0.16))
 			var mb := B.mesh(self, B.boxm(Vector3(0.22, 0.2, 0.42)), mp + Vector3(0, 1.08, 0), box_cols[absi(int(hd.id)) % box_cols.size()])
 			mb.rotation.y = atan2(out.x, out.y)
+
+
+## Pihapolun pituus ovelta dp suuntaan out: loppuu parkkipihan reunaan, jos se on ennen tietä (ennen laatat jatkuivat asfaltin alle).
+func _parkkiin(dp: Vector2, out: Vector2, gap: float) -> float:
+	for pk in data.parkings:
+		for k in pk.size():
+			var x = Geometry2D.segment_intersects_segment(dp, dp + out * gap, Vector2(pk[k][0], pk[k][1]),
+				Vector2(pk[(k + 1) % pk.size()][0], pk[(k + 1) % pk.size()][1]))
+			if x != null:
+				gap = minf(gap, dp.distance_to(x) + 0.5)  # polku päättyy 0,5 m ennen matkan loppua
+	return gap
 
 
 # --- Neittävän järviseutu mopolla: Ranta-Rosvo, Salminen ja Keskimmäisen laavu ----------------------------------
@@ -10480,6 +10528,15 @@ func _build_north() -> void:
 		put.call("_build_keskimmainen", "laavu", M.water_level(lay.wi), _keskimmainen_wl())
 		laavu_fire = to_game.call("laavu", rep.laavu_fire)
 		barrel_door = to_game.call("laavu", rep.barrel_door)
+	for av: String in ["rosvo", "laavu"]:  # viinakätköt Rosvon ja tynnyrisaunan metsässä (mokki.gd VIINA)
+		if not _north_anchor.has(av):
+			continue
+		put.call("build_viina_" + av, av, 0.0, 0.0)
+		var vp: Array = M.viina_positions()
+		for i in vp.size():
+			if M.VIINA[i].get("at", "") == av + "_metsa":
+				doors.append({"id": "viina_" + str(M.VIINA[i].id), "pos": to_game.call(av, Vector3(vp[i].x, 0, vp[i].y)), "out": Vector3.ZERO,
+					"text": "Avaa viinakätkö", "hint": "viinakätkölle", "walk": true, "r": 2.2})
 	_north_rep = rep
 	# Mopomatkan E-kohteet (mopo_trip.gd ovet, main.gd _on_vaala_door): samat kuin mökillä jalan.
 	if _north_anchor.has("rosvo"):

@@ -134,7 +134,7 @@ func _exit_tree() -> void:
 func _aim(rel: Vector2) -> void:
 	if get_tree().paused or _phase != "hunt":
 		return
-	var sens: float = SENS * Settings.get_v("mouse_sens") * lerpf(1.0, 0.45, _zoom)
+	var sens: float = SENS * Settings.get_v("mouse_sens_fps") * lerpf(1.0, 0.45, _zoom)
 	var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 	_yaw = clampf(_yaw - rel.x * sens, _yaw_center - 1.1, _yaw_center + 1.1)
 	_pitch = clampf(_pitch - rel.y * inv * sens, -0.6, 0.9)
@@ -146,7 +146,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Touch.active:
 		return  # kosketuksen hiiriemulaatio ei tähtää eikä ammu (ks. _aim ja Toiminto-nappi)
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_aim(event.relative)
+		_aim(CamCtl.liike(event))
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_shoot()
