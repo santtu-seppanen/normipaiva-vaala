@@ -902,19 +902,24 @@ tarkistetaan pääpolun avoin vaihe (`quests.active_step`), päiväkirjan luvut 
 100): Arki (ensimmäinen puhe asettaa `ilta_auki` ja `ilta_esitelty`, ei_esta-vaiheet kahvi, halko, kalja ja yö ennen saunaa,
 yö `yo_1` ennen löylyjä, löylyt ilman hommapäiviä eivät riitä), Kaisua (heinäketju, Raijan
 paalikauppa pakollinen, lisäpellot vapaaehtoisia), Tynnyrisauna (vihje, tarvikkeet missä järjestyksessä tahansa,
-kuljetus, korjaus, ensilöylyt), Vaala lukkorivinä, luottamus 49 → "Melekein", 50 → avaimet kerran, näytös 2, Vaala auki ja
+kuljetus, korjaus, ensilöylyt), Vaala lukkorivinä, luottamus 0 → avaimet kerran, näytös 2, Vaala auki ja
 tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syillä päivä päivältä ja avainten päivä
 (rivi `TP tasapaino`, tavoite 5–7 päivää, tarkistetaan) ja samat päivät markkoina (`TP rahat`: Kaisuan peltojen
 pinta-alat pelistä, tyypillinen ja ahkera saldo; tyypillisen on katettava näytöksen II akku ja viikko Gasthausissa,
 ahkeran saldo vain tulostetaan, ks. `docs/tarinarunko.md` "Rahat"). Rivit `TP`.
+`--scene=tarina_ruutu` (`tools/testit/tarina_ruutu.gd`): ruudun tavoiterivi jokaiselle pääpolun pakolliselle vaiheelle ja tarina luvusta
+1 lukuun 8 askel kerrallaan; hommien vapautuminen Kaisuan auetessa (lista, hermot ja arvostelu pois, 5 mk ja maine +1). Uusi
+pakollinen vaihe tarvitsee tekstin `quests.gd TAVOITE`:een. Kuvat `_arki` ja `_vapaa`. Rivit `TR`. `--scene=viinakatkot`:
+Rosvon ja tynnyrisaunan metsän viinakätköt (paikka, metsä, ruudun rivi ja avaus), kuva jokaisesta. Listaa, hermoja ja häätöä näytöksessä
+2 kokeilevat testit luetellaan `main.gd TESTIT_HOMMALISTA`:ssa.
 `--scene=tarina_vaala` (`tools/testit/tarina_vaala.gd`, #169, logiikka): luku 4 Vaala uudesta pelistä. Näytöksessä 1 luku ei
 näy eikä työkkäri anna korttia; näytöksessä 2 vaiheet näkyvät Siitarin jälkeen kerralla, työkkärin ensimmäinen jonotus antaa
 paperitehtaan kortin (lippu `tyokkari_kortti`), elokuvapäivien esitys loppuun antaa uuden pelin (lippu `uusi_peli`), ja luku on
 tehty pakollisilla ensikerroilla ilman elokuvapäiviä. Rivit `TV`.
 `--scene=tarina_mopo` (`tools/testit/tarina_mopo.gd`, #160): mopon avaimet ja näytös I jalan. Näytöksessä 1 `_mount_mopo`/`_mopo_board`
 eivät nosta mopoon (viesti "Ansaitse se"), Santun lavakyyti ei käynnisty, `_taxi_retki` ja `_juna_laituri` eivät muuta rahaa eikä kelloa;
-avainten ehto (`quests.mopo_avaimet_ehto`: luvut, luottamus 49/50, `TYNNYRI_VALIAIKAINEN` ja lippu `tynnyrisauna_tehty`), Santun avaimet
-kerran ja "Melekein", mopon selkään samassa istunnossa, tallennuksen kierros, vanhat tallennukset `first:siitari`/`lava`/`mopokisa_voitto`
+avainten ehto (`quests.mopo_avaimet_ehto`: luvut, luottamuksesta riippumatta, `TYNNYRI_VALIAIKAINEN` ja lippu `tynnyrisauna_tehty`), Santun avaimet
+kerran, mopon selkään samassa istunnossa, tallennuksen kierros, vanhat tallennukset `first:siitari`/`lava`/`mopokisa_voitto`
 (näytös 2, Paapelin luvut "(ohitettu)", mopo auki; V-193), ensimmäinen ilta: Santtu tulee kerran vastaan ja huikkaa (perillä
 `VASTAAN_LOCAL`issa, näkyy alun kamerasta: kuvassa ja säde kamerasta päähän esteetön, kuva `kuva_vastaan.png`), avainvarkaus estetty
 prologissa (V-324), sääntökupla poistettu lähteestä; sammuminen prologissa asettaa `yo_1` ja yöt (V-323) ja herättää kuistilta, `_lose`
@@ -1056,7 +1061,7 @@ ja tuli, paluu mökille (lippu, ehjä sauna) ja tallennus. Testi tähtää kohte
 `--scene=tynnyri_loylyt` (`tools/testit/tynnyri_loylyt.gd`, #166): ensilöylyt ja mopon avaimet. Santun valinta korjauksen
 jälkeen, saapuminen (Santtu ja Korpi-Kalle, testikohdat saapuu ja puhe), löylyt ja Santun suora puhe, lippu ja legendaarinen
 hetki, Kallen kysymys; kieltäytyminen -> avaimet pihalla (testikohta avaimet), näytös 2 ja ilmoitus; Rosvon pullo (luottamus −5,
-viski juotu, avaimet vasta seuraavana päivänä); luottamus 40 (Melekein); varastus kuistin naulasta (päivällä ei, yöllä kyllä,
+viski juotu, avaimet vasta seuraavana päivänä); luottamus 40 ei estä avaimia; varastus kuistin naulasta (päivällä ei, yöllä kyllä,
 luottamus −20, kuumuus +10, Santtu muistaa kolmena päivänä). Kuvat `tl_*`. Rivit `TL OK`.
 **Laavun porukka** (Joni ja Esa): `--scene=porukka` (kohtaaminen, löylykisa, illat; `--osa=`), `--scene=porukka_golf` (haave, pallot,
 kesanto, talkoot, kierros), `--scene=yovahti` (`--osa=peli|kuvat|tarina`), `--scene=neittavan_open` (`--osa=alku|kisa|palkinto|ilta|jalan|bileet`)
@@ -2684,7 +2689,7 @@ ja retkikarttojen maa on selaimessa paljon työpöytää tummempi. Uusi materiaa
 muovituolit, pöydät ja varjot. Mittaa tuolien läpimenot pöytiin, varjon jalkaan, kaiteeseen ja toisiinsa. Koko terassi on kaksi piirtokutsua.
 
 `tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=<id,id>] [--osa=1/2] [--lahi] [--ovi]`: Vaalan keskustan yksinkertaiset
-talot kadulta ja takaa, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.
+talot kadulta ja takaa, tarkistus ettei hotellin polku kulje talon läpi, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.
 `"--kohdat=nimi:x:z:etäisyys;..."` kuvaa vain annetut paikat neljästä suunnasta; x voi olla `vaala.gd`:n Vector3-muuttuja (`lava:lava_center:0:20`).
 `--torikojut` kuvaa vain Vaalan torin kojut edestä, läheltä ja takaa. Kajaanin torin myyntipöydät kuvaa `tools/testit/aja.sh tscn tools/testit/kajaani_kuvat.tscn --vain=torikoju`
 ja kahvikojun ja grillin `--vain=torikioski`.

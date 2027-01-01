@@ -301,7 +301,7 @@ func _p1() -> void:
 	q.aseta_lippu("ilta_auki")
 	q.aseta_lippu("ilta_esitelty")
 	var rivit: Array = a.tavoite_rivit()
-	_ok(a.vaihe() == "askareet" and rivit == ["Illan askareet:", "• Kanna halot nuotiolle", "• Keitä iltakahvit ja vie Santulle"],
+	_ok(a.vaihe() == "askareet" and rivit == ["Tavoite: Kanna halot nuotiolle"],
 		"P1 tahti 2: %s" % [rivit])
 	mk = a.merkit()
 	_ok(mk.size() == 2 and _merkki(mk, Mokki.HALKO_LOCAL) and _merkki(mk, Mokki.DOOR_LOCAL), "P1 merkit halkopino ja tuvan ovi")
@@ -312,8 +312,8 @@ func _p1() -> void:
 	_ok(a.mitas_nyt("") == ArkiRepliikit.MITAS_ASKAREET, "P1 mitäs nyt: askareet")
 	t.first("arki_halko", 0.0)
 	rivit = a.tavoite_rivit()
-	_ok(rivit[1].ends_with("✔") and not rivit[2].ends_with("✔") and a.mitas_nyt("") == ArkiRepliikit.MITAS_KAHVI,
-		"P1 halot tehty: ✔ ja mitäs nyt kahvi (%s)" % [rivit])
+	_ok(rivit == ["Tavoite: Keitä iltakahvit ja vie Santulle"] and a.mitas_nyt("") == ArkiRepliikit.MITAS_KAHVI,
+		"P1 halot tehty: tavoite ja mitäs nyt kahvi (%s)" % [rivit])
 	q.aseta_lippu("ilta_kahvi")
 	_ok(a.vaihe() == "nukkumaan" and a.tavoite_rivit() == ["Tavoite: Mene nukkumaan (kerrossänky tuvassa)"]
 		and _merkki(a.merkit(), Mokki.DOOR_LOCAL) and a.mitas_nyt("") == ArkiRepliikit.MITAS_NUKKUMAAN,
@@ -412,7 +412,7 @@ func _p1() -> void:
 	_ok(p8 and not p12 and not huomenna, "P1 Santtu poissa klo 8 %s, klo 12.30 %s, huomenna %s" % [p8, p12, huomenna])
 	_pos(Mokki.SANTTU_LOCAL + Vector3(0, 0, 3.0))
 	main._update_hud()
-	_ok("Santun hommat 0 / 2 · Santtu tulee klo 12" in main._stats.text, "P1 HUD poissa: '%s'" % main._stats.text.replace("\n", " | "))
+	_ok("Tavoite: Santun pihahommat 0 / 2" in main._stats.text, "P1 HUD poissa: '%s'" % main._stats.text.replace("\n", " | "))
 	mk = a.merkit()
 	# Kahvihomman merkki on piilossa poissaolon ajan (kuppia ei voi viedä), joten arvonta voi jättää yhden merkin.
 	var mk_n: int = 1 if "kahvi" in main.hommat.tasks else 2
@@ -513,7 +513,7 @@ func _p2() -> void:
 	main._talk_box.close()  # sulkeminen kutsuu main._talk_end (closed-signaali)
 	await _odota(0.5)
 	main._update_hud()
-	_ok(main._stats.text.begins_with("Illan askareet:"), "P2 HUD illan askareet: '%s'" % main._stats.text.left(60).replace("\n", " | "))
+	_ok(main._stats.text.begins_with("Tavoite: Kanna halot nuotiolle"), "P2 HUD illan askareet: '%s'" % main._stats.text.left(60).replace("\n", " | "))
 	var paluu := 0.0
 	while (m.santtu_out() or not m.santtu.current().begins_with("Sitting")) and paluu < 40.0:
 		await _odota(0.25)
@@ -588,7 +588,7 @@ func _p2() -> void:
 	_ok(not "Santtu: " in aamuviesti, "P2 aamulla ei illan repliikkiä ruudulla ('%s')" % aamuviesti.left(60))
 	await _kuva("heippalappu")
 	main._update_hud()
-	_ok("Santtu tulee klo 12" in main._stats.text, "P2 HUD: '%s'" % main._stats.text.replace("\n", " | "))
+	_ok("Tavoite: Santun pihahommat 0 / 2" in main._stats.text, "P2 HUD: '%s'" % main._stats.text.replace("\n", " | "))
 	var hermo0: float = h.hermo
 	await _odota(2.0)
 	_ok(h.hermo == hermo0 and not m.santtu.visible, "P2 poissa: hermot eivät nouse (%.2f -> %.2f), Santtu piilossa" % [hermo0, h.hermo])
@@ -607,7 +607,7 @@ func _p2() -> void:
 		"P2 paluu klo 12 (näkyvissä %s, kupla '%s')" % [m.santtu.visible, m._bubble.text.left(30)])
 	await _kuva("paluu")
 	main._update_hud()
-	_ok("hermot" in main._stats.text, "P2 paluun jälkeen hermorivi")
+	_ok("Santun pihahommat" in main._stats.text and not "hermot" in main._stats.text, "P2 paluun jälkeen tavoite ilman hermoja")
 	a.vastaan_ok = false
 	h.stop()
 	m.santtu_go_home()

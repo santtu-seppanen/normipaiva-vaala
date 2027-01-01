@@ -238,7 +238,7 @@ func _ilta() -> void:
 	_pos(Vector3(-7.5, 0, 12.5), Mokki.HALKO_LOCAL)  # nuotion vierestä halkopinolle päin
 	await _odota(1.0)
 	main._update_hud()
-	_ok(main._stats.text.begins_with("Illan askareet:\n• Kanna halot nuotiolle\n• Keitä iltakahvit ja vie Santulle"),
+	_ok(main._stats.text.begins_with("Tavoite: Kanna halot nuotiolle"),
 		"c: HUD '%s'" % main._stats.text.left(80).replace("\n", " | "))
 	mk = a.merkit()
 	_ok(mk.size() == 2 and mk.any(func(x: Array) -> bool: return _xz(x[0], Mokki.HALKO_LOCAL) < 0.5)
@@ -262,7 +262,7 @@ func _ilta() -> void:
 	_ok("arki_halko" in main.tilat.firsts and m.nuotio_palaa(), "d2: halot nuotioon kirjaa arki_halko, nuotio palaa")
 	await _odota(1.2)
 	main._update_hud()
-	_ok("• Kanna halot nuotiolle  ✔" in main._stats.text, "d2: HUD ✔ halot")
+	_ok(main._stats.text.begins_with("Tavoite: Keitä iltakahvit ja vie Santulle"), "d2: halojen jälkeen HUD kahvit")
 	await _kuva("d2_nuotio")
 	_kamera_pois(dcam)
 	# --- e: iltakahvit Santulle --------------------------------------------------------------------------------------
@@ -387,7 +387,7 @@ func _ilta() -> void:
 	_ok(a.santtu_poissa() and not m.santtu.visible, "h: Santtu Vaalassa")
 	main._update_hud()
 	var lappu_r: Rect2 = main._note._paper.get_global_rect()
-	_ok(main._stats.position.x >= lappu_r.end.x and "Santtu tulee klo 12" in main._stats.text,
+	_ok(main._stats.position.x >= lappu_r.end.x and "Tavoite: Santun pihahommat 0 / 2" in main._stats.text,
 		"h: HUD-rivit lapun oikealla (x %.0f, lappu päättyy %.0f): '%s'" % [main._stats.position.x, lappu_r.end.x,
 		main._stats.text.replace("\n", " | ")])
 	await _kuva("h_heippalappu")
@@ -423,4 +423,4 @@ func _ilta() -> void:
 		(main._msg.text.left(30) if main._msg_time > 0.0 else ""))
 	await _kuva("i_paluu")
 	main._update_hud()
-	_ok("hermot" in main._stats.text, "i: paluun jälkeen hermorivi ('%s')" % main._stats.text.replace("\n", " | "))
+	_ok("Santun pihahommat" in main._stats.text and not "hermot" in main._stats.text, "i: paluun jälkeen tavoite ilman hermoja ('%s')" % main._stats.text.replace("\n", " | "))

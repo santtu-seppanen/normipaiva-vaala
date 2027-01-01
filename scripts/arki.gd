@@ -127,14 +127,13 @@ func vaihe() -> String:
 	return "askareet" if auki else "puhu"
 
 
-## HUD:n tavoiterivit (main.gd _update_hud): vain prologin aikana.
+## HUD:n tavoiterivi (main.gd _update_hud) prologin aikana: yksi askel kerrallaan. Muuten quests.gd tavoite.
 func tavoite_rivit() -> Array:
 	match vaihe():
 		"puhu":
 			return ["Tavoite: Puhu Santulle"]
 		"askareet":
-			return ["Illan askareet:", "• Kanna halot nuotiolle" + ("  ✔" if halot_tehty() else ""),
-				"• Keitä iltakahvit ja vie Santulle" + ("  ✔" if kahvi_tehty() else "")]
+			return ["Tavoite: " + (Quests.TAVOITE.kahvi if halot_tehty() else Quests.TAVOITE.halko)]
 		"nukkumaan":
 			return ["Tavoite: Mene nukkumaan (kerrossänky tuvassa)"]
 	return []
@@ -160,7 +159,7 @@ func merkit() -> Array:
 	if not out.is_empty():
 		return out
 	var h = game.hommat
-	if h != null and h.active:
+	if h != null and h.active and not h.vapaa:
 		for id in h.undone():
 			if id == "kahvi" and santtu_poissa():
 				continue  # kahvit vasta, kun Santtu on kotona (main.gd keitin kertoo)
