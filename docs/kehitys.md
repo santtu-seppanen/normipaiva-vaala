@@ -2619,6 +2619,9 @@ yksittäisen materiaalin saa `B.aine(väri)`. `darkened` ja `lightened` säilytt
 `B.PINTA_LANKKU` on sama paljas puu kuin `PINTA_PUU`, mutta syysuunta tulee UV:stä metreinä (x = leveyteen, y = pituuteen): vaakalaudat
 ja vinossa olevat kannet saavat syyt laudan suuntaan. Valmis lauta: `terassi.gd lauta`.
 
+Toistuva kuvio (tiilen saumat, laudan raot) häivytetään, ennen kuin toisto on alle kaksi pikseliä (`fwidth` / toistoväli = 0,5), muuten seinään
+tulee moiré. Tiilessä tilalle tulee neljän rivin sävylaikut (`talo.gdshaderinc`, `kauko`), ettei seinä näytä maalatulta.
+
 **Kiertosuunta:** kaksipuolinen varjostin (`facade`, `roof`, `talo_kaksi`) kääntää normaalin kolmion takapuolella. Jos kierto ja annettu
 normaali ovat eri puolilla, katto valaistaan alta ja on tumma (Vaalan kirkko, terveyskeskus, koulut ja Kiertotien talot 1.1.2027 asti).
 `vaala_kunnantalo.gd _quad`/`_tri` ja `vaala_kiertotie.gd _q` valitsevat kierron normaalin mukaan. `tools/testit/kiertosuunta.gd` etsii
