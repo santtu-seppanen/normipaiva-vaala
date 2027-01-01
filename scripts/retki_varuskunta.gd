@@ -13,6 +13,7 @@ extends Node3D
 
 const B := preload("res://scripts/build.gd")
 const Ikkunat := preload("res://scripts/ikkunat.gd")
+const Kierto := preload("res://scripts/kierto.gd")
 const Piha := preload("res://scripts/pihaesineet.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
@@ -511,10 +512,11 @@ func _build_buildings() -> void:
 		var tiili := kasarmi or id in KESKUS or (r < 0.75 and id != ESIKUNTA_ID)
 		var col := Color(BRICK, 0.5) if tiili else Color(CONCRETE, 0.0)
 		var alas := 0 if kasarmi else maxi(0, floori((base + 0.3 - maa.x) / ALAKERROS))  # kerroksia lattian alla alarinteen puolella
+		var seinat := Kierto.ulos(loc)
 		_walls.set_color(col)
 		for i in loc.size():
-			var a := loc[i]
-			var b := loc[(i + 1) % loc.size()]
+			var a := seinat[i]
+			var b := seinat[(i + 1) % loc.size()]
 			var A := Vector3(a.x, jalka, a.y)
 			var Bv := Vector3(b.x, jalka, b.y)
 			var C := Vector3(b.x, top, b.y)
@@ -523,8 +525,8 @@ func _build_buildings() -> void:
 			_wall_faces.append_array([A, Bv, C, A, C, D])
 		# Betoninen sokkeli ja räystäslauta: kasarmeissa leveä ja tummanruskea (valokuvat 1968), muissa betonia.
 		for i in loc.size():
-			var a := loc[i]
-			var b := loc[(i + 1) % loc.size()]
+			var a := seinat[i]
+			var b := seinat[(i + 1) % loc.size()]
 			var o := (b - a).normalized().orthogonal() * 0.06
 			if Geometry2D.is_point_in_polygon((a + b) / 2.0 + o * 5.0, loc):
 				o = -o
@@ -603,9 +605,12 @@ func _build_buildings() -> void:
 				spots["hoikanhovi"] = [Vector3(at.x, h(at.x, at.y), at.y), "[E] Hoikanhovi: varuskuntaravintola", 2.6]
 	for pair: Array in [[roofs, "res://shaders/roof.gdshader"], [_walls, "res://shaders/facade.gdshader"]]:
 		var st: SurfaceTool = pair[0]
-		st.generate_normals()
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		if st == roofs:
+			mi.mesh = Kierto.katto(st)
+		else:
+			st.generate_normals()
+			mi.mesh = st.commit()
 		mi.material_override = B.shader_mat(pair[1])
 		add_child(mi)
 	_collider(_wall_faces)

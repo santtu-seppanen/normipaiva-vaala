@@ -9,6 +9,7 @@ const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Ikkunat := preload("res://scripts/ikkunat.gd")
 const Raystaat := preload("res://scripts/raystaat.gd")
+const Kierto := preload("res://scripts/kierto.gd")
 const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const Merkit := preload("res://scripts/liikennemerkit.gd")
 const Juomat := preload("res://scripts/juomat.gd")
@@ -5474,9 +5475,12 @@ func _build_buildings() -> void:
 	_hotel_yard()
 	for pair in [[_walls, "res://shaders/facade.gdshader"], [_roofs, "res://shaders/roof.gdshader"]]:
 		var st: SurfaceTool = pair[0]
-		st.generate_normals()
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		if st == _roofs:
+			mi.mesh = Kierto.katto(st)
+		else:
+			st.generate_normals()
+			mi.mesh = st.commit()
 		mi.material_override = B.shader_mat(pair[1])
 		add_child(mi)
 	_multimesh_mat(Ikkunat.perus(Color(0.93, 0.93, 0.9)), _win_frames, B.talo_mat())  # karmi, puitteet, vesipelti ja lasi yhtenä
@@ -8580,6 +8584,7 @@ func _seinalla(obb: Dictionary, side: Vector2, u0: float, pois := Vector2(INF, I
 func _prism(pts: PackedVector2Array, y0: float, y1: float, col: Color, kind := WOOD, storey := 0.0, pohja := -INF) -> void:
 	_walls.set_color(Color(col.r, col.g, col.b, kind))
 	_walls.set_uv(Vector2(maxf(y0, pohja), storey))
+	pts = Kierto.ulos(pts)
 	for i in pts.size():
 		var a := pts[i]
 		var b := pts[(i + 1) % pts.size()]
@@ -9018,8 +9023,7 @@ func _gable(obb: Dictionary, y: float, rise: float, col: Color, wall_col := Colo
 	var ey: float = obb.size.y / 2.0
 	_walls.set_color(Color(wall_col.r, wall_col.g, wall_col.b, wall_kind))
 	for s: float in paadyt:
-		for v in [p.call(s * ex, -ey, y), p.call(s * ex, ey, y), p.call(s * ex, 0, ridge)]:
-			_walls.add_vertex(v)
+		Kierto.kolmio(_walls, p.call(s * ex, -ey, y), p.call(s * ex, ey, y), p.call(s * ex, 0, ridge), Vector3(ax.x, 0, ax.y) * s)
 	# Otsalaudat valkoisina päätyihin.
 	_walls.set_color(Color(0.95, 0.95, 0.93, PLASTER))
 	for s: float in paadyt:

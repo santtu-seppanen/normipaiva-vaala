@@ -56,6 +56,8 @@ func _run() -> void:
 	if OS.get_cmdline_user_args().has("--kierto"):  # talopintojen kiertosuunta (kiertosuunta.gd), ei kuvia
 		var vaarin: int = load("res://tools/testit/kiertosuunta.gd").raportti(k)
 		print("TESTI %s kiertosuunta" % ("VIKA" if vaarin > 0 else "OK"))
+		var varjot: Array = load("res://tools/testit/kiertosuunta.gd").varjottomat(k, k.data.buildings)
+		print("TESTI %s varjottomat talopinnat" % ("VIKA" if not varjot.is_empty() else "OK"))
 		get_tree().quit()
 		return
 	if OS.get_cmdline_user_args().has("--metsa"):  # aluskasvillisuus kolmessa metsässä silmän korkeudelta, ei muita kuvia

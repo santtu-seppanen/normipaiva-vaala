@@ -48,6 +48,8 @@ func _aja() -> void:
 		await _kuva("siitari_ovi_vino", d + o * 8.0 + s * 6.0 + Vector3(0, 1.7, 0), d + Vector3(0, 1.6, 0))
 		await _kuva("siitari_ovi_lahi", d + o * 2.8 - s * 1.2 + Vector3(0, 1.6, 0), d + Vector3(0, 1.2, 0))
 		await _kuva("siitari_yleis", d + o * 17.0 - s * 14.0 + Vector3(0, 3.0, 0), d + Vector3(0, 1.8, 0))
+	if not (load("res://tools/testit/kiertosuunta.gd").varjottomat(_vl, _vl.data.buildings) as Array).is_empty():
+		print("TESTI VIKA talopintoja sisäänpäin (ei varjoa)")
 	if load("res://tools/testit/kiertosuunta.gd").raportti(_vl) > 0:
 		print("TESTI VIKA katto- tai seinäpintoja väärin päin (valo takapinnalta)")
 	if OS.get_cmdline_user_args().has("--metsa"):  # aluskasvillisuus kolmessa metsässä silmän korkeudelta, ei muita kuvia

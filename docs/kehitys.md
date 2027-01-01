@@ -2624,6 +2624,12 @@ normaali ovat eri puolilla, katto valaistaan alta ja on tumma (Vaalan kirkko, te
 `vaala_kunnantalo.gd _quad`/`_tri` ja `vaala_kiertotie.gd _q` valitsevat kierron normaalin mukaan. `tools/testit/kiertosuunta.gd` etsii
 viat: se ajetaan osana testejä `vaala_julkisivut` ja `retket_kuvat`, ja Kajaanissa `kajaani_kuvat.tscn -- --kierto`.
 
+**Talon varjo:** Godot piirtää läpinäkymättömän pinnan varjon vain etupuolelta, vaikka pinnan varjostin olisi kaksipuolinen. Sisäänpäin
+kiertyvä seinä tai katto näyttää oikealta mutta ei varjosta, ja talosta jäi maahan vain päätykolmion varjo. `scripts/kierto.gd` kääntää
+kierron ulospäin: `ulos` pohjan pisteet seinille, `kolmio` päädyt ja `katto` koko kattoverkon. Kaksipuolinen varjo
+(`SHADOW_CASTING_SETTING_DOUBLE_SIDED`) ei kelpaa, se raidoittaa katon. `kiertosuunta.gd varjottomat` etsii viat samoissa testeissä (Vaala ja
+Kajaani) ja testissä `varuskunta_kuvat`.
+
 Näiden nopeat kuvatestit ilman pelimaailmaa (`tools/testit/aja.sh tscn tools/testit/<nimi>.tscn [-- --vain=<nimet>]`): `pinnat_kuvat` (pinnat rinnakkain, `--vain=talot`: täytetalot K1–K8 ja hallin neljä lajia),
 `piha_kuvat` (mökin pihan rakennukset), `metsa_kuvat` (metsä, järvi ja taivas päivällä, illalla, sateella ja yöllä; `--ilman` = ei aluskasveja) ja
 `retket_kuvat` (kymmenen retkikohdetta pelin valossa). Ne ja `vaala_julkisivut` ja `kajaani_kuvat` tulostavat kuorman riveinä
