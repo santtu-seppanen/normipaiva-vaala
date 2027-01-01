@@ -2372,9 +2372,11 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   Vaalan kämpän kalusteet, televisio ja purkamattomat muuttolaatikot (`kamppa_interior.gd` versio "kerrostalo"). Keskustan
   kämpässä on myös makuuhuoneen ovi (kaks huonetta ja keittiö), ja lopun 6 jälkeen Helena on kotona ikkunan ääressä. Kylpyhuoneen
   ovesta pääsee suihkuun: yksin sama suihkupeli kuin mökillä (`suihku_game.gd`, lämmin vesi ei lopu, ja kotona oleva Helena huutaa ohjeet oven takaa), ja kun Helena on kotona, kerran päivässä **suihku kaksin** (`suihku_kaksin_game.gd`): vesi riittää
-  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (toinen pesee aina toista: tukka, hartiat ja yläselkä, sekä alapesu, jonka ajaksi kuva rajautuu hartioista ylöspäin; Helena tulee pyyhkeessä, vetää verhon eteen ja näyttää uuteen kohtaan ensin mallia sankarille; verhon alaosa on maitomaista muovia) ja suihkun alla huuhdellaan. Helena tykkää
-  kuumemmasta vedestä kuin sankari, ja naapurin hana kylmentää veden. Sen jälkeen aamukahvit ikkunan luona. Sängyllä
-  päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
+  kerralla yhdelle, joten vuoroa vaihdetaan, sivussa saippuoidaan (toinen pesee aina toista: tukka, hartiat ja yläselkä, sekä alapesu, jota ei näytetä; Helena tulee pyyhkeessä, vetää verhon eteen ja näyttää uuteen kohtaan ensin mallia sankarille; verhon alaosa on umpinaista maitomaista muovia, joka peittää kaiken hartioiden alapuolelta) ja suihkun alla huuhdellaan. Helena tykkää
+  kuumemmasta vedestä kuin sankari, ja naapurin hana kylmentää veden. Sen jälkeen aamukahvit ikkunan luona. Kun Helena
+  on kotona, sänky kysyy, mennäänkö **yhessä nukkumaan** (`helena_kohtaukset.gd ilta`): halaus ja suudelma sängyn vieressä, valo sammuu ja
+  kuva häivytetään aamuun. Aamulla mieli on parempi.
+  "Nukutaan vaan" on tavallinen yö. Sängyllä päivä vaihtuu ja aamu alkaa kämpästä, ja Kajaanissa sammuttua herätään sieltä. Jos omistaa myös omakotitalon, aamut
   alkavat talosta. Omakotitalo ei muuta loppua, mutta jatko Paapelista (loput 1–3 ja 7) vie sen: 1 pankille,
   2 mopopojille, 3 ja 7 myyntiin (aamun tekstissä). Lopuissa 4–6 talo jää ("Hakakatu 14 on yhä sun").
 - **Omakotitalo (#130, `rikos/omakotitalo.gd`, testi `aja.sh scene omakotitalo`):** kun luku 7 on tehty, Hakakatu

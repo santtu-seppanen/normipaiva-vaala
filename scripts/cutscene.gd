@@ -6632,6 +6632,12 @@ func helena_kiulu(pelaaja: Dictionary, done: Callable) -> void:
 func helena_aamu(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
 	helena_hetki = HelenaKohtaukset.new(self)
 	helena_hetki.aamu(huone, pelaaja, done)
+
+
+## Yö Helenan vieressä Kajaanin kämpässä: suudelma, valo pois ja häivytys aamuun (done).
+func helena_ilta(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
+	helena_hetki = HelenaKohtaukset.new(self)
+	helena_hetki.ilta(huone, pelaaja, done)
 var _hl_tolppa := Vector3.INF  # lipputangon juuri (ei törmäystä): _hl_vapaa estää näkymän sen läpi
 
 

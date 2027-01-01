@@ -1,11 +1,9 @@
 shader_type spatial;
-// Suihkuverho: yläosa kirkasta muovia, alaosa maitomaista, kuvioton. Alaosan läpi näkyy vain voimakkaasti sumennettu varjo
-// (ruudun kuvan mip-tasot), ei yksityiskohtia. raja = maitomaisen osan yläreuna verhon omassa y:ssä (m alareunasta).
+// Suihkuverho: yläosa kirkasta muovia, alaosa umpinaista maitomaista, kuvioton: sen läpi ei näy mitään.
+// raja = maitomaisen osan yläreuna verhon omassa y:ssä (m alareunasta).
 render_mode cull_disabled, shadows_disabled;
-uniform sampler2D ruutu : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform float raja = 1.24;
 uniform vec3 maito : source_color = vec3(0.86, 0.91, 0.92);
-uniform float peitto = 0.2;
 varying vec3 lp;
 
 void vertex() {

@@ -1,8 +1,9 @@
 extends Node
 ## Helenan läheiset hetket (scripts/helena_kohtaukset.gd): lupauksen halaus Siitarissa ja kotiaamu (suihku ja kahvit) Kajaanin
-## kämpässä pelin omista lähdöistä. Linnan suudelma: scene kajaani_helena. Ajo: aja.sh scene helena_hetket [-- --osa=lupaus|kiulu|aamu]
+## kämpässä pelin omista lähdöistä. Linnan suudelma: scene kajaani_helena. Ajo: aja.sh scene helena_hetket [-- --osa=lupaus|kiulu|aamu|ilta]
 ## Kuvat _hh_*. Rivit HH.
 
+const Pose := preload("res://scripts/pose.gd")
 const Helena := preload("res://scripts/rikos/helena.gd")
 
 var main
@@ -60,6 +61,8 @@ func run() -> void:
 		await _kiulu()
 	if osa in ["", "aamu"]:
 		await _aamu()
+	if osa in ["", "ilta"]:
+		await _ilta()
 	print("HH valmis, vikoja %d" % vikoja)
 
 
@@ -132,6 +135,25 @@ func _yksin() -> void:
 		"suihkun jälkeen kotona")
 
 
+## Jokainen vartalon piste rinnan korkeudelta (1,3 m) alas jää kamerasta katsoen verhon umpinaisen alaosan taakse.
+func _verhon_takana(g: Node3D) -> bool:
+	var kam: Vector3 = g.to_local(g._cam.global_position)
+	var v: Node3D = g._verho
+	var ylin := -INF
+	var reuna := -INF
+	for c: Node3D in [g._h.me, g._h.he]:
+		c.refresh_pose()
+		for q: Vector3 in Pose.limb_points(c, c, ["pelvis", "spine", "breast", "thigh"]):
+			var p: Vector3 = g.to_local(c.to_global(q))
+			if p.y > 1.3:
+				continue
+			var x: Vector3 = kam.lerp(p, (kam.z - v.position.z) / (kam.z - p.z))
+			ylin = maxf(ylin, x.y)
+			reuna = maxf(reuna, absf(x.x))
+	print("HH verho: ylin piste %.3f m (raja %.2f), sivulla %.3f m" % [ylin, g.Kylpyhuone.VERHO_RAJA, reuna])
+	return ylin > -INF and ylin < g.Kylpyhuone.VERHO_RAJA and reuna < 1.1
+
+
 ## Suihkupeli: jokainen kohta ja vuoro kuvana, lämmön rajat ja naapuri, sitten botti pelaa loppuun.
 func _suihku() -> void:
 	var g: Node3D = null
@@ -160,6 +182,7 @@ func _suihku() -> void:
 		g._hankaa = true
 		await get_tree().create_timer(1.8).timeout
 		_ok(float(g._vaahto[i]) > 0.5, "%s vaahtoutuu sivussa (%.2f)" % [g.KOHDAT[i].id, g._vaahto[i]])
+		_ok(_verhon_takana(g), "%s: vartalot verhon maitomaisen osan takana" % g.KOHDAT[i].id)
 		await _kuva("suihku_%d_%s" % [i, g.KOHDAT[i].id])
 	g._vuoro_kohde = 0.0
 	g._hankaa = false
@@ -175,9 +198,9 @@ func _suihku() -> void:
 	_ok(not is_instance_valid(g), "botti pelaa suihkun loppuun (%.0f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
 
 
-func _aamu() -> void:
+## Kajaanin kämppä lopun 6 jälkeen: Helena kotona.
+func _kotiin() -> void:
 	var mk = main.rikos_osa("muutto_kajaani")
-	var cs = main.cutscene
 	mk.muutettu = true
 	mk.loppu = 6
 	mk.talo = "keskusta"
@@ -190,6 +213,11 @@ func _aamu() -> void:
 		await get_tree().process_frame
 	main._enter_talo("ovi", "kerrostalo")
 	await _frames(20)
+
+
+func _aamu() -> void:
+	var cs = main.cutscene
+	await _kotiin()
 	_ok(main.state == "in_talo" and main.talo_int.spots.has("suihku") and main.talo_int.guest_at("ikkuna") != null, "kotona, Helena ikkunan luona, suihkun ovi")
 	main.talo_int.walker.position = main.talo_int.spots.suihku[0]
 	await _frames(20)
@@ -204,3 +232,35 @@ func _aamu() -> void:
 	_ok(main.state == "in_talo" and main.talo_int.walker.visible and main.talo_int.guest_at("ikkuna").visible and main.clock_min - c0 >= 35.0 and main.clock_min - c0 < 60.0, "takaisin kotona (kello %+.0f min)" % (main.clock_min - c0))
 	main._on_talo_acted("suihku")
 	await _yksin()
+
+
+## Yö Helenan vieressä: sängyn valinta, peruutus, suudelma, valo pois ja aamu. Sitten tavallinen yö.
+func _ilta() -> void:
+	var cs = main.cutscene
+	await _kotiin()
+	var ti = main.talo_int
+	main._on_talo_acted("sanky")
+	await _frames(5)
+	_ok(main._item_menu.is_open() and main._menu_mode == "helena_yo", "sänky kysyy")
+	await _kuva("ilta_valinta")
+	main._item_menu.visible = false
+	main._item_menu.cancelled.emit()
+	_ok(main.state == "in_talo" and ti.walker.controls_enabled and not ti.busy, "peruutus jättää hereille")
+	main._on_talo_acted("sanky")
+	main._item_menu.visible = false
+	cs.test_pysayta = {"ilta_halaus": true, "ilta_suukko": true, "ilta_valo": true}
+	var d0: int = main.day
+	main._item_menu.chosen.emit("viereen")
+	for k in ["ilta_halaus", "ilta_suukko", "ilta_valo"]:
+		await _kohta(k)
+	await _loppuun()
+	_ok(cs._cam.environment == null and cs.sun.visible, "valaistus palautui")
+	_ok(main.day == d0 + 1 and main.state == "in_talo" and ti.walker.visible and ti.walker.controls_enabled and not ti.busy
+		and main._hud.visible and ti.guest_at("ikkuna") != null and ti.guest_at("ikkuna").visible, "aamu kotona (päivä %+d, %s)" % [main.day - d0, main.state])
+	await get_tree().create_timer(1.5).timeout
+	await _kuva("ilta_aamu")
+	main._on_talo_acted("sanky")
+	main._item_menu.visible = false
+	main._item_menu.chosen.emit("nuku")
+	await _frames(20)
+	_ok(main.day == d0 + 2 and main.state == "in_talo" and ti.walker.controls_enabled and not cs.busy, "tavallinen yö ilman kohtausta")
