@@ -90,6 +90,7 @@ oranssi: vasen nappi tekee saman kuin E ja oikea saman kuin Välilyönti (kotapi
 
 - Hiiri näkyy vain silloin, kun sen nappi todella tekee saman kuin näppäin. Jos pelissä ei voi klikata, ohjeessa on pelkkä E.
 - Jos näppäimen tai hiiren napin vaihtaa asetuksista, ohjeet vaihtuvat mukana.
+- Karhun kuvauksessa, kuvakirkossa ja lintubongauksessa hiiren oikea nappi pohjassa nostaa etsimen tai kiikarin kuten Välilyönti.
 - Viesteissä ja valikoissa on sama järjestys: *Pidä hiiren vasen tai E pohjassa: kelaa*, *Klikkaus, E tai Enter valitsee*.
 
 ## Minipelin lopetus

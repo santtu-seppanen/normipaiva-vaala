@@ -59,7 +59,6 @@ func _ready() -> void:
 		sb.shadow_size = 0
 		sb.border_color = Color(1, 1, 1, 0.1)
 	_pill.add_theme_stylebox_override("panel", sb)
-	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_pill)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 6)
@@ -145,6 +144,7 @@ func _rebuild() -> void:
 				w = 0.0
 			w += cw + (GAP if row.get_child_count() > 1 else 0.0)
 	_pidot = _pidot.filter(func(p: Array) -> bool: return (p[0] as Control).is_inside_tree())  # pitkä osa tehtiin uudelleen
+	Nappain.hiiri_lapi(_pill)
 
 
 ## Riviä leveämpi teksti rivittyy: ennen laatan pää jäi minikartan alle ("...riistaa metsästyslavalta", V-626).

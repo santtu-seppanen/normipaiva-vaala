@@ -48,6 +48,13 @@ static func hatut(spec: String, korkeus: float, koko: int, oma: Variant = null) 
 	return rivi
 
 
+## Ohje ei ota hiirtä: sisällä kursori on näkyvissä, ja klikkaus ohjerivin päällä on silti toiminto (Settings.hiiri_nyt).
+static func hiiri_lapi(n: Control) -> void:
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in n.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
 ## Näppäinhattu (vaalea, tumma alareuna kuin näppäimen sivu).
 static func hattu(t: String, korkeus: float, koko: int) -> PanelContainer:
 	var cap := PanelContainer.new()

@@ -33,7 +33,6 @@ func _ready() -> void:
 	sb.shadow_color = Color(0, 0, 0, 0.35)
 	sb.shadow_size = 6
 	_pill.add_theme_stylebox_override("panel", sb)
-	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_pill)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -54,6 +53,7 @@ func _ready() -> void:
 	top.add_child(_name)
 	_sub = _mk(15, Color(0.78, 0.78, 0.8))
 	col.add_child(_sub)
+	Nappain.hiiri_lapi(_pill)
 	modulate.a = 0.0
 	visible = false
 

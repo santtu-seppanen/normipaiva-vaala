@@ -194,6 +194,12 @@ func _sisalla() -> void:
 		Settings.values.mouse_steer_indoor = tila[1]
 		await _ruudut(20)
 		_ok(CamCtl.napit_pelissa(), "sisällä, %s: ohje näyttää hiiren" % tila[0])
+		# Mikään näkyvä käyttöliittymän osa ei syö klikkausta (säiliöiden oletus ottaa hiiren).
+		var syovat := []
+		for c: Control in get_tree().root.find_children("*", "Control", true, false):
+			if c.is_visible_in_tree() and c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.size.x * c.size.y > 1.0 and c.get_viewport() == get_viewport():
+				syovat.append("%s %s" % [c.get_path(), c.get_global_rect()])
+		_ok(syovat.is_empty(), "sisällä, %s: käyttöliittymä päästää klikkaukset läpi %s" % [tila[0], syovat])
 		if not ikkuna:
 			continue
 		var koko := get_viewport().get_visible_rect().size
