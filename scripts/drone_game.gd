@@ -147,7 +147,7 @@ static func make_pad(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 func _look(rel: Vector2) -> void:
 	if _mode == "done" or get_tree().paused:
 		return
-	var sens: float = 0.0028 * Settings.get_v("mouse_sens")
+	var sens: float = 0.0028 * Settings.get_v("mouse_sens_fps")
 	_yaw -= rel.x * sens
 	var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 	_gimbal = clampf(_gimbal - rel.y * sens * inv, -PI / 2.0, 0.3)
@@ -157,7 +157,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _mode == "done":
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not Touch.active:
-		_look(event.relative)
+		_look(CamCtl.liike(event))
 	elif event is InputEventMouseButton and not Touch.active and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		take_photo()
 	elif event is InputEventKey and event.pressed and not event.echo:

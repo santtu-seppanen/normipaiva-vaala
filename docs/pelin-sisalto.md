@@ -110,8 +110,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   poistuu perillä ja kun kartalta poistutaan (esim. Neittävältä Vaalaan tai junalla Kajaaniin), ja oikea painike poistaa
   sen (ks. [kehitys.md](kehitys.md) "Paperikartat").
 - Esc avaa valikon: asetukset (grafiikan laatu, koko näyttö, V-Sync, renderöintiskaala, FOV, FPS-näyttö, leijuvat opasteet
-  eli paikkojen ja hahmojen nimet (oletuksena pois), äänenvoimakkuudet, hiiren herkkyys, käänteinen Y, kameran
-  automaattikeskitys), ohjaimet ja tekijät.
+  eli paikkojen ja hahmojen nimet (oletuksena pois), äänenvoimakkuudet, hiiri, kävely, juoksu ja ajo
+  (ks. [ohjaus.md](ohjaus.md)), näppäimet), ohjaimet ja tekijät.
 
 ## Paapelin mökki
 
@@ -1052,7 +1052,7 @@ ajeta: niiden reunalla mopo liukuu kuin reunakiveä vasten. Auto pysyy teillä. 
   MAISK, PLOP ja irvistys), arvaajan sormi pilkkopimeässä pelkkinä ääninä, ja lamppu syttyy vasta ilmeeseen. Muut nauravat
   pimeässä. Margariinissa on ruskeita raitoja ja pisteitä, kuten olohuoneen kermassa. E jatkaa.
   Kun nappi on joku muu, se jahtaa pimeässä. V (kamera) vaihtaa omaan näkymään konttaajan silmistä: W/S konttaa
-  eteen ja taakse, A/D kääntyy. Jos asetuksista on valittu hiiri ohjaa kulkusuuntaa (FPS-tyyli), hiiri lukitaan:
+  eteen ja taakse, A/D kääntyy. Hiiri lukitaan (ellei kävelyksi ole valittu hahmon suuntaan kulkemista):
   sivuliike kääntää, pystyliike kallistaa katsetta, A/D konttaa sivuttain ja klikkaus tökkää. Valinta muistetaan seuraavaan kierrokseen ja lopussa palataan yleiskuvaan.
   Testit `--scene=rasvanappi`, `tools/testit/rasvanappi_kuvat.tscn` ja `tools/testit/rasvanappi_maisto.tscn` (myös olohuoneen
   kermamansikka).

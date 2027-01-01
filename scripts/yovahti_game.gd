@@ -797,7 +797,7 @@ func _pakenee(e: Dictionary) -> void:
 func _kaanna(rel: Vector2) -> void:
 	if get_tree().paused or _vaihe == "loppu":
 		return
-	var s: float = SENS * Settings.get_v("mouse_sens") * lerpf(1.0, 0.5, _tarkka)
+	var s: float = SENS * Settings.get_v("mouse_sens_fps") * lerpf(1.0, 0.5, _tarkka)
 	yaw = wrapf(yaw - rel.x * s, -PI, PI)
 	pitch = clampf(pitch - rel.y * s * (-1.0 if Settings.get_v("invert_y") else 1.0), -0.5, 0.45)
 
@@ -806,7 +806,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if get_tree().paused or Touch.active:
 		return
 	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_kaanna(ev.relative)
+		_kaanna(CamCtl.liike(ev))
 
 
 func _process(delta: float) -> void:

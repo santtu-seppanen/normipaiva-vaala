@@ -89,6 +89,7 @@ var _kuski: Node3D
 var _santtu: Node3D
 var _ohjaamo: Ohjaamo  # kojelauta, ratti ja koristeet pelaajan silmistä (ralli_ohjaamo.gd)
 var _cam: Camera3D
+var _fps_ennen := false  # CamCtl.fps ennen rallia: V vaihtaa rallissa vain rallin kameraa
 var _kam := 0  # 0 ohjaamo, 1 konepelti, 2 takaa
 var _cam_p := Vector3.ZERO
 var _kallistus := Vector2.ZERO
@@ -160,6 +161,8 @@ func _rakenna() -> void:
 	vastus = Vastus.new()
 	vastus.peli = self
 	add_child(vastus)
+	_fps_ennen = CamCtl.fps
+	tree_exiting.connect(func() -> void: CamCtl.nollaa(_fps_ennen))
 	_cam = Camera3D.new()
 	_cam.near = 0.06
 	_cam.far = 2600.0
@@ -755,6 +758,7 @@ func _valinta(_delta: float) -> void:
 		_vaihe = "lahto"
 		_t = 0.0
 		_kam = 0
+		CamCtl.nollaa(true)
 		_moottori.play()
 		_puhu(SANTTU_ALKU.pick_random())
 	elif Input.is_action_just_pressed("mount") or Input.is_key_pressed(KEY_ESCAPE):
@@ -779,7 +783,7 @@ func _lahto(_delta: float) -> void:
 func _syote() -> Array:
 	if autopilotti:
 		return _botti()
-	var o := Input.get_axis("left", "right")
+	var o := clampf(Input.get_axis("left", "right") - CamCtl.vehicle_steer(u), -1.0, 1.0)
 	if drunk > 0.1:
 		o = clampf(o + sin(_t * 1.7) * drunk * 0.35 + sin(_t * 0.6) * drunk * 0.25, -1.0, 1.0)
 	return [Input.get_action_strength("forward"), Input.get_action_strength("back"), o, Input.is_action_pressed("jump")]
@@ -823,11 +827,13 @@ func _ajo(delta: float) -> void:
 	if _vaihe == "maali":
 		s = [0.0, 1.0 if u > 0.6 else 0.0, clampf(-rk[1] * 0.2, -0.3, 0.3), false]
 	_acc = minf(_acc + delta, 0.25)
+	var suunta0 := yaw
 	while _acc >= DT:
 		_acc -= DT
 		_aja(DT, s[0], s[1], s[2], s[3])
 		if _vaihe == "valmis":
 			return
+	CamCtl.turned(yaw - suunta0)
 	_sovita(delta)
 	_elaimet_kulku(delta)
 	vastus.aja(delta)
@@ -837,6 +843,7 @@ func _ajo(delta: float) -> void:
 	aika += delta
 	if Input.is_action_just_pressed("camera"):
 		_kam = (_kam + 1) % 3
+		CamCtl.nollaa(_kam != 2)
 	if Input.is_key_pressed(KEY_ESCAPE) or (Input.is_action_just_pressed("mount") and not autopilotti):
 		_vaihe = "valmis"
 		finished.emit({"keskeytti": true})
@@ -1160,8 +1167,10 @@ func _kamera(delta: float, heti := false) -> void:
 		_nayta_hytti(false)
 		return
 	_nayta_hytti(_kam == 0)
+	CamCtl.fps = _kam != 2
 	var v := absf(u)
 	var tar: Vector3 = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * (0.0006 * v * [0.35, 1.2, 1.6, 1.8, 1.0][laji] if not ilmassa else 0.0) + _tarina
+	var oma := CamCtl.ajokatse(absf(u) > 1.0, delta) if _kam != 2 else Vector2.ZERO  # hiiri ja C: katse sivuille ja taakse
 	match _kam:
 		0:
 			var ist: Vector3 = Vehicles.ISTUIMET[_auto.malli].kuski.p
@@ -1169,10 +1178,10 @@ func _kamera(delta: float, heti := false) -> void:
 			var kb := _korin.global_transform if false else _malli.transform * _korin.transform
 			_cam.fov = 66.0 + v * 0.12
 			var katse := clampf(-ohjaus * 0.35 + atan2(w, maxf(v, 4.0)) * -0.35, -0.35, 0.35)
-			_cam.transform = kb * Transform3D(Basis(Vector3.UP, katse) * Basis(Vector3.RIGHT, -0.035), silma + tar * 0.5)
+			_cam.transform = kb * Transform3D(Basis(Vector3.UP, katse + oma.x) * Basis(Vector3.RIGHT, -0.035 + oma.y), silma + tar * 0.5)
 		1:
 			_cam.fov = 70.0 + v * 0.14
-			_cam.transform = _malli.transform * Transform3D(Basis(Vector3.RIGHT, -0.03), Vector3(0, 1.32, -0.55) + tar)
+			_cam.transform = _malli.transform * Transform3D(Basis(Vector3.UP, oma.x) * Basis(Vector3.RIGHT, -0.03 + oma.y), Vector3(0, 1.32, -0.55) + tar)
 		2:
 			var takana := pos - _eteen() * 6.0 + Vector3(0, 2.15, 0)
 			var nop := _eteen() * u + _oikealle() * w
@@ -1182,6 +1191,7 @@ func _kamera(delta: float, heti := false) -> void:
 			_cam_p.y = maxf(_cam_p.y, maailma.h(_cam_p.x, _cam_p.z) + 0.8)
 			_cam.fov = 64.0 + v * 0.18
 			_cam.transform = Transform3D(Basis.looking_at(pos + Vector3(0, 1.0, 0) + _eteen() * 3.0 - _cam_p, Vector3.UP), _cam_p + tar)
+			CamCtl.kierra(_cam, to_global(pos + Vector3(0, 1.0, 0)), absf(u) > 1.0, delta, to_global(pos).y + 0.5)
 
 
 ## Kohinasilmukka renkaille ja soralle: suodatettu valkoinen kohina.

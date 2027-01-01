@@ -1,6 +1,6 @@
 # Ohjaus
 
-Ehdotus ohjauksen yhtenäistämisestä ja peliohjaimen tuesta (valintapyörä on tehty, muu ei vielä): [ohjaus-suunnitelma.md](ohjaus-suunnitelma.md).
+Ehdotus ohjauksen yhtenäistämisestä ja peliohjaimen tuesta (valintapyörä ja liikkuminen on tehty, muu ei vielä): [ohjaus-suunnitelma.md](ohjaus-suunnitelma.md).
 
 ## Valintapyörä (Tab)
 
@@ -22,12 +22,42 @@ Pidä Tab pohjassa: pyörä aukeaa, ja peli hidastuu (nopeus 0,15). Osoita hiire
 - Näppäimen voi vaihtaa (*Asetukset → Näppäimet → Valintapyörä*). Ennen pyörää vaihdetut näppäimet säilyvät: Tab siirtyy repulta pyörälle, mutta jos Tabille oli valittu
   muu toiminto, se pitää sen, ja pyörälle pitää valita oma näppäin.
 
+## Liikkuminen ja hiiri
+
+Kuten GTA V:ssä ja Red Dead Redemption 2:ssa (`scripts/cam_ctl.gd`).
+
+- **Jalan:** W vie sinne, minne kamera katsoo, S kohti kameraa ja A ja D sivuille. Hahmo kääntyy itse. Paikallaan hiiri kiertää kameraa hahmon ympäri.
+- **FPS-näkymä (V):** hiiri kääntää hahmoa, W kulkee katseen suuntaan ja A ja D astuvat sivulle.
+- **Ajossa** (mopo, autot, traktori, puimuri, muskelivene ja ralliauto): A ja D ohjaavat, ja hiiri kiertää vain kameraa. Lyhyt näpäytys kääntää vähän, täysi kääntö
+  tulee noin 0,4 sekunnissa.
+- **C pohjassa** katsoo taakse, jalan ja ajossa.
+- **X pohjassa** hiiri ohjaa ajoneuvoa: keula kääntyy sinne, minne kamera katsoo.
+- Kamera palaa itsestään taakse, kun hiiri on levännyt hetken ja ollaan liikkeessä. Kohti kameraa käveltäessä se pysyy paikallaan.
+
+| Asetukset → Ohjaus | Valinnat (ensimmäinen on oletus) | Esikuva |
+|---|---|---|
+| Herkkyys: 3. persoona | 0,3–3,0 | molemmissa erikseen 3. ja 1. persoonalle |
+| Herkkyys: 1. persoona ja tähtäys | 0,3–3,0; myös minipelien tähtäys | sama |
+| Käänteinen pystyakseli | pois / päällä | sama |
+| Hiiri kääntää kameraa | päällä / pois (kamera pysyy takana, A ja D kääntävät hahmoa) | oma |
+| Kävely | kameran suuntaan / hahmon suuntaan (A ja D kääntävät, entinen tapa) / hiiri kääntää hahmoa (entinen FPS-tyyli) | kameran suuntaan on molempien tapa |
+| Juoksu | näppäin pohjassa / yksi painallus | RDR2: *Tap & Hold Speed Control* |
+| Kamera palaa taakse kävellessä | päällä / pois | GTA V palauttaa aina; moni pelaaja on toivonut valintaa |
+| Sisätiloissa hiiri kääntää hahmoa | pois / päällä | oma (sisällä kamera on kiinteä) |
+| Hiiri ajossa | kiertää kameraa / ohjaa ajoneuvoa; X vaihtaa aina toiseen pohjassa pitäen | GTA V: *Camera* / *Vehicle* ja hiiren nappi pohjassa; RDR2:n hevonen: *Horse Relative* / *Camera Relative* |
+| Kamera palaa taakse ajossa | päällä / pois | GTA V: 1. persoonan *Vehicle Auto-Center* |
+
+Ennen muutosta tallennetut valinnat säilyvät: jos "hiiri ohjaa kulkusuuntaa" oli päällä, kävelyksi tulee "hiiri kääntää hahmoa" ja ajossa hiiri ohjaa.
+Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntumaa.
+
 ## Näppäimet
 
 | Kävellessä ja mopolla | |
 |---|---|
-| W / A / S / D | liiku (mopolla: kaasu, ohjaus, jarru ja peruutus) |
-| Välilyönti | hyppy (jalan) / jarru (mopolla) |
+| W / A / S / D | liiku kameran suuntiin (mopolla: kaasu, ohjaus, jarru ja peruutus) |
+| Välilyönti | hyppy (jalan) / jarru (ajossa myös hiiren oikea) |
+| C pohjassa | katso taakse |
+| X pohjassa (ajossa) | hiiri ohjaa ajoneuvoa |
 | Shift | juokse (jalan) |
 | E | toiminto (puhu, osta, ovet, poimi, aloita minipeli) |
 | F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin); mökin pihalla ja Kajaanissa mopon luona F tai E nousee selkään |
@@ -50,6 +80,7 @@ Pidä Tab pohjassa: pyörä aukeaa, ja peli hidastuu (nopeus 0,15). Osoita hiire
 |---|---|
 | W / S | kaasu / peruutus (huippu n. 60 km/h) |
 | A / D | ohjaa |
+| Hiiri, C pohjassa | kierrä kameraa, katso taakse |
 | E | nouse laiturille (aja ensin laiturin viereen ja hidasta) |
 
 | Kaisuan lennokkitykillä | |
@@ -117,6 +148,7 @@ Pidä Tab pohjassa: pyörä aukeaa, ja peli hidastuu (nopeus 0,15). Osoita hiire
 | A / D | ohjaus (autonvalinnassa edellinen / seuraava auto) |
 | Välilyönti | käsijarru |
 | V | kamera: ohjaamo, konepelti, takaa |
+| Hiiri, C pohjassa | katso sivuille, katso taakse |
 | E | lähtöön; ulkona tieltä takaisin tielle (auto seisoo 3 s) |
 | Q | automankan seuraava biisi |
 | F / Esc | keskeytä |
@@ -273,7 +305,7 @@ Napit syöttävät samat näppäinpainallukset kuin näppäimistö, joten kaikki
 
 | Kosketus | |
 |---|---|
-| Vasen puoli | tatti ilmestyy sormen kohdalle: polje/kävele ja ohjaa, reunaan asti = spurtti/juoksu |
+| Vasen puoli | tatti ilmestyy sormen kohdalle: kävele kameran suuntiin tai aja ja ohjaa, reunaan asti = spurtti/juoksu |
 | Oikea puoli, veto | kamera (metsästyksessä ja RC-helikopterilla tähtäys) |
 | Toiminto / Mopo / Hyppy-Jarru / Syö | E / F / välilyönti / T |
 | Oikea reuna | Valikko (Esc), Kartta, Reppu, Kello, Kamera (V), Vinkki (R) |
