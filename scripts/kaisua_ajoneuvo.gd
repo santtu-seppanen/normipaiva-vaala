@@ -194,6 +194,9 @@ func stagger(_v := Vector3.ZERO) -> void:
 func activate_camera() -> void:
 	_cam.current = true
 	_cam_ready = false
+	if is_inside_tree():  # heti paikalleen kuten on_foot.gd: ei kuvaa vanhasta paikasta ennen fysiikkaruutua
+		_update_camera(0.0)
+		_cam_ready = false
 
 
 ## Kuski ratissa (pelaaja tai apumies): Driving-animaatio, lantio istuimelle, jalat ja kädet IK:lla.
@@ -330,11 +333,15 @@ func _physics_process(delta: float) -> void:
 	if working and speed > 0.25:
 		_do_work()
 	if driven:
-		var eye := global_position + Vector3.UP * (3.6 if kind == "puimuri" else 2.2)
-		CamCtl.min_dist = 6.0 if kind == "puimuri" else 4.2
-		CamCtl.update_camera(_cam, self, eye, 11.0 if kind == "puimuri" else 7.5, 4.2 if kind == "puimuri" else 3.0,
-			absf(speed) > 0.6, delta, not _cam_ready, Vector3.ZERO)
-		_cam_ready = true
+		_update_camera(delta)
+
+
+func _update_camera(delta: float) -> void:
+	var eye := global_position + Vector3.UP * (3.6 if kind == "puimuri" else 2.2)
+	CamCtl.min_dist = 6.0 if kind == "puimuri" else 4.2
+	CamCtl.update_camera(_cam, self, eye, 11.0 if kind == "puimuri" else 7.5, 4.2 if kind == "puimuri" else 3.0,
+		absf(speed) > 0.6, delta, not _cam_ready, Vector3.ZERO)
+	_cam_ready = true
 
 
 ## Runko maaston mukaan: kallistus neljän pyörän kohdan korkeuksista (mökin paikallinen maasto).
