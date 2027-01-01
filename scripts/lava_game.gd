@@ -29,6 +29,8 @@ const Talo := preload("res://scripts/oulujarven_lava.gd")
 const TvRyhma := preload("res://scripts/tv_ryhma.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Ravintola := preload("res://scripts/ravintola.gd")
+## Peliohjaimen poikkeukset (syote.gd): X on Q:n teko ja Y juo.
+const OHJAIN := {"toinen": "bell", "kyyti": "eat"}
 
 const BPM := 104.0
 const DISCO_BPM := 126.0
@@ -107,6 +109,7 @@ var _wish := ""  # pelaajan toivoma kappale (soi seuraavaksi)
 
 
 func _ready() -> void:
+	add_to_group("ohjain")
 	_prev_cam = get_viewport().get_camera_3d()
 	_song = SONGS.pick_random()
 	var vl := get_parent()
@@ -740,7 +743,7 @@ func _draw_pulse() -> void:
 	_heart(c + Vector2(0, 2), 22.0 * (1.0 + 0.25 * beat_k), hot)
 	# Vuoronäppäimet.
 	for side in [-1.0, 1.0]:
-		var key: String = Settings.action_key("left" if side < 0.0 else "right")
+		var key: String = Settings.napin_nimi("left" if side < 0.0 else "right")
 		var is_next: bool = (_next == "left") == (side < 0.0)
 		var kr := Rect2(c + Vector2(side * 118.0 - 30.0, -28.0), Vector2(60, 56))
 		if is_next:

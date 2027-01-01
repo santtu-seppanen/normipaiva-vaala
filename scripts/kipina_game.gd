@@ -609,10 +609,10 @@ func _tick_pick(_delta: float) -> void:
 	_tinder_node.visible = not _sel.is_empty()
 	if _raapaisu:  # tikku on matkalla sytykkeeseen
 		return
-	if Input.is_action_just_pressed("left"):
+	if Input.is_action_just_pressed("left") or Syote.rulla() > 0:
 		_cursor = (_cursor - 1 + TINDER.size()) % TINDER.size()
 		Sfx.nappi("liike")
-	elif Input.is_action_just_pressed("right"):
+	elif Input.is_action_just_pressed("right") or Syote.rulla() < 0:
 		_cursor = (_cursor + 1) % TINDER.size()
 		Sfx.nappi("liike")
 	if Input.is_action_just_pressed("interact"):
@@ -734,9 +734,14 @@ func _add_log(big: bool) -> void:
 		_smoke = 3.0
 
 
+## Venttiilin säätö -1..1: W/S tai rulla.
+func _venttiili() -> float:
+	return clampf(Input.get_axis("back", "forward") + Syote.rullan_veto(), -1.0, 1.0)
+
+
 func _tick_tend(delta: float) -> void:
 	_tend_t += delta
-	_air = clampf(_air + Input.get_axis("back", "forward") * delta * 0.6, 0.05, 1.0)
+	_air = clampf(_air + _venttiili() * delta * 0.6, 0.05, 1.0)
 	if Input.is_action_just_pressed("interact") and _vahti.ehtii():
 		_add_log(true)
 	if Input.is_action_just_pressed("jump") and _vahti.ehtii():
@@ -818,7 +823,7 @@ func _end(quit: bool) -> void:
 
 
 func _animate(delta: float) -> void:
-	_vahti.paivita(delta, _phase in ["pick", "burn"], _phase == "tend" and absf(Input.get_axis("back", "forward")) > 0.1, _air)
+	_vahti.paivita(delta, _phase in ["pick", "burn"], _phase == "tend" and absf(_venttiili()) > 0.1, _air)
 	var f := _flame
 	if _phase == "burn":
 		f = clampf(0.25 + 0.15 * _kindle, 0.0, 0.7)
@@ -869,12 +874,12 @@ func _animate(delta: float) -> void:
 func _update_keys() -> void:
 	match _phase:
 		"pick":
-			_keys.set_text("%s valitse sytyke   %s ota / pois   %s raaputa tulitikku   %s lopeta" % [Settings.pair("left", "right"),
+			_keys.set_text("%s tai [Rulla] valitse sytyke   %s ota / pois   %s raaputa tulitikku   %s lopeta" % [Settings.pair("left", "right"),
 				Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()])
 		"burn":
 			_keys.set_text("%s pilke pesään (%d/%d)   %s lopeta" % [Settings.cap("interact"), _kindle, KINDLE_NEED, Lopetus.cap()])
 		"tend":
-			_keys.set_text("%s halko   %s pilke   %s venttiili auki / kiinni   %s vaihda halko   %s lopeta" % [Settings.cap("interact"),
+			_keys.set_text("%s halko   %s pilke   %s tai [Rulla] venttiili   %s vaihda halko   %s lopeta" % [Settings.cap("interact"),
 				Settings.cap("jump"), Settings.pair("forward", "back"), Settings.cap("bell"), Lopetus.cap()])
 		"end":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))

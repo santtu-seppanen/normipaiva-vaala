@@ -166,7 +166,7 @@ func _start() -> void:
 func _spraying() -> bool:
 	if not Input.is_action_pressed("interact"):
 		_armed = true  # aloittava E pitää päästää ennen kuin E suihkuttaa
-	return (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or (_armed and Input.is_action_pressed("interact"))) and _can > 0.0 \
+	return (Settings.hiiri_alhaalla() or (_armed and Input.is_action_pressed("interact"))) and _can > 0.0 \
 		and _end_t < 0.0 and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
@@ -274,7 +274,7 @@ func _kill_nest() -> void:
 	_anger = 0.0
 	Roiskeet.palat3d(self, nest_local + Vector3(0, -0.12, 0), Color(0.55, 0.48, 0.38), 40, 2.0, Vector3(0.05, 0.004, 0.035), Vector3.DOWN)
 	Sfx.palaute("onnistuminen")
-	_task.text = "Pesä tuhottu! %s lopettaa." % Settings.action_key("mount")
+	_task.text = "Pesä tuhottu! %s lopettaa." % Settings.napin_nimi("mount")
 	_say_kind("done")
 	var nest: Node3D = kota.wasp_nest
 	if nest != null:

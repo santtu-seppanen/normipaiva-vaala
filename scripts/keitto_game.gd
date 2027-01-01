@@ -275,6 +275,7 @@ static func build_stall(n: Node3D) -> void:
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	Syote.hiiri_peliin(self)
 	if seed_value != 0:
 		_rng.seed = seed_value
 	else:
@@ -432,7 +433,7 @@ func _process(delta: float) -> void:
 		_end(not _over)
 		return
 	if _over:
-		if not bot and Input.is_action_just_pressed("interact") and _busy <= 0.0:
+		if not bot and (Input.is_action_just_pressed("interact") or Syote.klikattu()) and _busy <= 0.0:
 			_end(false)
 		elif bot and _busy <= 0.0:
 			_end(false)
@@ -446,6 +447,13 @@ func _process(delta: float) -> void:
 		for a in ["left", "right", "bell", "jump", "back", "interact"]:
 			if Input.is_action_just_pressed(a):
 				press(a)
+		# Hiiri (need_mouse): vasen annostelee, oikea perkaa, rulla säätää liekkiä.
+		if Syote.klikattu():
+			press("interact")
+		if Syote.klikattu("jump"):
+			press("bell")
+		if Syote.rulla() != 0:
+			press("right" if Syote.rulla() > 0 else "left")
 	_sim(delta)
 	_update_view()
 	_hud_c.queue_redraw()
@@ -709,9 +717,9 @@ func _update_view() -> void:
 	_raw_parts[2].visible = _gut_step == 1
 	for k in _clean.size():
 		_clean[k].visible = k < _perattu
-	_keys.set_text("%s liekki   %s perkaa   %s kalat kattilaan   %s lisää lientä   %s annostele   %s poistu" % [
-		Settings.pair("left", "right"), Settings.cap("bell"), Settings.cap("jump"), Settings.cap("back"), Settings.cap("interact"),
-		Lopetus.cap()] if not _over else "%s kojulta pois" % Settings.cap("interact"))
+	_keys.set_text("%s tai [Rulla] liekki   %s perkaa   %s kalat kattilaan   %s lisää lientä   %s annostele   %s poistu" % [
+		Settings.pair("left", "right"), Settings.cap("bell", "Hiiri oikea"), Settings.cap("jump"), Settings.cap("back"),
+		Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()] if not _over else "%s kojulta pois" % Settings.cap("interact", "Hiiri vasen"))
 
 
 func _finish() -> void:

@@ -400,7 +400,7 @@ func _tick(delta: float) -> void:
 	var noise := sin(_t * 1.7) * 0.18 + sin(_t * 3.9 + 1.0) * 0.1
 	var g := _gust_offset()
 	var push := noise * (1.0 + drunk * 2.5) - g.x * 9.0 - lean * 0.35 + _bal * 0.9
-	var input := Input.get_axis("left", "right")
+	var input := 0.0 if _nappain_tahtaa else Input.get_axis("left", "right")
 	_bal_v += (push + input * 2.2) * delta
 	_bal_v *= 1.0 - minf(1.0, 1.6 * delta)
 	_bal += _bal_v * delta
@@ -451,7 +451,7 @@ func _update_task() -> void:
 				left += 1
 	_count.text = "Putsattu %d / %d · kohta %d / %d" % [total - left, total, _sec + 1, state.size()]
 	if all_done:
-		_task.text = "Rännit ja katto puhtaat! %s laskeutuu alas." % Settings.action_key("mount")
+		_task.text = "Rännit ja katto puhtaat! %s laskeutuu alas." % Settings.napin_nimi("mount")
 	elif state[_sec].all(func(t): return t.hp <= 0):
 		_task.text = "Tämä kohta on puhdas: siirrä tikkaat (oikea nappi)"
 	else:

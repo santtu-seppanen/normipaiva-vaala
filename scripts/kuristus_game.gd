@@ -142,7 +142,7 @@ func _build_hud() -> void:
 	_hud_c.mouse_filter = Control.MOUSE_FILTER_STOP
 	_hud_c.draw.connect(_draw_hud)
 	_hud_c.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if Settings.klikkaus(e):
 			tartu())
 	_hud.add_child(_hud_c)
 	_keys = preload("res://scripts/hint_bar.gd").new()
@@ -816,7 +816,7 @@ func _draw_hud() -> void:
 		ci.draw_string(font, Vector2(r2.position.x, y - 12), "KIERRE AUKI", HORIZONTAL_ALIGNMENT_LEFT, w, 15, Color(1, 0.93, 0.95))
 		if _vaihe == "kierra":
 			for i in 2:
-				var key := Settings.action_key(["left", "right"][i])
+				var key := Settings.napin_nimi(["left", "right"][i])
 				var lit: bool = (_odotettu < 0) == (i == 0) and not pk
 				var kr := Rect2(Vector2(s.x / 2.0 - 74 + i * 80, y - 78), Vector2(68, 50))
 				MG.box(ci, kr, Color(0.98, 0.95, 0.85) if lit else Color(0.42, 0.38, 0.4), 8, 4, Color(1.0, 0.3, 0.5) if lit else Color(0.2, 0.15, 0.1), 2)

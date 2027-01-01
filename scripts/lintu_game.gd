@@ -175,7 +175,7 @@ func _process(delta: float) -> void:
 				var k := delta * lerpf(1.1, 0.14, _zoom)
 				_katso(kx * k, ky * k * 0.7)
 			var nosta: bool = kiikari_bot if bot else Input.is_action_pressed("jump") \
-				or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+				or (Settings.hiiri_alhaalla("jump") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 			_zoom = move_toward(_zoom, 1.0 if nosta else 0.0, delta * 4.0)
 			_lintu_tick(delta)
 			_tarkennus(delta)
@@ -183,9 +183,9 @@ func _process(delta: float) -> void:
 			_zoom = move_toward(_zoom, 0.0, delta * 4.0)
 			_lintu_tick(delta)
 			if not bot:
-				if Input.is_action_just_pressed("left"):
+				if Input.is_action_just_pressed("left") or Syote.rulla() > 0:
 					_valitse_siirto(-1)
-				elif Input.is_action_just_pressed("right"):
+				elif Input.is_action_just_pressed("right") or Syote.rulla() < 0:
 					_valitse_siirto(1)
 				elif Input.is_action_just_pressed("interact"):
 					valitse(_valittu)
@@ -831,7 +831,7 @@ func _paivita_ui() -> void:
 			_hint.set_text("[Hiiri] tai %s katse   %s kiikari (pohjassa)   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("jump"),
 				Lopetus.cap()])
 		"kirja":
-			_hint.set_text("%s laji   %s merkitse   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
+			_hint.set_text("[Rulla] tai %s laji   %s merkitse   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"), Lopetus.cap()])
 		"loppu":
 			_hint.set_text("%s sulje muistikirja" % Settings.cap("interact"))
 	# Suuntanuoli ruudun reunassa, kun lintu on näkymän ulkopuolella (vain ilman kiikaria).

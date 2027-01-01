@@ -917,7 +917,7 @@ func _t2_tick(t: float, dt: float) -> void:
 	if t < 0.0:
 		return
 	# Painallus reunana (ei is_action_just_pressed: tämä ajetaan process_frame-signaalista, eri vaiheessa kuin _process).
-	var alhaalla: bool = Input.is_action_pressed("jump")
+	var alhaalla: bool = Input.is_action_pressed("jump") or Input.is_action_pressed("interact")
 	var hyppy: bool = alhaalla and not bool(_otto.get("jump_alas", false))
 	_otto["jump_alas"] = alhaalla
 	match _otto.vaihe:
@@ -1476,7 +1476,7 @@ func _ui_rakenna() -> void:
 	_ui.add_child(_keys)
 	match _otto.id:
 		"t2":
-			_keys.set_text("%s Hyppää: viimeisellä metrillä ennen laiturin reunaa" % Settings.cap("jump"))
+			_keys.set_text("%s Hyppää: viimeisellä metrillä ennen laiturin reunaa" % Settings.cap("interact"))
 		"t3":
 			_keys.set_text("")
 		"t5":

@@ -241,7 +241,7 @@ func _mouse_moved(rel: Vector2) -> void:
 
 
 func _update_camera(delta: float) -> void:
-	var ylos := _end_t < 0.0 and (testi_zoom == 1 if testi_zoom >= 0 else (Input.is_action_pressed("jump") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	var ylos := _end_t < 0.0 and (testi_zoom == 1 if testi_zoom >= 0 else (Input.is_action_pressed("jump") or Settings.hiiri_alhaalla("jump")) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var ennen := _zoom
 	_zoom = move_toward(_zoom, 1.0 if ylos else 0.0, delta / KIIKARI_AIKA)
 	if ennen == 0.0 and _zoom > 0.0:

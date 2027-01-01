@@ -293,7 +293,7 @@ func _update_camera(delta: float) -> void:
 	if _vaihe == "kuvat":
 		_kuvien_kamera(delta)
 		return
-	var ylos := _vaihe == "kuvaus" and _end_t < 0.0 and (testi_zoom == 1 if testi_zoom >= 0 else (Input.is_action_pressed("jump") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	var ylos := _vaihe == "kuvaus" and _end_t < 0.0 and (testi_zoom == 1 if testi_zoom >= 0 else (Input.is_action_pressed("jump") or Settings.hiiri_alhaalla("jump")) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var ennen := _zoom
 	_zoom = move_toward(_zoom, 1.0 if ylos else 0.0, delta / NOSTO_AIKA)
 	if (ennen == 0.0 and _zoom > 0.0) or (ennen == 1.0 and _zoom < 1.0):
@@ -833,3 +833,8 @@ func _piirra_etsin(ci: Control, s: Vector2, f: Font) -> void:
 func _led(ci: Control, f: Font, p: Vector2, t: String, c: Color) -> void:
 	ci.draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 6, Color(0, 0, 0, 0.75))
 	ci.draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, c)
+
+
+## Peliohjaimen poikkeukset (syote.gd): ristiohjain tarkentaa.
+func ohjaimen_asettelu() -> Dictionary:
+	return {"analogi": true, "ristikko": "rulla"}

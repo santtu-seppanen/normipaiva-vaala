@@ -183,11 +183,18 @@ func _input(event: InputEvent) -> void:
 				_rulla(1)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				_rulla(-1)
-	elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
+	elif event.is_action_pressed("pause"):
 		sulje()
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Ohjaimen tatti (syote.gd): suunta suoraan tatin asennosta. Kun tatin päästää, valinta jää.
+func osoita_suoraan(v: Vector2) -> void:
+	if auki:
+		_liike = Vector2.ZERO
+		_osoita(v.normalized() * LIIKE_MAX)
 
 
 func _osoita(d: Vector2) -> void:
@@ -243,7 +250,7 @@ func _animoi(d: float) -> void:
 
 ## Näppäinohje alareunassa: mitä päästäminen tekee ja mitä rulla säätää.
 func _ohje() -> void:
-	var peru := "   [Esc] peru"
+	var peru := "   [%s] peru" % Settings.action_key("pause")
 	if valittu < 0 or not saatavilla(valittu):
 		_keys.set_text("[Hiiri] osoita" + peru)
 		return

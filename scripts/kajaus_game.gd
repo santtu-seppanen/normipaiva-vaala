@@ -133,6 +133,7 @@ var _lamp_off := B.unshaded(Color(0.3, 0.05, 0.05))
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	Syote.kursori_peliin(self)
 	seed(seed_i if seed_i != 0 else int(Time.get_ticks_usec()))
 	_load_songs()
 	_make_requests()
@@ -275,7 +276,24 @@ func _process(delta: float) -> void:
 	if Lopetus.pyydetty(_st != "loppu"):
 		_end(true)
 		return
-	_step(minf(delta, 0.25), Input.is_action_just_pressed("interact"), step)
+	var klik := Syote.klikattu()
+	if _card_open:
+		# Rulla selaa. Sivukortin klikkaus tuo sen keskelle, keskimmäisen klikkaus valitsee levyn.
+		if Syote.rulla() != 0:
+			step = -signi(Syote.rulla())
+		if klik:
+			klik = false
+			for d: int in [0, -1, 1]:
+				if _kortin_paikka(d, _hud_c.size).has_point(Syote.kohta("interact")):
+					klik = d == 0
+					step = d
+					break
+	_step(minf(delta, 0.25), klik or Input.is_action_just_pressed("interact"), step)
+
+
+## Kortiston kortti ruudulla: d = 0 keskimmäinen (valittu), -1 ja 1 sen vieressä.
+func _kortin_paikka(d: int, s: Vector2) -> Rect2:
+	return Rect2(s.x / 2.0 - 150.0 + d * 324.0, s.y * 0.5 - 75.0 + (0.0 if d == 0 else 14.0), 300.0, 150.0)
 
 
 ## Testin aika-askel: press()/browse()-syöte tähän askeleeseen.
@@ -882,7 +900,7 @@ func _build_hud() -> void:
 
 
 func _keys_text() -> String:
-	var e := Settings.cap("interact")
+	var e := Settings.cap("interact", "Hiiri vasen")
 	var q := Lopetus.cap()
 	match state():
 		"soi_puhelin":
@@ -890,7 +908,7 @@ func _keys_text() -> String:
 		"puhelu":
 			return "%s kortistoon   %s lopeta" % [e, q]
 		"kortisto":
-			return "%s selaa kortteja   %s valitse levy   %s lopeta" % [Settings.pair("left", "right"), e, q]
+			return "%s tai [Rulla] selaa kortteja   %s valitse levy   %s lopeta" % [Settings.pair("left", "right"), e, q]
 		"juonto":
 			return ("%s käynnistä levy" % e if not _cued.is_empty() else "%s lopeta lähetys" % e) + "   %s lopeta" % q \
 				if _read_t >= READ_S else "Luet terveisiä...   %s lopeta" % q
@@ -950,9 +968,8 @@ func _draw_hud() -> void:
 		for d: int in [-1, 1, 0]:
 			var i := wrapi(_card_i + d, 0, _cards.size())
 			var c: Dictionary = _cards[i]
-			var cx := s.x / 2.0 - cw / 2.0 + d * (cw + 24.0)
 			var sel := d == 0
-			var r := Rect2(cx, cy + (0.0 if sel else 14.0), cw, ch)
+			var r := _kortin_paikka(d, s)
 			MG.box(ci, r, Color(0.99, 0.97, 0.88) if sel else Color(0.86, 0.84, 0.76, 0.9), 6, 4, Color(0.45, 0.35, 0.2), 3 if sel else 1)
 			ci.draw_line(r.position + Vector2(12, 40), r.position + Vector2(cw - 12, 40), Color(0.85, 0.3, 0.25), 1.5)
 			for l in 3:

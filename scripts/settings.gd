@@ -54,9 +54,19 @@ const KEY_ROWS := [
 	[["drone_down"], "RC-helikopteri: alas", [KEY_C, KEY_CTRL, 0]],
 	[["drone_home"], "RC-helikopteri: Santtu lentää kotiin", [KEY_H, 0, 0]],
 	[["drone_photo"], "RC-helikopteri: kuva", [KEY_P, KEY_ENTER, 0]],
+	[["scroll_up"], "Rulla ylös: lisää, suurenna", [KEY_X, 0, 0]],
+	[["scroll_down"], "Rulla alas: vähennä, pienennä", [KEY_Z, 0, 0]],
+	[["num1"], "Vihkon sivu 1, hedelmäpelin lukko 1", [KEY_1, 0, 0]],
+	[["num2"], "Vihkon sivu 2, hedelmäpelin lukko 2", [KEY_2, 0, 0]],
+	[["num3"], "Vihkon sivu 3, hedelmäpelin lukko 3", [KEY_3, 0, 0]],
+	[["num4"], "Vihkon sivu 4", [KEY_4, 0, 0]],
+	[["num5"], "Vihkon sivu 5", [KEY_5, 0, 0]],
+	[["num6"], "Vihkon sivu 6", [KEY_6, 0, 0]],
+	[["pause"], "Tauko, ikkunan sulkeminen", [KEY_ESCAPE, 0, 0]],
 ]
-## Rivit, joilla saa olla sama näppäin, koska niitä ei käytetä samaan aikaan (kävely ja ajo, kävely ja RC-helikopteri).
-const SAMA_SALLITTU := [["hop", "jump"], ["headphones", "drone_home"], ["phone", "drone_photo"], ["look_behind", "drone_down"]]
+## Rivit, joilla saa olla sama näppäin, koska niitä ei käytetä samaan aikaan (kävely ja ajo, kävely ja RC-helikopteri, ajo ja rulla).
+const SAMA_SALLITTU := [["hop", "jump"], ["headphones", "drone_home"], ["phone", "drone_photo"], ["look_behind", "drone_down"],
+	["steer_hold", "scroll_up"], ["steer_hold", "scroll_down"]]
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "Hiiri vasen", MOUSE_BUTTON_RIGHT: "Hiiri oikea", MOUSE_BUTTON_MIDDLE: "Rullan painallus",
 	MOUSE_BUTTON_WHEEL_UP: "Rulla ylös", MOUSE_BUTTON_WHEEL_DOWN: "Rulla alas", MOUSE_BUTTON_XBUTTON1: "Hiiri sivu 1",
 	MOUSE_BUTTON_XBUTTON2: "Hiiri sivu 2"}
@@ -65,7 +75,7 @@ const HINT_KEYS := {"E": "interact", "F": "mount", "T": "eat", "Q": "bell", "M":
 	"J": "punch", "H": "headphones", "N": "next_song", "P": "phone", "U": "phone_volume"}
 const KEY_NAMES := {KEY_SPACE: "Välilyönti", KEY_UP: "Nuoli ylös", KEY_DOWN: "Nuoli alas", KEY_LEFT: "Nuoli vas.",
 	KEY_RIGHT: "Nuoli oik.", KEY_SHIFT: "Shift", KEY_CTRL: "Ctrl", KEY_ALT: "Alt", KEY_TAB: "Tab", KEY_ENTER: "Enter",
-	KEY_BACKSPACE: "Askelpalautin", KEY_CAPSLOCK: "Caps Lock"}
+	KEY_BACKSPACE: "Askelpalautin", KEY_CAPSLOCK: "Caps Lock", KEY_ESCAPE: "Esc"}
 
 var values := {
 	"fullscreen": false,
@@ -90,6 +100,9 @@ var values := {
 	"auto_recenter_walk": true,
 	"mouse_drive": false,  # hiiri ajossa: false = kiertää kameraa, true = ohjaa ajoneuvoa
 	"auto_recenter": true,  # kamera palaa taakse ajossa
+	"pause_focus": true,  # peli tauolle, kun ikkuna vaihtuu (syote.gd)
+	"pad": {},  # peliohjaimen roolit: rooli -> nappi, vain oletuksesta poikkeavat (syote.gd ROOLIT)
+	"pad_sens": 1.0,
 	"mouse_steer_indoor": false,  # sisätiloissa hiiri kääntää hahmoa (muuten W/A/S/D ruudun suuntiin, kursori vapaana)
 	# Päivitystarkistus (paivitys.gd, #527):
 	"update_asked": false,  # lupa kysytty päävalikossa (kerran)
@@ -141,6 +154,7 @@ func _ready() -> void:
 		renderer_auto_saved = true
 	_siirra_tab()
 	_siirra_uudet()
+	_siirra_lisarivit()
 	apply()
 	apply_keys()
 
@@ -244,6 +258,24 @@ func _siirra_uudet() -> void:
 		k[uusi[0]] = [uusi[1] if vapaa else 0, 0, 0]
 
 
+## Rivit, jotka tulivat ohjauksen viimeistelyssä (rulla, numerot, tauko): vanhassa tallennuksessa niitä ei ole. Oletusnäppäin tulee
+## vain, jos pelaaja ei käytä sitä muuhun; pelaajan valintoihin ei kosketa (V-1003). Tauolla on aina jokin näppäin (apply_keys).
+func _siirra_lisarivit() -> void:
+	var k: Dictionary = values.keys
+	if k.is_empty():
+		return
+	for r in KEY_ROWS.size():
+		var t: String = KEY_ROWS[r][0][0]
+		if k.has(t) or not t in ["scroll_up", "scroll_down", "num1", "num2", "num3", "num4", "num5", "num6", "pause"]:
+			continue
+		var oletus: int = KEY_ROWS[r][2][0]
+		var vapaa := true
+		for toinen: String in k:
+			if not _sama_sallittu(t, toinen) and (k[toinen] as Array).any(func(x: Variant) -> bool: return int(x) == oletus):
+				vapaa = false
+		k[t] = [oletus if vapaa else 0, 0, 0]
+
+
 static func _sama_sallittu(a: String, b: String) -> bool:
 	return SAMA_SALLITTU.any(func(p: Array) -> bool: return a in p and b in p)
 
@@ -303,7 +335,54 @@ func apply_keys() -> void:
 				if k != 0 and k < MOUSE_BASE:  # hiiren napit: _input
 					var ev := InputEventKey.new()
 					ev.physical_keycode = k
+					ev.device = -1  # myös peliohjaimen tekemät painallukset (syote.gd)
 					InputMap.action_add_event(a, ev)
+	if InputMap.action_get_events("pause").is_empty() and keys_of(rivi("pause")).all(func(k: int) -> bool: return k == 0):
+		var esc := InputEventKey.new()  # taukoon ja asetuksiin on aina päästävä, vaikka rivi tyhjennettäisiin
+		esc.physical_keycode = KEY_ESCAPE
+		esc.device = -1
+		InputMap.action_add_event("pause", esc)
+
+
+## Toiminnon rivi KEY_ROWS:ssa (-1 = ei ole).
+func rivi(action: String) -> int:
+	for r in KEY_ROWS.size():
+		if action in KEY_ROWS[r][0]:
+			return r
+	return -1
+
+
+## Hiiren nappi, joka on toiminnolla asetuksissa (interact = vasen, jump = oikea). Minipeli, joka lukee klikkaukset itse, kysyy
+## sen täältä, joten vaihdettu nappi toimii siinäkin (V-1003). Tyhjä paikka: oletusnappi, koska peli tarvitsee jonkin.
+func hiiren(action: String) -> MouseButton:
+	var r := rivi(action)
+	for k: int in keys_of(r):
+		if k >= MOUSE_BASE and k < MOUSE_BASE + MOUSE_BUTTON_WHEEL_UP:
+			return (k - MOUSE_BASE) as MouseButton
+	for k: int in keys_of(r):
+		if k >= MOUSE_BASE + MOUSE_BUTTON_XBUTTON1:
+			return (k - MOUSE_BASE) as MouseButton
+	return ((int(KEY_ROWS[r][2][2]) - MOUSE_BASE) if int(KEY_ROWS[r][2][2]) > 0 else MOUSE_BUTTON_LEFT) as MouseButton
+
+
+## Painettiinko toiminnon hiiren nappia tässä tapahtumassa (minipeli, joka lukee klikkaukset itse)?
+func klikkaus(ev: InputEvent, action := "interact") -> bool:
+	return ev is InputEventMouseButton and ev.pressed and ev.button_index == hiiren(action)
+
+
+## Onko toiminnon hiiren nappi pohjassa?
+func hiiri_alhaalla(action := "interact") -> bool:
+	return Input.is_mouse_button_pressed(hiiren(action))
+
+
+## Ohjeen "Hiiri vasen" ja "Hiiri oikea" asetuksissa valituiksi napeiksi; muut (rulla, liike) ennallaan.
+func hiiren_ohje(nimi: String) -> String:
+	return hiiren_nimi("interact") if nimi == "Hiiri vasen" else hiiren_nimi("jump") if nimi == "Hiiri oikea" else nimi
+
+
+## Hiiren napin nimi ohjeriville (oma_hiiri): "Hiiri vasen".
+func hiiren_nimi(action := "interact") -> String:
+	return MOUSE_NAMES.get(hiiren(action), "Hiiri vasen")
 
 
 func key_name(code: int) -> String:
@@ -352,7 +431,7 @@ func hiiri_nyt() -> bool:
 ## cap("interact", "Hiiri vasen") = "[Hiiri vasen / E]", ja muu viimeiseksi, cap("guide", "Esc") = "[B / Esc]".
 func cap(action: String, extra := "") -> String:
 	if extra.begins_with("Hiiri"):
-		return "[%s / %s]" % [extra, action_key(action)]
+		return "[%s / %s]" % [hiiren_ohje(extra), action_key(action)]
 	return "[%s]" % (action_key(action) + (" / " + extra if extra != "" else ""))
 
 
@@ -363,7 +442,7 @@ func hiiri_napille(nimi: String, oma: Variant = null) -> String:
 	if oma is Dictionary:
 		for a: String in oma:
 			if action_key(a) == nimi:
-				return oma[a]
+				return hiiren_ohje(oma[a])
 		return ""
 	if not CamCtl.napit_pelissa():
 		return ""
@@ -377,11 +456,13 @@ func hiiri_napille(nimi: String, oma: Variant = null) -> String:
 
 ## Muuttuu, kun näppäimiä vaihdetaan tai hiiren napit alkavat tai lakkaavat toimimasta: ohjeet rakennetaan uudelleen.
 func nappien_tila() -> String:
-	return "%d %s" % [_nappiversio, CamCtl.napit_pelissa()]
+	return "%d %s %s" % [_nappiversio, CamCtl.napit_pelissa(), Syote.merkki + Syote.tila() if Syote.ohjain else ""]
 
 
 ## Toiminnon napit lauseeseen: "hiiren vasen tai E", tai pelkkä "E", kun hiiren nappi ei tee samaa.
 func nappi(action: String, oma: Variant = null) -> String:
+	if Syote.ohjain:
+		return napin_nimi(action)
 	var n := action_key(action)
 	var h := hiiri_napille(n, oma)
 	return n.replace("Hiiri", "hiiren") if h == "" else "%s tai %s" % [h.replace("Hiiri", "hiiren"), n]
@@ -400,8 +481,20 @@ func action_key(action: String) -> String:
 			for k in ks:
 				if k != 0:
 					return key_name(k)
-			return "—"
+			return "Esc" if action == "pause" else "—"  # tauolla on aina näppäin (apply_keys)
 	return "?"
+
+
+## Toiminnon nappi viesteihin ja minipelin omiin piirroksiin: näppäin tai ohjaimen nappi "(A)" sen mukaan, kumpaa pelaaja käyttää.
+## Ohjeriville annetaan action_key tai cap: se vaihtaa kuvat itse, kun ohjain vaihtuu (nappain.gd).
+func napin_nimi(action: String) -> String:
+	if Syote.ohjain:
+		var t := Syote.toiminnon_nappi(action)
+		if t.begins_with("(LS") and t.length() == 5:
+			return t[3]  # tatin suunta tekstissä pelkkänä nuolena
+		if t != "":
+			return t
+	return action_key(action)
 
 
 ## Vaihtaa ohjetekstin oletusnäppäimet ([E]) valittuihin.

@@ -33,6 +33,10 @@ var pitch_max := 0.2
 var walk_ring := Vector2.ZERO
 var walk_block: Array = []
 var walk_speed := 1.7
+## Liikenäppäimet, joilla on pelissä oma tehtävä (kävely, asemalta toiselle): x = A/D, y = W/S. Muut tähtäävät kuten hiiri, ja
+## varatutkin tähtäävät, kun juoksunäppäin on pohjassa (V-1006). Kävelyssä (walk_ring) molemmat ovat varattuja.
+var varatut_napit := Vector2i.ZERO
+var _nappain_tahtaa := false  # juoksunäppäin pohjassa: varatut näppäimet tähtäävät juuri nyt
 var eye_height := 1.6
 ## Käsien huojunnan ja tuulenpuuskan osuus tähtäyksessä (1 = täysi, seisova pelaaja; laituri_game.gd: polvillaan vähemmän).
 var huojunta := 1.0
@@ -154,22 +158,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sens: float = SENS * Settings.get_v("mouse_sens_fps")
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 		var rel := CamCtl.liike(event) * Vector2(1.0, inv) * sens
-		if mouse_aims and walk_ring != Vector2.ZERO:
-			_yaw = wrapf(_yaw - rel.x, -PI, PI)
-			_pitch = clampf(_pitch - rel.y, pitch_min, pitch_max)
-		elif mouse_aims:
-			_yaw = clampf(_yaw - rel.x, yaw_center - yaw_limit, yaw_center + yaw_limit)
-			_pitch = clampf(_pitch - rel.y, pitch_min, pitch_max)
+		if mouse_aims:
+			_katso(rel)
 		else:
 			_mouse_moved(rel)
 	elif event is InputEventMouseButton and event.pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			return  # hiiri ei vielä lukittu (CamCtl lukitsee sen seuraavalla framella)
-		match event.button_index:
-			MOUSE_BUTTON_LEFT:
+		if event.button_index == Settings.hiiren("interact"):
+			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not _klikkaa(event.position):
 				_action()
-			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-				_alt_action()
+		elif event.button_index in [Settings.hiiren("jump"), MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_alt_action()
 
 
 func _process(delta: float) -> void:
@@ -182,6 +182,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("bell"):
 		_alt_action()
 	_update_wind(delta)
+	_nappaintahtays(delta)
 	_walk(delta)
 	_update_camera(delta)
 	_tick(delta)
@@ -206,8 +207,39 @@ func _process(delta: float) -> void:
 				_debris.remove_at(i)
 
 
+## Tähtäys liikenäppäimillä (Syote.tahtays), jotta pelin voi pelata ilman hiirtä.
+func _nappaintahtays(delta: float) -> void:
+	_nappain_tahtaa = false
+	if not mouse_aims or _done:
+		return
+	var varatut := Vector2i.ONE if walk_ring != Vector2.ZERO else varatut_napit
+	_nappain_tahtaa = varatut != Vector2i.ZERO and Input.is_action_pressed("sprint")
+	var d := Syote.tahtays(delta, varatut == Vector2i.ZERO) * SENS
+	if not _nappain_tahtaa:
+		d *= Vector2(Vector2i.ONE - varatut)
+	if d != Vector2.ZERO:
+		_katso(d)
+
+
+## Katse liikkuu rel radiaania (hiiri tai näppäimet).
+func _katso(rel: Vector2) -> void:
+	_yaw = wrapf(_yaw - rel.x, -PI, PI) if walk_ring != Vector2.ZERO else clampf(_yaw - rel.x, yaw_center - yaw_limit, yaw_center + yaw_limit)
+	_pitch = clampf(_pitch - rel.y, pitch_min, pitch_max)
+
+
+## Näkyvän kursorin klikkaus (kursori(true)): peli tekee kohteen mukaan ja palauttaa true, muuten klikkaus on tavallinen _action.
+func _klikkaa(_p: Vector2) -> bool:
+	return false
+
+
+## Kursori näkyviin pelissä tai sen vaiheessa, jossa osoitetaan kohteita eikä tähdätä.
+func kursori(nakyy: bool) -> void:
+	CamCtl.free_mouse = nakyy
+
+
 func _exit_tree() -> void:
 	CamCtl.need_mouse = false
+	CamCtl.free_mouse = false
 
 
 func _quit() -> void:
@@ -302,7 +334,7 @@ func _update_camera(delta: float) -> void:
 
 ## Kävely (walk_ring): eteen/taakse katseen suuntaan, sivuttain A/D; rajat ja esteet työntävät takaisin.
 func _walk(delta: float) -> void:
-	if walk_ring == Vector2.ZERO:
+	if walk_ring == Vector2.ZERO or _nappain_tahtaa:
 		return
 	var mv := Vector2(Input.get_axis("left", "right"), Input.get_axis("back", "forward"))
 	var fwd := Vector2(sin(_yaw), cos(_yaw))  # katse (x, z); _yaw 0 = +Z
@@ -556,3 +588,8 @@ func _label(size: int, anchor_y: float, top: float, bottom: float) -> Label:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_layer.add_child(l)
 	return l
+
+
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti tähtää tai kävelee portaattomasti.
+func ohjaimen_asettelu() -> Dictionary:
+	return {"analogi": true}

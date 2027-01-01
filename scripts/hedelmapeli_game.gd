@@ -89,7 +89,7 @@ var _maksu_t := 0.0
 var _kahmi_t := -1.0
 var _lopetus := false
 var _nappivalo := {}
-var _numerot := [false, false, false]
+
 var _savelet: Array = []  # [aika, ääni, voimakkuus, korkeus]
 var _tikki := 0.0
 var _kouruvalo: OmniLight3D
@@ -138,6 +138,24 @@ func _action() -> void:
 			_pikapysaytys()
 
 
+## Koneen nappi kursorin kohdalla.
+func _klikkaa(p: Vector2) -> bool:
+	if _end_t >= 0.0 or _done:
+		return true
+	var napit := ["pelaa", "pieni", "suuri", "maksu", "l1", "l2", "l3"]
+	var i := Syote.osoitettu(_cam, napit.map(func(n: String) -> Vector3: return to_global(Kone.napin_tf(n).origin)), 46.0)
+	match "" if i < 0 else String(napit[i]):
+		"pieni", "suuri":
+			_sivu(napit[i] == "suuri")
+		"maksu":
+			_voitonmaksu()
+		"l1", "l2", "l3":
+			_lukitse(i - 4)
+		_:
+			return false  # PELAA tai koneen vierestä: sama kuin E
+	return true
+
+
 ## Vasen ja oikea: voitolla tuplaus, muuten panos.
 func _sivu(oikea: bool) -> void:
 	if _vaihe == "voitto":
@@ -156,10 +174,8 @@ func _nappaimet() -> void:
 	if Input.is_action_just_pressed("forward"):
 		_voitonmaksu()
 	for i in 3:
-		var alas := Input.is_key_pressed(KEY_1 + i)
-		if alas and not _numerot[i]:
+		if Input.is_action_just_pressed("num%d" % (i + 1)):
 			_lukitse(i)
-		_numerot[i] = alas
 
 
 func _peli_kesken() -> bool:
@@ -855,3 +871,8 @@ const AANET := {  # [[taajuus, voimakkuus, vaimeneminen /s], ...], kohinaisku, s
 
 func _aanitaulu() -> Dictionary:
 	return AANET
+
+
+## Peliohjaimen poikkeukset (syote.gd): X, Y ja LB lukitsevat rullat 1–3.
+func ohjaimen_asettelu() -> Dictionary:
+	return {"toinen": "num1", "kyyti": "num2", "pyora": "num3"}

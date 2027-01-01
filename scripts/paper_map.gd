@@ -213,7 +213,7 @@ func _process(delta: float) -> void:
 	_ohjaa_kartalla()
 	if visible and _vaala and _vland != null:
 		_vland.queue_redraw()  # maanpeite samassa ruudussa kuin muu kartta (ei yhden ruudun viivettä)
-	if Input.is_action_just_pressed("map") or (visible and Input.is_key_pressed(KEY_ESCAPE)):
+	if Input.is_action_just_pressed("map") or (visible and Input.is_action_just_pressed("pause")):
 		if visible or not (get_tree().paused or CamCtl.typing or _kohtaus()):  # ei repun, valikon, kirjoitustehtävän tai välianimaation päälle
 			toggle()
 	if not visible:

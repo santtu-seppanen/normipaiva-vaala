@@ -23,6 +23,8 @@ const HintBar := preload("res://scripts/hint_bar.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Moottori := preload("res://scripts/moottori.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+## Peliohjaimen poikkeukset (syote.gd): RT kaasu, X vaihtaa maalin.
+const OHJAIN := {"ajo": true, "toinen": "jump"}
 
 const L := 40.0  # radan pituus
 const START := 18.0  # lähtöpaikat z = -START ja +START
@@ -75,6 +77,8 @@ var _hud_c: Control
 var _keys: Control
 var _engine: AudioStreamPlayer
 var _kohde := 1  # 1 = sankko, 0 = kilpi
+const HIIRI := 0.0012  # m/px: hiirellä tähtäys
+var _hiiri := 0.0  # hiiren liike edellisen askeleen jälkeen (px)
 var _aim_x := 0.0
 var _say := ""
 var _done := false
@@ -220,6 +224,7 @@ func _gy(x: float, z: float) -> float:
 
 
 func _ready() -> void:
+	add_to_group("ohjain")
 	_prev_cam = get_viewport().get_camera_3d()
 	_me = _ratsastaja(Looks.player(), Color(0.72, 0.08, 0.06), my_hattu, true)
 	_op = _ratsastaja(opp.get("look", {}), opp.get("vari", Color(0.1, 0.3, 0.6)), opp.get("hattu", "sankko_puuilo"), false)
@@ -503,11 +508,17 @@ func _process(delta: float) -> void:
 	_kamera(delta, false)
 	Moottori.aja(_engine, float(_me.v), 0.8 if _phase == "ajo" else 0.0, dt)
 	if _phase in ["lahto", "ajo"]:
-		_keys.set_text("%s kaasu   %s tähtää sivulle   %s %s   %s lopeta" % [Settings.cap("forward"), Settings.pair("left", "right"),
+		_keys.set_text("%s kaasu   [Hiiri] tai %s tähtää sivulle   %s %s   %s lopeta" % [Settings.cap("forward"), Settings.pair("left", "right"),
 			Settings.cap("jump"), "tähtää kilpeen" if _kohde == 1 else "tähtää sankkoon", Lopetus.cap()])
 	else:
 		_keys.set_text("%s lopeta" % Lopetus.cap())
 	_hud_c.queue_redraw()
+
+
+## Hiiri sivulle tähtää kuten A ja D. Liike kootaan askeleen _ohjaus:lle.
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused and not Touch.active:
+		_hiiri += CamCtl.liike(ev).x * float(Settings.get_v("mouse_sens_fps"))
 
 
 ## Pelaajan kaasu ja tähtäys (tai testin botti).
@@ -526,7 +537,8 @@ func _ohjaus(dt: float) -> void:
 		_kohde = 1 - _kohde
 		Sfx.play("cloth", -10.0, 1.4)
 	_me.v = minf(float(_me.v) + ACC * dt, V_MAX) if kaasu else maxf(float(_me.v) - 1.6 * dt, 0.0)
-	_aim_x = clampf(_aim_x + sivu * AIM_V * dt, -AIM_X, AIM_X)
+	_aim_x = clampf(_aim_x + sivu * AIM_V * dt + (_hiiri * HIIRI if bot < 0.0 else 0.0), -AIM_X, AIM_X)
+	_hiiri = 0.0
 
 
 ## Kohteen keskipiste maailmassa: 1 = sankko, 0 = kilpi.

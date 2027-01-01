@@ -24,6 +24,9 @@ var _cam_t := 0.0
 var _capture := {}  # näppäinasetus odottaa painallusta: {row, slot}
 var _key_buttons := []  # [row, slot, Button]
 var _key_note: Label
+var _pad_buttons := []  # [rooli, Button]
+var _pad_note: Label
+var _tabs: TabContainer
 ## Ennakkovalikko (main.gd _ready): valikko on auki, mutta maailma rakentuu vielä sen takana. Tausta on peittävä,
 ## peliä ei pysäytetä (lataus jatkuu), ja latausta vaativat valinnat odottavat (kun_valmis).
 var lataa := false
@@ -52,6 +55,12 @@ func _ready() -> void:
 
 ## Näppäimen vaihto: seuraava painallus asetetaan (Esc peruu), eikä se päädy valikolle.
 func _input(event: InputEvent) -> void:
+	if Syote.odottaa.is_valid() and event is InputEventKey and event.pressed and event.device != Syote.LAITE:
+		Syote.odottaa = Callable()  # ohjaimen napin odotus: mikä tahansa näppäin peruu
+		_pad_note.text = "Peruttu."
+		_refresh_pad()
+		get_viewport().set_input_as_handled()
+		return
 	if _capture.is_empty() or not (event is InputEventKey or event is InputEventMouseButton) or not event.pressed:
 		return
 	if event is InputEventKey and event.echo:
@@ -65,7 +74,7 @@ func _input(event: InputEvent) -> void:
 	var row: int = _capture.row
 	var slot: int = _capture.slot
 	_capture = {}
-	if code == KEY_ESCAPE:
+	if code == KEY_ESCAPE and Settings.KEY_ROWS[row][0][0] != "pause":  # tauon omalle riville Esc käy näppäimeksi
 		_key_note.text = "Peruttu."
 	else:
 		var moved: String = Settings.bind_key(row, slot, code)
@@ -92,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				(nyt as BaseButton).button_pressed = not (nyt as BaseButton).button_pressed
 			(nyt as BaseButton).pressed.emit()
 			return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
+	if _tauko(event):
 		if visible:
 			if _mode in ["pause", "lahto"]:
 				close()
@@ -103,11 +112,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif _mode == "lupa":
 				_paivitys_lupa(false)
 			get_viewport().set_input_as_handled()
-		elif game != null and game.esc_valikko_ok() and not game._paper.visible \
-				and not game._inventory.visible and not game._journal.visible and not game._matkaopas.visible \
-				and get_tree().get_nodes_in_group("esc_oma").is_empty():  # valintalista tai kuva ruudulla sulkeutuu itse Escillä
+		elif tauko_ok():
 			open_pause()
 			get_viewport().set_input_as_handled()
+
+
+## Saako taukovalikon nyt auki (Esc, ohjaimen Menu ja ikkunan vaihto, syote.gd)?
+func tauko_ok() -> bool:
+	return not visible and game != null and game.esc_valikko_ok() and not game._paper.visible \
+		and not game._inventory.visible and not game._journal.visible and not game._matkaopas.visible \
+		and get_tree().get_nodes_in_group("esc_oma").is_empty()  # valintalista tai kuva ruudulla sulkeutuu itse Escillä
+
+
+## Taukonäppäin (asetuksissa, oletuksena Esc). Esc käy aina myös kirjoittaessa: silloin vaihdettu näppäin voi olla kirjain.
+func _tauko(event: InputEvent) -> bool:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return false
+	return event.is_action("pause") and not (CamCtl.typing and event.unicode >= 32) \
+		or (CamCtl.typing or visible) and event.physical_keycode == KEY_ESCAPE
 
 
 func _process(delta: float) -> void:
@@ -262,6 +284,7 @@ func _lopeta() -> void:
 
 func close() -> void:
 	visible = false
+	Syote.odottaa = Callable()
 	get_tree().paused = false
 	Sfx.music_tauko(false)
 	if _mode == "main" or _mode == "sub_main":
@@ -609,8 +632,10 @@ func _credits(from: String) -> void:
 func _settings(from: String) -> void:
 	_mode = from
 	_clear()
+	Syote.odottaa = Callable()
 	_title("ASETUKSET", "")
 	var tabs := TabContainer.new()
+	_tabs = tabs
 	tabs.custom_minimum_size = Vector2(560, 380)
 	_box.add_child(tabs)
 	var g := _tab(tabs, "Grafiikka")
@@ -671,10 +696,13 @@ func _settings(from: String) -> void:
 	_otsikko(c, "Ajoneuvot")
 	_option(c, "Hiiri ajossa", Settings.HIIRI_AJOSSA, int(Settings.get_v("mouse_drive")), func(i: int) -> void: Settings.set_v("mouse_drive", i == 1))
 	_check(c, "Kamera palaa taakse ajossa", "auto_recenter")
+	_otsikko(c, "Peli")
+	_check(c, "Tauko, kun ikkuna vaihtuu", "pause_focus")
 	for h in c.get_children():  # säätimet samaan sarakkeeseen pisimmän nimen mukaan
 		if h is HBoxContainer:
 			(h.get_child(0) as Label).custom_minimum_size.x = 290.0
 	_keys_tab(tabs)
+	_pad_tab(tabs)
 	if Paivitys.kaytossa():
 		_paivitys_valilehti(tabs, from)
 	_button("Takaisin", func() -> void: _back(from))
@@ -731,6 +759,62 @@ func _keys_tab(tabs: TabContainer) -> void:
 		_refresh_keys())
 	k.add_child(reset)
 	_refresh_keys()
+
+
+## Asetusten edellinen (-1) tai seuraava (1) välilehti: ohjaimen olkanapit (syote.gd).
+func valilehti(d: int) -> void:
+	if is_instance_valid(_tabs) and _tabs.is_inside_tree():
+		_tabs.current_tab = posmod(_tabs.current_tab + d, _tabs.get_tab_count())
+		_tabs.get_tab_bar().grab_focus()
+		Sfx.nappi("liike")
+
+
+## Peliohjain-välilehti: jokaisella roolilla on yksi nappi (syote.gd ROOLIT). Napsautus odottaa ohjaimen nappia, ja vaihto vaihtaa kaksi
+## nappia keskenään, joten mikään toiminto ei jää ilman nappia.
+func _pad_tab(tabs: TabContainer) -> void:
+	var k := _tab(tabs, "Peliohjain")
+	_pad_buttons.clear()
+	_pad_note = _label("", 15, Color(0.85, 0.85, 0.85))
+	_pad_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pad_note.custom_minimum_size = Vector2(520, 0)
+	k.add_child(_pad_note)
+	_slider(k, "Oikean tatin herkkyys", "pad_sens", 0.3, 3.0, 0.1, "%.1f", 1.0)
+	var list := _vieriva(k)
+	for r: Array in Syote.ROOLIT:
+		var h := _row(list, r[1])
+		(h.get_child(0) as Label).custom_minimum_size = Vector2(350, 0)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(130, 30)
+		_key_style(b)
+		_napin_aanet(b)
+		b.pressed.connect(func() -> void:
+			_pad_note.text = "Paina ohjaimen nappia kohtaan %s… (jokin näppäin peruu)" % r[1]
+			b.text = "…"
+			Syote.odottaa = func(koodi: int) -> void:
+				var vaihtui: String = Syote.aseta(r[0], koodi)
+				_pad_note.text = "%s: %s%s" % [r[1], Syote.napin_tunnus(koodi), "  (vaihtui kohdan %s kanssa)" % vaihtui if vaihtui != "" else ""]
+				_refresh_pad())
+		h.add_child(b)
+		_pad_buttons.append([r[0], b])
+	var reset := Button.new()
+	reset.text = "Palauta ohjaimen oletusnapit"
+	reset.custom_minimum_size = Vector2(0, 34)
+	_key_style(reset)
+	_napin_aanet(reset)
+	reset.pressed.connect(func() -> void:
+		Settings.set_v("pad", {})
+		_pad_note.text = "Oletusnapit palautettu."
+		_refresh_pad())
+	k.add_child(reset)
+	_pad_note.text = "Vasen tatti liikuttaa ja oikea kääntää kameraa tai tähtää. Napsauta nappia ja paina uutta nappia ohjaimesta." \
+		+ ("" if not Input.get_connected_joypads().is_empty() else " Ohjainta ei ole kytketty.")
+	_refresh_pad()
+
+
+func _refresh_pad() -> void:
+	for p: Array in _pad_buttons:
+		if is_instance_valid(p[1]):
+			(p[1] as Button).text = Syote.napin_tunnus(Syote.nappi(p[0])).replace("+", "Risti ")
 
 
 ## Näppäinnappi näyttää näppäimeltä: tumma laatikko reunuksella, hover oranssi.

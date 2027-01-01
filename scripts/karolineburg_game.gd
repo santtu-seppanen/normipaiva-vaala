@@ -29,6 +29,8 @@ const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 const HALF := Vector2(7.0, 4.6)
 const WALL_H := 3.6

@@ -277,7 +277,7 @@ func _alt_action() -> void:
 
 
 func _painettu() -> bool:
-	return pohjassa or (not has_meta("testi") and (Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)))
+	return pohjassa or (not has_meta("testi") and (Input.is_action_pressed("interact") or Settings.hiiri_alhaalla()))
 
 
 func _tick(delta: float) -> void:
@@ -313,7 +313,7 @@ func _kulje(delta: float) -> void:
 	var suunta_x := 0.0
 	if kulje != INF:
 		suunta_x = clampf((kulje - _kulku) * 8.0, -1.0, 1.0)
-	elif not has_meta("testi"):
+	elif not has_meta("testi") and not _nappain_tahtaa:
 		suunta_x = Input.get_axis("right", "left")  # +X = pelaajan vasen
 	var ennen := _kulku
 	_kulku = clampf(_kulku + suunta_x * VAUHTI * delta, -REUNA, REUNA)

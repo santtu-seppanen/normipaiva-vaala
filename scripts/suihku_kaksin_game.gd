@@ -15,6 +15,8 @@ const Cutscene := preload("res://scripts/cutscene.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
 const Kylpyhuone := preload("res://scripts/helena_kohtaukset.gd")
+## Peliohjaimen poikkeukset (syote.gd): X ja RB ovat jarrun näppäin.
+const OHJAIN := {"toinen": "brake", "hyppy": "brake"}
 
 signal finished(result: Dictionary)
 
@@ -115,6 +117,7 @@ var _ap_t := 0.0
 
 
 func _ready() -> void:
+	add_to_group("ohjain")
 	add_to_group("minipeli")
 	_prev_cam = get_viewport().get_camera_3d()
 	Kylpyhuone.kylpyhuone(self)

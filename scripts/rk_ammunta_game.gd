@@ -26,6 +26,8 @@ const Ilmeet := preload("res://scripts/ilmeet.gd")
 const Ampumarata := preload("res://scripts/ampumarata.gd")
 const Forest := preload("res://scripts/forest.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 const GROUND_LAYER := 16  # terrain.gd COLLISION_LAYER (Asento.solids tarkistaa maan tällä kerroksella)
 const VALLI_GL := 0.76  # maalialueen pintojen himmennys OpenGL:llä (selain)
@@ -106,6 +108,8 @@ var _bubble_rects: Array = []
 # Tehtävä ja tähtäys.
 var tehtava := 0
 var wind := 0.0  # m/s, + = vasemmalta oikealle (osuma siirtyy +X)
+const HIIRI := 0.008  # mrad/px: hiirellä tähtäys
+var _hiiri := Vector2.ZERO  # hiiren liike edellisen ruudun jälkeen (px)
 var aim := Vector2.ZERO  # tähtäyspiste taulun keskeltä (mrad, +x oikealle, +y ylös)
 var sway := Vector2.ZERO  # huojunta (mrad)
 var hold := false  # hengitys pidätetty
@@ -598,6 +602,15 @@ func _say(r: String, text: String, t := 3.2) -> void:
 		ch.play("Idle_Talking", 0.2)
 
 
+## Hiiri tähtää (oikea nappi = jump pidättää hengitystä ja hidastaa samalla hiirtä). Liike kootaan ruudun _read_input:lle.
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion and phase == "ammunta" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused \
+			and not Touch.active:
+		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
+		_hiiri += CamCtl.liike(ev) * Vector2(1.0, inv) * float(Settings.get_v("mouse_sens_fps")) \
+			* (0.5 if Input.is_action_pressed("jump") or Input.is_action_pressed("sprint") else 1.0)
+
+
 func _read_input(delta: float) -> void:
 	if phase in ["taulu", "ruotu", "loppuruotu"]:  # E ohittaa, ei lopeta harjoitusta
 		if Input.is_action_just_pressed("interact"):
@@ -616,6 +629,10 @@ func _read_input(delta: float) -> void:
 			if Input.is_action_just_pressed("interact"):
 				shoot()  # ennen TULTA tai LOPETA TULI -komennon jälkeen: rike
 		"ammunta":
+			if _hiiri != Vector2.ZERO:
+				_jerk_t = 0.0
+				aim += Vector2(_hiiri.x, -_hiiri.y) * HIIRI * (1.0 + float(TEHTAVAT[tehtava].huoj) * 0.3)
+				_hiiri = Vector2.ZERO
 			var fine := 0.3 if Input.is_action_pressed("sprint") else 1.0
 			var mv := Vector2(Input.get_axis("left", "right"), Input.get_axis("back", "forward"))
 			if mv.length() > 0.01:
@@ -1232,7 +1249,7 @@ func _update_hint() -> void:
 		"lataa":
 			t = "%s lataa (lipas kiinni, lataus)   %s   %s" % [Settings.cap("interact"), muff, quit]
 		"ammunta":
-			t = "%s tähtää   %s hitaasti   %s pidätä hengitystä   %s laukaise   %s   %s" % [Settings.pair("forward", "back") + Settings.pair("left", "right"),
+			t = "[Hiiri] tai %s tähtää   %s hitaasti   %s pidätä hengitystä   %s laukaise   %s   %s" % [Settings.pair("forward", "back") + Settings.pair("left", "right"),
 				Settings.cap("sprint"), Settings.cap("jump"), Settings.cap("interact"), muff, quit]
 		"taulu", "ruotu", "loppuruotu":
 			t = "%s ohita" % Settings.cap("interact")

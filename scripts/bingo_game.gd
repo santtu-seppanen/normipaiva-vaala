@@ -325,7 +325,7 @@ func _katsoo_ylos() -> bool:
 		return false
 	if bot:
 		return katso
-	return Input.is_action_pressed("bell") or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	return Input.is_action_pressed("bell") or (Settings.hiiri_alhaalla("jump") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 
 
 func _mouse_moved(rel: Vector2) -> void:

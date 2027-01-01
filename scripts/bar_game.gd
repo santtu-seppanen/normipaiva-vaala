@@ -785,4 +785,4 @@ func _draw_meter() -> void:
 		var o := c + Vector2(float(v[1]) * (w / 2.0 + 44.0), -4.0 if on else 0.0)
 		MG.box(ci, Rect2(o.x - 23, o.y - 22, 46, 44), Color(1.0, 0.97, 0.88) if on else Color(0.62, 0.6, 0.56), 8, 7 if on else 2,
 			Color(0.95, 0.7, 0.2) if on else Color(0.35, 0.33, 0.3), 3)
-		ci.draw_string(f, Vector2(o.x - 23, o.y + 9), Settings.action_key(v[0]), HORIZONTAL_ALIGNMENT_CENTER, 46, 24, Color(0.15, 0.1, 0.06))
+		ci.draw_string(f, Vector2(o.x - 23, o.y + 9), Settings.napin_nimi(v[0]), HORIZONTAL_ALIGNMENT_CENTER, 46, 24, Color(0.15, 0.1, 0.06))

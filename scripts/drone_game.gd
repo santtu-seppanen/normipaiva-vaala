@@ -19,6 +19,8 @@ const B := preload("res://scripts/build.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Alusta := preload("res://scripts/kopterialusta.gd")
 const Malli := preload("res://scripts/kopterimalli.gd")
+## Peliohjaimen poikkeukset (syote.gd): A kuvaa, Y kotiin, RB nousee, LB laskee, oikea tatti kääntää.
+const OHJAIN := {"paa": "drone_photo", "toinen": "drone_photo", "kyyti": "drone_home", "pyora": "drone_down", "analogi": true}
 
 const SPEED := 11.0
 const SPORT := 19.0
@@ -70,6 +72,7 @@ var _rec: Label
 
 
 func _ready() -> void:
+	add_to_group("ohjain")
 	_home = global_position
 	_home_ground = ground.call(_home.x, _home.z)
 	body = CharacterBody3D.new()
@@ -111,7 +114,7 @@ func _ready() -> void:
 		Touch.look.connect(_look)
 		Touch.set_extra([[KEY_P, "Kuva"], [KEY_C, "Alas"], [KEY_H, "Kotiin"]])
 	_build_hud()
-	_say("Moottori käy. %s nostaa kopterin ilmaan." % Settings.action_key("jump"), 3.0)
+	_say("Moottori käy. %s nostaa kopterin ilmaan." % Settings.napin_nimi("jump"), 3.0)
 
 
 func _exit_tree() -> void:
@@ -158,7 +161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not Touch.active:
 		_look(CamCtl.liike(event))
-	elif event is InputEventMouseButton and not Touch.active and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	elif event is InputEventMouseButton and not Touch.active and event.pressed and event.button_index == Settings.hiiren("interact"):
 		take_photo()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.is_action("drone_photo"):
@@ -174,7 +177,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_say("Laskeudutaan alustalle.", 2.0)
 			elif _mode == "fly":
 				_say("Alusta on %d m päässä. Lennä sen yläpuolelle tai paina %s." % [int(_home_dist()),
-					Settings.action_key("drone_home")], 2.5)
+					Settings.napin_nimi("drone_home")], 2.5)
 
 
 func _physics_process(delta: float) -> void:

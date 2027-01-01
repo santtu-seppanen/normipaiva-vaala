@@ -113,7 +113,7 @@ func _input(event: InputEvent) -> void:
 			_menu_i = (_menu_i + menu_titles.size() - 1) % menu_titles.size()
 		elif event.is_action("back") or event.keycode == KEY_DOWN:
 			_menu_i = (_menu_i + 1) % menu_titles.size()
-		elif event.is_action("interact") or event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		elif event.is_action("interact") or event.is_action("jump") or event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 			_choose(_menu_i)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		for i in _menu_rects.size():
@@ -126,7 +126,7 @@ func _process(_delta: float) -> void:
 	if _done or not _menu:
 		return
 	_draw_node.queue_redraw()
-	if Lopetus.pyydetty(false) or Input.is_key_pressed(KEY_ESCAPE):
+	if Lopetus.pyydetty(false) or Input.is_action_just_pressed("pause"):
 		cancelled = true
 		_done = true
 		finished.emit(0.0)

@@ -29,6 +29,8 @@ const Hatut := preload("res://scripts/hatut.gd")
 const DOG := preload("res://assets/animals/ShibaInu.glb")
 const Lakit := preload("res://scripts/lakit.gd")
 const Hame := preload("res://scripts/hame.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 const START_S := -14.0          # pelaajan paikka (lavan takaosa) alussa: ohjaamon keula noin s -5
 const END_S := 330.0            # pysähdys Raatihuoneentorin kohdalla
@@ -155,6 +157,8 @@ var _t := 0.0
 var _s := START_S
 var _v := 0.0
 var _mx := 6.0
+const HIIRI := 0.012  # m/px: hiirellä tähtäys
+var _hiiri := Vector2.ZERO  # hiiren liike edellisen ruudun jälkeen (px)
 var _ma := 10.0
 var _cd := 0.0
 var _swing := -1.0              # heiton vaihe 0..1 (-1 = ei heittoa)
@@ -1034,6 +1038,12 @@ func _drive(delta: float) -> void:
 
 
 ## Tähtäin kadun koordinaateissa: x (-MX…MX) ja eteenpäin pelaajasta a (0…16 m).
+## Hiiri tähtää kuten liikenäppäimet. Liike kootaan ruudun _aim_input:lle.
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused and not Touch.active:
+		_hiiri += CamCtl.liike(ev) * float(Settings.get_v("mouse_sens_fps"))
+
+
 func _aim_input(delta: float) -> void:
 	var ix := 0.0
 	var ia := 0.0
@@ -1043,6 +1053,9 @@ func _aim_input(delta: float) -> void:
 	elif not bot and not auto:
 		ix = Input.get_action_strength("right") - Input.get_action_strength("left")
 		ia = Input.get_action_strength("forward") - Input.get_action_strength("back")
+		_ma = clampf(_ma - _hiiri.y * HIIRI, 0.0, 16.0)
+		_mx += _hiiri.x * HIIRI
+	_hiiri = Vector2.ZERO
 	_ma = clampf(_ma + ia * 7.0 * delta, 0.0, 16.0)
 	_mx = clampf(_mx + ix * 9.0 * delta, -_max_x(_ma), _max_x(_ma))
 
@@ -1692,9 +1705,9 @@ func _update_keys() -> void:
 	var e := Settings.cap("interact")
 	match _phase:
 		"alku":
-			_keys.set_text("%s matkaan   %s %s tähtää" % [e, Settings.pair("left", "right"), Settings.pair("forward", "back")])
+			_keys.set_text("%s matkaan   [Hiiri] tai %s %s tähtää" % [e, Settings.pair("left", "right"), Settings.pair("forward", "back")])
 		"ajo":
-			_keys.set_text("%s %s tähtää   %s heitä   %s lopeta" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), e, Lopetus.cap()])
+			_keys.set_text("[Hiiri] tai %s %s tähtää   %s heitä   %s lopeta" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), e, Lopetus.cap()])
 		"loppu":
 			_keys.set_text("%s jatka" % e)
 		_:

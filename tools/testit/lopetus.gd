@@ -389,10 +389,31 @@ func _ohjerivi(nimi: String) -> void:
 				get_viewport().gui_get_hovered_control()])
 		elif Settings.cap("interact") in k._text or Settings.cap("jump") in k._text:
 			_ok(not Settings.hiiri_nyt(), "%s: ohjeessa pelkkä näppäin, eikä hiiren nappi toimi" % nimi)
+	await _ohjaimen_rivi(nimi)
 	if ikkuna:
 		if nimi == "lintu":
 			_ok(await Ohjerivi.oikea_nostaa(self, _skriptilla("lintu_game.gd")), "lintu: hiiren oikea nostaa kiikarin")
 		await _rivikuva(nimi)
+
+
+## Sama rivi peliohjaimella: jokaisella ohjeen teolla on ohjaimen nappi, eikä riville jää näppäimistön tai hiiren nimiä.
+func _ohjaimen_rivi(nimi: String) -> void:
+	Syote.ohjain = true
+	await _ruudut(4)
+	var nappaimet := ["A/D", "W/S", "WASD", "Välilyönti", "Hiiri", "Rulla"]
+	for r in Settings.KEY_ROWS:
+		nappaimet.append(Settings.action_key(r[0][0]))
+	for k in get_tree().root.find_children("*", "Control", true, false):
+		if k.get_script() != HintBar or not (k as Control).is_visible_in_tree() or k._text == "":
+			continue
+		var o := _tekstit(k)
+		var huonot := o.filter(func(t: String) -> bool: return t in nappaimet or t.begins_with("<") and not t.begins_with("<("))
+		print("OHJAINRIVI %s (%s): %s" % [nimi, Syote.tila(), " ".join(o)])
+		_ok(huonot.is_empty(), "%s: ohjaimen ohjeissa vain ohjaimen nappeja %s" % [nimi, huonot])
+	if "--ohjainkuvat" in OS.get_cmdline_user_args():
+		await _rivikuva(nimi + "_ohjain")
+	Syote.ohjain = false
+	await _ruudut(3)
 
 
 func _kaikki(paikka: String) -> void:

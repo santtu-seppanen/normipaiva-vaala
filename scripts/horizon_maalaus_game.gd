@@ -10,6 +10,8 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Maali := preload("res://scripts/horizon_maali.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+## Peliohjaimen poikkeukset (syote.gd): A maalaa, Y valmis, ristiohjain vaihtaa väriä.
+const OHJAIN := {"paa": "bell", "kyyti": "interact", "ristikko": "rulla"}
 
 signal finished(valmis: bool)  # true = valmis (E), false = keskeytetty (kuva säilyy img:ssä)
 
@@ -67,6 +69,7 @@ var _valmis_varoitus := 0.0
 
 
 func _ready() -> void:
+	add_to_group("ohjain")
 	_prev_cam = get_viewport().get_camera_3d()
 	_hiiri0 = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -120,8 +123,9 @@ func _ready() -> void:
 	_keys.centered = true
 	_hud.add_child(_keys)
 	_keys.oma_hiiri = {}  # klikkaus maalaa tai painaa ruudun nappia
-	_keys.set_text("[Hiiri vasen] maalaa   [Rulla] väri   %s näkymä   %s suutin   %s kumoa veto   %s valmis   %s keskeytä" % [
-		Settings.pair("left", "right"), Settings.pair("forward", "back"), Settings.cap("jump"), Settings.cap("interact"), Lopetus.cap()])
+	_keys.set_text("%s maalaa   [Rulla] väri   %s kumoa veto   %s näkymä   %s suutin   %s valmis   %s keskeytä" % [
+		Settings.cap("bell", "Hiiri vasen"), Settings.cap("jump", "Hiiri oikea"), Settings.pair("left", "right"),
+		Settings.pair("forward", "back"), Settings.cap("interact"), Lopetus.cap()])
 	_sano("Masa: Pohjamaali on pinnassa. Purkit on tuossa, maalaa miten huvittaa, me ei katota.")
 	_vari_purkkiin()
 
@@ -303,7 +307,7 @@ func _input(ev: InputEvent) -> void:
 		_hiiri = ev.position
 	elif ev is InputEventMouseButton:
 		_hiiri = ev.position
-		if ev.button_index == MOUSE_BUTTON_LEFT:
+		if ev.button_index == Settings.hiiren("interact"):
 			if ev.pressed:
 				for nb: Array in _napit:
 					if (nb[0] as Rect2).has_point(ev.position):
@@ -314,26 +318,32 @@ func _input(ev: InputEvent) -> void:
 			else:
 				_lmb = false
 			get_viewport().set_input_as_handled()
+		elif ev.pressed and ev.button_index == Settings.hiiren("jump"):
+			_kumoa_veto()
+			get_viewport().set_input_as_handled()
 		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_valitse_vari(_vari - 1)
 		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_valitse_vari(_vari + 1)
-	elif ev is InputEventKey and ev.pressed and not ev.echo:
-		if ev.is_action("left"):
-			_vaihda_nakyma(-1)
-		elif ev.is_action("right"):
-			_vaihda_nakyma(1)
-		elif ev.is_action("forward"):
-			_suutin = mini(_suutin + 1, SUUTTIMET.size() - 1)
-		elif ev.is_action("back"):
-			_suutin = maxi(_suutin - 1, 0)
-		elif ev.is_action("jump"):
-			_kumoa_veto()
-		elif ev.is_action("interact"):
-			_yrita_valmis()
-		else:
-			return
-		get_viewport().set_input_as_handled()
+
+
+## Näppäimet ja ohjain. Kursoria voi siirtää myös liikenäppäimillä juoksunäppäin pohjassa, ja Q maalaa (V-1006).
+func _nappaimet(delta: float) -> void:
+	Syote.nappaimet_hiirena(delta, "bell", true)
+	if Input.is_action_just_pressed("jump"):
+		_kumoa_veto()
+	elif Input.is_action_just_pressed("interact"):
+		_yrita_valmis()
+	if Input.is_action_pressed("sprint"):
+		return
+	if Input.is_action_just_pressed("left"):
+		_vaihda_nakyma(-1)
+	elif Input.is_action_just_pressed("right"):
+		_vaihda_nakyma(1)
+	elif Input.is_action_just_pressed("forward"):
+		_suutin = mini(_suutin + 1, SUUTTIMET.size() - 1)
+	elif Input.is_action_just_pressed("back"):
+		_suutin = maxi(_suutin - 1, 0)
 
 
 func _aloita_veto() -> void:
@@ -355,6 +365,10 @@ func _process(delta: float) -> void:
 	if Lopetus.pyydetty():
 		_lopeta(false)
 		return
+	if not bot:
+		_nappaimet(delta)
+		if _ohi:
+			return
 	if _cam_t < 1.0:
 		_cam_t = minf(_cam_t + delta / 0.45, 1.0)
 		var k := smoothstep(0.0, 1.0, _cam_t)

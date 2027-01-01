@@ -294,7 +294,7 @@ func _action() -> void:
 				_soi("naks", -9.0, 1.0)
 				_r.paina()
 		"kirjoitus":
-			if Touch.active:  # ei näppäimistöä: toiminto kirjoittaa seuraavan kirjaimen
+			if Touch.active or Syote.ohjain:  # ei näppäimistöä: toiminto kirjoittaa seuraavan kirjaimen
 				_seuraava_kirjain()
 		"levyke":
 			if _lv == "kaanna" and _lt > 0.15:
@@ -458,7 +458,7 @@ func _input(event: InputEvent) -> void:
 	if _done or not _kirjoittaa() or get_tree().paused:
 		return
 	var k := event as InputEventKey
-	if k == null or not k.pressed or k.keycode == KEY_ESCAPE:
+	if k == null or not k.pressed or k.keycode == KEY_ESCAPE or (k.is_action("pause") and k.unicode < 32):
 		return
 	get_viewport().set_input_as_handled()
 	if k.keycode in [KEY_ENTER, KEY_KP_ENTER]:
@@ -1101,7 +1101,7 @@ func _ohjeteksti() -> String:
 		"tyo":
 			return "[Hiiri] tai %s %s liikuttaa   %s napsauttaa" % [Settings.pair("left", "right"), Settings.pair("forward", "back"), e] + f
 		"kirjoitus":
-			return "%s kirjoittaa seuraavan kirjaimen" % e + f if Touch.active else "[A–Ö] kirjoittaa   [Enter] valmis   [Esc] tauko ja lopetus"
+			return "%s kirjoittaa seuraavan kirjaimen" % e + f if Touch.active or Syote.ohjain else "[A–Ö] kirjoittaa   [Enter] valmis   [%s] tauko ja lopetus" % Settings.action_key("pause")
 		"levyke":
 			return "%s käännä levykettä   %s työnnä asemaan" % [Settings.pair("left", "right"), e] + f if _lv == "kaanna" else ""
 		"todistus":

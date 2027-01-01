@@ -143,6 +143,7 @@ var _people := {}
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	Syote.hiiri_peliin(self)
 	_build_scene()
 	_cam = Camera3D.new()
 	_cam.fov = 70.0
@@ -493,8 +494,8 @@ func _build_hud() -> void:
 
 
 func _set_keys() -> void:
-	_keys.set_text("%s haukkaa   %s pureskele vuorotellen   %s limua   %s luovuta" % [Settings.cap("jump"),
-		Settings.pair("left", "right"), Settings.cap("forward"), Lopetus.cap()])
+	_keys.set_text("%s haukkaa   %s pureskele vuorotellen   %s limua   %s luovuta" % [Settings.cap("jump", "Hiiri vasen"),
+		Settings.pair("left", "right"), Settings.cap("forward", "Hiiri oikea"), Lopetus.cap()])
 
 
 # --- Puheet --------------------------------------------------------------------
@@ -536,12 +537,12 @@ func _process(delta: float) -> void:
 		return
 	tick(delta)
 	if _soda_t <= 0.0:
-		if Input.is_action_just_pressed("jump"):
+		if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact") or Syote.klikattu():
 			bite()
 		for k in [["left", "L"], ["right", "R"]]:
 			if Input.is_action_just_pressed(k[0]):
 				chew(k[1])
-		if Input.is_action_just_pressed("forward"):
+		if Input.is_action_just_pressed("forward") or Syote.klikattu("jump"):
 			soda()
 	_check_end()
 
@@ -752,7 +753,7 @@ func _draw_ui() -> void:
 	if _chew > 0 and not _done:
 		for i in 2:
 			var side: String = ["L", "R"][i]
-			var key := Settings.action_key(["left", "right"][i])
+			var key := Settings.napin_nimi(["left", "right"][i])
 			var kr := Rect2(Vector2(sz.x * 0.06 + 150 + i * 84, sz.y * 0.76), Vector2(68, 52))
 			var lit := side != _last
 			MG.box(_ui, kr, Color(0.98, 0.95, 0.85) if lit else Color(0.5, 0.48, 0.45), 8, 4, Color(0.2, 0.15, 0.1), 2)

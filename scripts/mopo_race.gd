@@ -16,6 +16,8 @@ const Looks := preload("res://scripts/looks.gd")
 const Mopo := preload("res://scripts/mopo.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Moottori := preload("res://scripts/moottori.gd")
+## Peliohjaimen poikkeukset (syote.gd): RT kaasu, A vaihtaa.
+const OHJAIN := {"ajo": true}
 
 const DIST := 150.0
 const LANE := 1.4
@@ -70,6 +72,7 @@ var _idle_rpm := 0.15  # lähtöviivalla kaasu pohjassa: kierrokset nousevat pai
 
 
 func _ready() -> void:
+	add_to_group("ohjain")
 	_cum.append(0.0)
 	for i in range(1, track.size()):
 		_cum.append(_cum[i - 1] + track[i - 1].distance_to(track[i]))

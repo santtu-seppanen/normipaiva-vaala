@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 			if _pause <= 0.0:
 				_phase = "taulu"
 		"taulu":
-			var dir := Input.get_axis("left", "right")
+			var dir := clampf(Input.get_axis("left", "right") - Syote.rullan_veto(), -1.0, 1.0)
 			_swing(delta, dir)
 			if Input.is_action_just_pressed("interact"):
 				_lock()
@@ -173,7 +173,7 @@ func _finish(completed: bool) -> void:
 
 func _update_keys() -> void:
 	if _phase == "taulu":
-		_keys.set_text("[%s/%s] liu'uta narua   %s lukitse   %s lopeta" % [Settings.action_key("left"), Settings.action_key("right"),
+		_keys.set_text("%s tai [Rulla] liu'uta narua   %s lukitse   %s lopeta" % [Settings.pair("left", "right"),
 			Settings.cap("interact"), Lopetus.cap()])
 	else:
 		_keys.set_text("%s lopeta" % Lopetus.cap())

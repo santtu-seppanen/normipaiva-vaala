@@ -13,6 +13,8 @@ const Korkit := preload("res://scripts/korkit.gd")
 const KorkkiKuva := preload("res://scripts/korkki_kuva.gd")
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 const CAP_R := 0.03  # korkin säde (m): pog-kiekon kokoinen, jotta logo erottuu kamerasta
 const CAP_H := 0.008
 const SWEET := 0.72
@@ -271,7 +273,7 @@ func _gui(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion and _phase == "aim":
 		_aim = clampf((e.position.x / maxf(1.0, _hud_c.size.x) - 0.5) * 3.0, -1.0, 1.0)
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+	elif Settings.klikkaus(e):
 		_press()
 
 

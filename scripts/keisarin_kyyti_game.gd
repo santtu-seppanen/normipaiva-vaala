@@ -23,6 +23,8 @@ const Seat := preload("res://scripts/seat.gd")
 const Univormu := preload("res://scripts/univormu.gd")
 const Maisema := preload("res://scripts/keisarin_maisema.gd")
 const Hevonen := preload("res://scripts/hevonen.gd")
+## Peliohjaimen poikkeukset (syote.gd): ajoneuvo, RT kaasu ja LT jarru.
+const OHJAIN := {"ajo": true}
 
 const LEN := 420.0             # matka lähtöpaikalta rantaan (m)
 const ROAD_HALF := 2.3

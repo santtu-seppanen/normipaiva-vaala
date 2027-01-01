@@ -69,7 +69,7 @@ func toggle() -> void:
 		size = get_viewport_rect().size
 		refresh()
 		Sfx.play("paperi", -4.0)
-	_keys.set_text("[Hiiri vasen] kulmasta tai %s selaa   %s sulje" % [Settings.pair("left", "right"), Settings.cap("guide", "Esc")] if visible else "")
+	_keys.set_text("[Hiiri vasen] kulmasta tai %s selaa   %s sulje" % [Settings.pair("left", "right"), Settings.cap("guide", Settings.action_key("pause"))] if visible else "")
 	queue_redraw()
 
 
@@ -93,7 +93,7 @@ func turn(d: int) -> void:
 
 
 func _process(_d: float) -> void:
-	if Input.is_action_just_pressed("guide") or (visible and Input.is_key_pressed(KEY_ESCAPE)):
+	if Input.is_action_just_pressed("guide") or (visible and Input.is_action_just_pressed("pause")):
 		if visible or (not get_tree().paused and not CamCtl.typing and owned()):
 			toggle()
 	if not visible:
@@ -108,11 +108,10 @@ func _process(_d: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
-	match event.physical_keycode:
-		KEY_A, KEY_LEFT:
-			turn(-1)
-		KEY_D, KEY_RIGHT:
-			turn(1)
+	if event.is_action("left") or event.physical_keycode == KEY_LEFT:
+		turn(-1)
+	elif event.is_action("right") or event.physical_keycode == KEY_RIGHT:
+		turn(1)
 
 
 func _gui_input(event: InputEvent) -> void:

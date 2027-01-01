@@ -288,7 +288,7 @@ func _process(delta: float) -> void:
 
 
 func _ohjaus(delta: float) -> void:
-	var haluaa := Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var haluaa := Input.is_action_pressed("jump") or Input.is_action_pressed("interact") or Settings.hiiri_alhaalla()
 	if botti:
 		if botti_ohjaus.is_valid():
 			botti_ohjaus.call()

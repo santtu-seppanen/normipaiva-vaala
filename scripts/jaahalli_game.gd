@@ -29,6 +29,8 @@ const S := preload("res://scripts/sisustus.gd")
 const Osat := preload("res://scripts/jaahalli_osat.gd")
 const Katsomo := preload("res://scripts/jaahalli_katsomo.gd")
 const Kone := preload("res://scripts/jaahalli_kone.gd")
+## Peliohjaimen poikkeukset (syote.gd): ajoneuvo, RT kaasu ja LT jarru.
+const OHJAIN := {"ajo": true}
 
 const HX := 30.0  # kentän puolipituus (m)
 const HZ := 15.0  # kentän puolileveys

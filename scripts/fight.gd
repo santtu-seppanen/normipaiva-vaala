@@ -130,7 +130,12 @@ func set_stage(kind: String) -> void:
 		(_stages[k] as Node3D).visible = k == kind
 
 
+## Peliohjain (syote.gd): A potku, X lyönti, Y kassi-isku, B ei mitään.
+const OHJAIN := {"paa": "kick", "toinen": "punch", "kyyti": "special", "takaisin": "", "hyppy": "forward"}
+
+
 func _ready() -> void:
+	add_to_group("ohjain")
 	set_stage("kmarket")
 	_p = Fighter.new()
 	add_child(_p)
@@ -211,7 +216,7 @@ func _process(delta: float) -> void:
 	match _phase:
 		"ohjeet":
 			# Odotetaan lyöntinappia (pieni viive, ettei edellisen ruudun painallus aloita heti).
-			if _phase_t > 0.4 and Input.is_action_just_pressed("punch"):
+			if _phase_t > 0.4 and (Input.is_action_just_pressed("punch") or Input.is_action_just_pressed("interact")):
 				_ohje.set_text("")
 				_update_help()
 				_phase = "intro"
@@ -297,11 +302,12 @@ func _player_cmd() -> Dictionary:
 		"block": Input.is_action_pressed("back"),
 		"attack": "",
 	}
-	if Input.is_action_just_pressed("punch"):
+	# Hiiren vasen (interact) lyö ja oikea (jump) potkaisee, Q on kassi-isku: vasen käsi pysyy WASD:llä. J, K ja L jäävät rinnalle.
+	if Input.is_action_just_pressed("punch") or Input.is_action_just_pressed("interact"):
 		c.attack = "punch"
-	elif Input.is_action_just_pressed("kick"):
+	elif Input.is_action_just_pressed("kick") or Input.is_action_just_pressed("jump"):
 		c.attack = "kick"
-	elif Input.is_action_just_pressed("special") and _beers_left() > 0 and _p.state in ["idle", "walk", "block"]:
+	elif (Input.is_action_just_pressed("special") or Input.is_action_just_pressed("bell")) and _beers_left() > 0 and _p.state in ["idle", "walk", "block"]:
 		# Eteen + L heittää kaljan (maasta), pelkkä L lyö kassilla. Kumpikin vie yhden kaljan.
 		if _p.on_ground() and signf(c.move) == _p.facing and absf(c.move) > 0.3:
 			c.attack = "throw"
@@ -973,22 +979,27 @@ func _ohje_teksti() -> String:
 	# Liikkuminen näppäinryhmänä kuin näppäimistöllä (hint_bar.gd _cluster: "[W|A,S,D]"), näppäimet asetuksista (omat
 	# valinnat näkyvät); yhdistelmät vain ottelun palkissa.
 	return "\n".join([
-		"[%s|%s,%s,%s] liiku (%s hyppää, %s torjuu)   [%s] lyönti   [%s] potku   [%s] kassi-isku (vie kaljan)" % [
+		"[%s|%s,%s,%s] liiku (%s hyppää, %s torjuu)   %s lyönti   %s potku   %s kassi-isku (vie kaljan)" % [
 			k.call("forward"), k.call("left"), k.call("back"), k.call("right"), k.call("forward"), k.call("back"),
-			k.call("punch"), k.call("kick"), k.call("special")],
-		"[%s] Aloita tappelu lyöntinapilla" % k.call("punch"),
+			Settings.cap("punch", "Hiiri vasen"), Settings.cap("kick", "Hiiri oikea"), _kassi()],
+		"%s Aloita tappelu lyöntinapilla" % Settings.cap("punch", "Hiiri vasen"),
 	])
+
+
+## Kassi-iskun napit ohjeisiin: Q ja L, ohjaimella vain sen oma nappi.
+func _kassi() -> String:
+	return Settings.cap("special") if Syote.ohjain else "[%s / %s]" % [Settings.action_key("bell"), Settings.action_key("special")]
 
 
 ## Kaksi riviä: perusiskut, kalja, hyppy ja torjunta; toisella erikoisliikkeet. A/D (liikkuminen) on vakio, ei ohjetta.
 func _update_help() -> void:
 	var left := _beers_left()
 	var k := func(a: String) -> String: return Settings.action_key(a)
-	var row1 := "[%s] lyönti   [%s] potku   [%s] kassi-isku   [eteen+%s] heitä kalja (%s)   [%s] hyppy   [%s] torju" % [
-		k.call("punch"), k.call("kick"), k.call("special"), k.call("special"),
+	var row1 := "%s lyönti   %s potku   %s kassi-isku   eteen + kassi: heitä kalja (%s)   [%s] hyppy   [%s] torju" % [
+		Settings.cap("punch", "Hiiri vasen"), Settings.cap("kick", "Hiiri oikea"), _kassi(),
 		"%d kaljaa" % left if left > 0 else "ei kaljoja", k.call("forward"), k.call("back")]
-	var row2 := "[%s+%s] pystykoukku   [%s+%s] pyyhkäisy   [eteen+%s] kiertopotku   [%s] lentopotku (ilmassa)" % [
-		k.call("back"), k.call("punch"), k.call("back"), k.call("kick"), k.call("kick"), k.call("kick")]
+	var row2 := "[%s] + lyönti: pystykoukku   [%s] + potku: pyyhkäisy   eteen + potku: kiertopotku   ilmassa potku: lentopotku" % [
+		k.call("back"), k.call("back")]
 	_help.set_text(row1 + "\n" + row2)
 
 

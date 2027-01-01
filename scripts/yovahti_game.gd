@@ -17,6 +17,8 @@ const Leiri := preload("res://scripts/laavu_porukka.gd")
 const Beast := preload("res://scripts/beast.gd")
 const Riista := preload("res://scripts/riista.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 signal finished(r: Dictionary)
 
@@ -831,9 +833,9 @@ func _process(delta: float) -> void:
 			pitch = clampf(pitch + nyokka * delta * 0.7, -0.5, 0.45)
 		if Input.is_action_just_pressed("jump"):
 			huuda()
-		if Input.is_action_just_pressed("interact"):
+		if Input.is_action_just_pressed("interact") or Syote.klikattu():
 			puhu_rauhassa()
-		if Input.is_action_just_pressed("bell"):
+		if Input.is_action_just_pressed("bell") or Syote.klikattu("jump"):
 			lisaa_halko()
 		while not _jono.is_empty() and _t >= float(_jono[0][0]):
 			tuo(_jono.pop_front()[1])
@@ -971,7 +973,7 @@ func _rakenna_hud() -> void:
 
 func _nappaimet() -> void:
 	_keys.set_text("%s valo   %s huuda   %s puhu rauhassa   %s halko tuleen   %s lopeta" % ["[Hiiri]", Settings.cap("jump"),
-		Settings.cap("interact"), Settings.cap("bell"), Lopetus.cap()])
+		Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()])
 
 
 func _puhu(kuka: String, t: String) -> void:

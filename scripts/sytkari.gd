@@ -91,7 +91,7 @@ func _process(delta: float) -> void:
 	_hearts = _hearts.filter(func(h: Array) -> bool: return h[2] < 1.6)
 	var can_close := _t > (2.8 if mode == "match" else 0.8)
 	if can_close and not _done and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")
-			or Input.is_key_pressed(KEY_ESCAPE)):
+			or Input.is_action_just_pressed("pause")):
 		_done = true
 		closed.emit()
 		queue_free()
