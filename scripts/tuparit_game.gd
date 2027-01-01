@@ -648,11 +648,6 @@ func _lopeta(luovutti: bool) -> void:
 	finished.emit({"luovutti": luovutti, "miten": "luovutti", "tunnelma": tunnelma, "varoitukset": varoitukset, "rikki": rikki, "chipit": chipit})
 
 
-## Esc-ryhmä: main.gd kutsuu.
-func esc_lopeta() -> void:
-	_lopeta(true)
-
-
 # --- Testin tekoäly ---------------------------------------------------------------------------------------------------
 
 func _tekoaly() -> void:

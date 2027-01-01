@@ -2,6 +2,8 @@ extends Node
 ## Minipelien yhteinen lopetus (scripts/lopetus.gd, hint_bar.gd, menu.gd, V-1002) oikeilla näppäintapahtumilla.
 ## aja.sh [--headless] scene mokkilopetus [--osa=saannot|pelit]: säännöt tyhjällä pelillä, koodin läpikäynti ja mökin pelit
 ## (halonhakkuu, pihapingis, tikka, huussi). Ilman --headless myös kuvat ohjerivistä, mittarista ja tauosta.
+## --osa=mokki|kajaani|varuskunta|vaala: lähes kaikki minipelit siinä paikassa: lyhyt F ei lopeta, pito (ennen alkua painallus) lopettaa
+## (--peli=terva,kivet = vain nämä).
 ## aja.sh [--headless] scene lopetus_vaala: lavatanssit ja uintikilpailu. Rivit LOPETUS.
 
 const Mokki := preload("res://scripts/mokki.gd")
@@ -200,7 +202,7 @@ func _koodi() -> void:
 		for rivi in s.split("\n"):
 			if rivi.strip_edges().begins_with("#"):
 				continue
-			if "KEY_ESCAPE" in rivi or 'just_pressed("mount")' in rivi or '"ui_cancel"' in rivi or "[Esc] lopeta" in rivi.to_lower():
+			if "KEY_ESCAPE" in rivi or 'just_pressed("mount")' in rivi or '"ui_cancel"' in rivi or "[esc] lopeta" in rivi.to_lower():
 				omia.append("%s: %s" % [f, rivi.strip_edges().left(90)])
 	_ok(omia.is_empty(), "minipelit kysyvät lopetuksen Lopetus-autoloadilta %s" % [omia])
 
@@ -265,14 +267,21 @@ func _valmistele() -> void:
 		await get_tree().process_frame
 
 
-static func _osa() -> String:
+static func _arvo(alku: String) -> String:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--osa="):
-			return a.trim_prefix("--osa=")
+		if a.begins_with(alku):
+			return a.trim_prefix(alku)
 	return ""
 
 
+static func _osa() -> String:
+	return _arvo("--osa=")
+
+
 func run() -> void:
+	if _osa() in KAIKKI:
+		await _kaikki(_osa())
+		return
 	await _valmistele()
 	main.mokki.ensure_built()
 	if _osa() in ["", "saannot"]:
@@ -288,20 +297,25 @@ func run() -> void:
 	print("TESTI %s lopetus: vikoja %d" % ["OK" if vikoja == 0 else "VIKA", vikoja])
 
 
-func vaala() -> void:
-	await _valmistele()
+## Mopolla Vaalaan ja jalan lavan pihalle.
+func _vaalaan() -> void:
 	main._start_mopo()
 	await _ruudut(30)
 	for car in main.mopo_trip._cars:
 		car.process_mode = Node.PROCESS_MODE_DISABLED
-	main.day = 3
-	main.clock_min = 14 * 60.0
 	main.mopo_trip.set_world("vaala")
 	var vl: Node3D = main.mopo_trip.vaala
 	main._mopo_dismount()
 	var yd: Dictionary = vl.doors.filter(func(d: Dictionary) -> bool: return d.id == "pihanuoret")[0]
 	main.walker_out.global_position = main.mopo_trip.to_global(yd.pos + yd.out * 2.0 + Vector3(0, 0.5, 0))
 	await _s(0.6)
+
+
+func vaala() -> void:
+	await _valmistele()
+	main.day = 3
+	main.clock_min = 14 * 60.0
+	await _vaalaan()
 	await _peli("uinti", main._start_uinti, func() -> Variant: return main._uinti_game, false, "ulkona", true)
 	main.clock_min = 21 * 60.0
 	# Lava: Q vie diskopuolelle, F pohjassa ulos.
@@ -323,6 +337,79 @@ func vaala() -> void:
 	await _s(1.0)
 	_ok(main._lava_game == null and main.state != "lava", "lava: F pohjassa vie ulos (tila %s)" % main.state)
 	print("TESTI %s lopetus_vaala: vikoja %d" % ["OK" if vikoja == 0 else "VIKA", vikoja])
+
+
+## Pelit paikan mukaan (main.gd:n _start_-funktio, true = force-parametri). Osissa, jotta ajo pysyy lyhyenä.
+const KAIKKI := {
+	"mokki": [["suihku"], ["vaalihuone", true], ["sotku", true], ["kipina"], ["terva"], ["lauteet"], ["laituri"], ["ronttonen"], ["pa"], ["keisarin_kyyti", true],
+		["kirjastoauto", true], ["kivet"], ["kiuas"], ["ovi"], ["rappana"], ["mokki_saw"], ["tervahauta"], ["ranni"], ["ampiaiset"], ["tiskit"], ["salibandy", true],
+		["helikopteri"], ["suvivirsi", true], ["klaffipoyta"], ["rasvanappi"]],
+	"kajaani": [["keitto", true], ["karolineburg", true], ["soittokunta", true], ["penkkarit", true], ["lehdenjako", true], ["sulku", true], ["torimyynti", true], ["bingo", true],
+		["megamanta"], ["jaahalli"], ["kajaus"], ["teatteri"], ["perho"]],
+	"varuskunta": [["ammunta", true], ["sulkeiset", true], ["cooper", true], ["vala", true]],
+	"vaala": [["muikku", true], ["lintu", true], ["rakaleima"]],
+}
+
+
+func _kaikki(paikka: String) -> void:
+	await _valmistele()
+	main.money = 300.0
+	main.clock_min = 12.0 * 60.0
+	var tila := "ulkona"
+	match paikka:
+		"kajaani":
+			main.bucket["puolukka"] = 5  # torille myytävää
+			main._ensure_kajaani()
+			main.kajaani.ensure_built()
+			main._enter_kajaani()
+		"varuskunta":
+			main._ensure_kajaani()
+			main._open_varuskunta()
+		"vaala":
+			await _vaalaan()
+		"mokki":
+			main.mokki.ensure_built()
+			main.klaffipoyta = true
+	await _s(1.0)
+	tila = main.state
+	var eivat := []
+	for r: Array in KAIKKI[paikka]:
+		var nimi: String = r[0]
+		if _arvo("--peli=") != "" and not nimi in _arvo("--peli=").split(","):
+			continue
+		main.state = tila
+		main.callv("_start_" + nimi, r.slice(1))
+		var t := 0.0
+		while t < 6.0 and not (Lopetus.kaynnissa() and t > 1.2):
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		if not Lopetus.kaynnissa():
+			eivat.append("%s (tila %s, '%s')" % [nimi, main.state, main._msg.text.left(60)])
+			continue
+		var kesken: bool = Lopetus.kesken()
+		await _napauta(KEY_F)
+		await _s(0.4)
+		if kesken:
+			_ok(Lopetus.kaynnissa(), "%s: lyhyt F ei lopeta" % nimi)
+			_nappain(KEY_F, true)
+			t = 0.0
+			while t < 2.0 and Lopetus.kaynnissa():  # ensimmäisen pidon jälkeen, tai pöydän taitto ensin (klaffipöytä)
+				await get_tree().process_frame
+				t += get_process_delta_time()
+			_nappain(KEY_F, false)
+			await _ruudut(2)
+			if Lopetus.kaynnissa():
+				await _napauta(KEY_F)  # tulosruutu: painallus
+		t = 0.0
+		while t < 12.0 and (Lopetus.kaynnissa() or main.state in ["cutscene", "minigame"]):
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		_ok(not Lopetus.kaynnissa() and not main.state in ["cutscene", "minigame"] and not get_tree().paused,
+			"%s: loppui %s (%.1f s, tila %s)" % [nimi, "pidolla" if kesken else "painalluksella", t, main.state])
+		if Lopetus.kaynnissa():
+			break  # seuraava peli alkaisi tämän päälle
+	_ok(eivat.is_empty(), "kaikki pelit alkoivat %s" % [eivat])
+	print("TESTI %s lopetus_%s: vikoja %d" % ["OK" if vikoja == 0 else "VIKA", paikka, vikoja])
 
 
 func _ryhmasta() -> Variant:

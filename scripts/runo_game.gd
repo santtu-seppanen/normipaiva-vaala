@@ -4,7 +4,7 @@ extends Node3D
 ## Pelaajan oma hahmo (Looks.PLAYER) lausuu patsaan juurella, opettaja Hilkka ja yleisö ovat runoillan omia hahmoja.
 ## Kolme kierrosta: säeparin sanat tulevat ruudun runopaperille tahdissa (sana kerrallaan), viimeinen sana puuttuu.
 ## Valitse neljästä sanasta se, joka sekä soi yhteen (riimi) että sopii merkitykseen, ennen kuin henki loppuu
-## (HENKI s). A/D tai hiiri valitsee, E lausuu. Humalassa (drunk) sanat hyppivät. F / Esc lopettaa.
+## (HENKI s). A/D tai hiiri valitsee, E lausuu. Humalassa (drunk) sanat hyppivät. F pohjassa lopettaa.
 ## Kamera rajataan laskemalla: lausujan pää ruudun yläkolmannekseen, patsas taustalle, yleisön päät alareunaan.
 ## finished(ok: bool, result: Dictionary {"oikein", "kierrokset", "quit"}); ok = vähintään OK_MIN oikein.
 

@@ -8,7 +8,7 @@ extends Node3D
 ## tekemättä. Pyyntö enintään asiakkaan piilotetun rajan = kauppa; muuten asiakas korottaa tarjoustaan puoliväliin rajaan
 ## ja kärsivällisyys vähenee, ja loppuun kulunut kärsivällisyys vie asiakkaan pois. Roskaiset marjat (main.gd marja_roska)
 ## laskevat rajaa: asiakas katsoo ämpäriin. Myynti päättyy, kun tavara loppuu, MAX_CUSTOMERS asiakasta on käynyt tai
-## pelaaja pakkaa pöydän (F tai Esc). Keksittyä: hinnat (arviot pelin hintatasolla, V-282), asiakkaat ja repliikit.
+## pelaaja pakkaa pöydän (F pohjassa). Keksittyä: hinnat (arviot pelin hintatasolla, V-282), asiakkaat ja repliikit.
 
 signal finished(r: Dictionary)
 

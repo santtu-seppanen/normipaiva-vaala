@@ -4,7 +4,7 @@ extends CanvasLayer
 ## varassa ja heiluu: A/D (tai nuolet) liu'uttaa narua naulalla, jolloin taulun lepokulma muuttuu ja taulu heilahtaa.
 ## Kehyksen päällä on vesivaaka. E lukitsee taulun (sinitarra kulmiin): kulma alle OK_DEG ja liike lähes pysähtynyt =
 ## suora, muuten "vino" ja uusi yritys. Kolme taulua, kullekin MAX_TRIES yritystä. Humalassa (drunk) käsi tärisee:
-## taulu saa satunnaisia tönäisyjä. F / Esc lopettaa.
+## taulu saa satunnaisia tönäisyjä. F pohjassa lopettaa.
 ## finished(ok: bool, result: Dictionary {"perfect", "tries", "failed", "quit"}).
 
 signal finished(ok: bool, result: Dictionary)

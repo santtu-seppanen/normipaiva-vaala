@@ -10,7 +10,7 @@ extends Node3D
 ## Kakkonen: hahmo istuu ja ponnistaa. Pidä [E] pohjassa: paine nousee; päästä irti vihreällä (kolme kertaa). Liian aikaisin
 ## ei tule mitään, punaiselle asti puskeminen sattuu. Olemus kertoo tilanteen: nojaus, tärinä ja ilme. Sitten paperia:
 ## [E] vetää arkin rullasta, [välilyönti] repäisee ja pyyhkii. Liian vähän on säästeliäs, liika tukkii pöntön (huussi ei
-## tukkeudu). F / Esc lopettaa kesken.
+## tukkeudu). F pohjassa lopettaa kesken.
 
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")

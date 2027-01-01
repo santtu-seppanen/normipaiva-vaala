@@ -6,7 +6,7 @@ extends "res://scripts/kota_minigame.gd"
 ## 1 johdot – neljä irrallista tulpanjohtoa jakajan navoista oikeisiin tulppiin. Järjestys 1-3-4-2 myötäpäivään ykkösestä; jakajan kantta voi
 ##            katsoa läheltä. Väärä tulppa = moottori yskii ja moka.
 ## 2 hihna  – laturi väännetään kangella ulos (hiirellä vetäen) ja kiristyspultti kierretään kiinni, kun kireys on vihreällä. Liian kireä = moka.
-## Kolmas moka aloittaa vaiheen alusta. Lopuksi Make starttaa ja kone käy. F / Esc keskeyttää: valmiit vaiheet jäävät (aloitus).
+## Kolmas moka aloittaa vaiheen alusta. Lopuksi Make starttaa ja kone käy. F pohjassa keskeyttää: valmiit vaiheet jäävät (aloitus).
 ## Solmu on auton lapsi origossa: pelin koordinaatit = auton koordinaatit (keula -Z), pelaaja katsoo keulan edestä +Z:aan, joten ruudun oikea = -X.
 ## Amikset (amikset: nimi -> hahmo) ovat auton ympärillä ja huutelevat ohjeita (huutelu.gd).
 

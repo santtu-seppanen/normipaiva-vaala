@@ -74,7 +74,7 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 | V | FPS-näkymä / kolmas persoona |
 | Hiiri | kamera (Esc vapauttaa hiiren valikkoon) |
 | Nuolet, Enter | valintaruudut (keskustelu, evästys, lavan toiveet, karaoke, valikot): nuolet, W/S tai rulla selaa, Enter, E tai klikkaus valitsee, Q peruu; pitkässä keskustelussa vasen ja oikea vaihtavat palstaa. Rivejä ei numeroida (`valinta_tyyli.gd`) |
-| Esc | valikko (myös päivän aloitus alusta, tallennus ja lataus) ulkona, sisätiloissa ja Kajaanissa, kun hahmo on vapaana; minipelissä Esc lopettaa pelin kuten F |
+| Esc | valikko (myös päivän aloitus alusta, tallennus ja lataus) ulkona, sisätiloissa ja Kajaanissa, kun hahmo on vapaana, ja minipeleissä (peli jää tauolle) |
 
 | Muskeliveneessä (Vaalan satama) | |
 |---|---|
@@ -82,6 +82,18 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 | A / D | ohjaa |
 | Hiiri, C pohjassa | kierrä kameraa, katso taakse |
 | E | nouse laiturille (aja ensin laiturin viereen ja hidasta) |
+
+## Minipelin lopetus
+
+Kaikki minipelit loppuvat samoin:
+
+- **Kesken pelin F pidetään pohjassa** puoli sekuntia. Ohjerivillä lukee *pidä*, ja F:n alla oleva mittari täyttyy. Lyhyt painallus ei tee mitään, joten
+  F voi osua vahingossa, eikä peli lopu. Kun F:n päästää kesken, mittari tyhjenee.
+- **Ennen alkua ja tulosruudussa** riittää painallus.
+- **Esc avaa tauon.** Peli ja musiikki seisovat. Tauolla on *Lopeta minipeli*, joka tekee saman kuin F:n pito.
+- F on näppäinasetuksissa *Kyytiin / pois, minipelin lopetus*: jos sen vaihtaa, lopetus vaihtuu mukana. Myös hiiren keskinappi käy.
+- Lavatansseissa Q vie diskopuolelle ja F ulos. Kalastuksessa F nostaa ensin vavan. ATK-kurssilla F on kirjoittaessa kirjain, joten silloin lopetetaan tauolta.
+- Tappelussa, Siitarin tiskillä ja mopokisassa ei ole lopetusnäppäintä: niihin pääsee tauolle Escillä.
 
 | Kaisuan lennokkitykillä | |
 |---|---|
@@ -114,7 +126,7 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 | Vasen nappi / E | väännä laho pala, nosta lauta, lyö naula, nosta vanne, kiristä pultti, tervaa (pidä pohjassa), piippu / ovi / kiuas |
 | Oikea nappi / Q | lukitse vanne |
 | Välilyönti | kysy Santulta neuvoa (laskee tähtiä) |
-| F / Esc | keskeytä (korjaus alkaa alusta) |
+| F | keskeytä (korjaus alkaa alusta) |
 
 | Halonhakkuussa | |
 |---|---|
@@ -129,7 +141,7 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 | Hiiri | tähtää |
 | Vasen nappi / E | heitä; kisassa kulauta kalja kerralla (toisesta kaljasta alkaen); valmiin treenitehtävän jälkeen uudestaan |
 | Oikea nappi (pohjassa) | keskity: käsi rauhoittuu hetkeksi, liian pitkään pidettynä se alkaa täristä |
-| F / Esc | lopeta (treenin milloin vain, ennätykset jäävät talteen) |
+| F | lopeta (treenin milloin vain, ennätykset jäävät talteen) |
 
 | Kädenväännössä | |
 |---|---|
@@ -140,7 +152,7 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 |---|---|
 | E / hiiren vasen | tartu Makea niskasta, kun pää pysähtyy (vihreä rengas) |
 | A / D | kierrä auki vuorokäsin; odota puristuksen yli |
-| F / Esc | anna Ramin hoitaa |
+| F | anna Ramin hoitaa |
 
 | Vaala–Jaalanka-rallissa | |
 |---|---|
@@ -151,13 +163,13 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 | Hiiri, C pohjassa | katso sivuille, katso taakse |
 | E | lähtöön; ulkona tieltä takaisin tielle (auto seisoo 3 s) |
 | Q | automankan seuraava biisi |
-| F / Esc | keskeytä |
+| F | keskeytä |
 
 | Karaokessa (kaikki paikat) | |
 |---|---|
 | Hiiri tai W / S | ääni ylös ja alas |
 | Välilyönti tai hiiren nappi (pohjassa) | laula; päästä irti ja hengitä |
-| F / Esc | lopeta |
+| F | lopeta |
 
 | Titty Twisterin kabinetissa | |
 |---|---|
@@ -188,7 +200,7 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 | Q | kuulosuojaimet päähän / pois |
 | Nuolet / WASD | tähtää (Shift hitaasti) |
 | Välilyönti (pidä) | pidätä hengitystä |
-| F / Esc | lopeta |
+| F | lopeta |
 
 | Sulkeisissa | |
 |---|---|
@@ -204,7 +216,7 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 | Ohjelma 4: ↑ / ↓ | JUOKSUUN – MARS ja ETEEN – PÄIN / KÄYNTIIN – MARS |
 | Ohjelma 5: ↑ / ↓ | muodot ja JÄRJESTY / POISTU |
 | Välilyönti pohjassa | kiikari (johtaja) |
-| Esc | ohita sarjan cutscene; muulloin lopeta kesken (ei palkintoa) |
+| Esc | ohita sarjan cutscene; pelissä tauko |
 | F | lopeta kesken (ei palkintoa) |
 
 | Pihapingiksessä | |
@@ -214,6 +226,7 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 | J | lyönti (ja syöttö) |
 | K | smash: kova ja matala, onnistuu vain korkeasta pallosta |
 | eteen / taakse + lyönti | pitkä / lyhyt pallo |
+| F | lopeta |
 
 | Metsästyksessä | |
 |---|---|

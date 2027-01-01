@@ -5,7 +5,7 @@ extends CanvasLayer
 ## Rytmi: hi-hat, virveli ja bassorumpu tahdissa (112 bpm, 8 tahtia, kaksi fillausta). Nuotit tulevat oikealta
 ## osumaviivalle; näppäimet asetuksista (vasen = virveli, oikea = hi-hat, hyppy = bassorumpu). Osuma-aika ratkaisee:
 ## tarkka / hyvä / ohi. Taustalla syntetisoitu basso ja kitaran kompit, rummut soivat vain osumista.
-## Humalassa (drunk) painallukset heittelevät. F / Esc lopettaa. finished(score 0..1, result {"perfect", "good",
+## Humalassa (drunk) painallukset heittelevät. F pohjassa lopettaa. finished(score 0..1, result {"perfect", "good",
 ## "miss", "huti", "quit"}).
 
 signal finished(score: float, result: Dictionary)

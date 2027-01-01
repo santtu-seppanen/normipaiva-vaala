@@ -12,7 +12,7 @@ extends Node3D
 ## Esikuva (docs/minipelien-grafiikka.md): pyöreä avoin piirakka, kuori ruista, täyte punaruskea (peruna, ruisjauho ja
 ## survottu puolukka sekaisin), reuna rypytetty käsin, paiston jälkeen voisula.
 ## Sijoitus: mokki_interior.gd:n lapsi kohdassa LEIVONTA. Pelin avaruus: origo työtason pinnalla leivinlaudan keskellä,
-## +X oikealle, -Z seinään (pelaajasta poispäin), +Z pelaajaan. F / Esc keskeyttää. Humalassa käsi huojuu.
+## +X oikealle, -Z seinään (pelaajasta poispäin), +Z pelaajaan. F pohjassa keskeyttää. Humalassa käsi huojuu.
 ## finished(ok) kertoo, valmistuiko erä; laatu (0..1) on luettavissa sen jälkeen.
 
 const Looks := preload("res://scripts/looks.gd")

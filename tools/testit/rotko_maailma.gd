@@ -271,7 +271,7 @@ func _ohjaus() -> void:
 	_ok(g._ravistaa == g._voi_ravistaa(), "ravistus näppäimestä: %s, voimat %.2f" % [g._ravistaa, g._voimat])
 	Input.action_release("jump")
 	await _odota(0.1)
-	await load("res://tools/testit/pida.gd").f(get_tree())
+	await load("res://tools/testit/pida.gd").f(m.get_tree())
 	_ok(not is_instance_valid(g), "lopetusnäppäin sulkee pelin")
 
 

@@ -8,7 +8,7 @@ extends "res://scripts/baarikone_game.gd"
 ## maksuvipu (W) tyhjentää voiton raon omista pylväistä ja niiden loputtua viereisistä. Raot: R (panos takaisin), 2, 3, 3, 12, 3, 3, 2, R.
 ## Välilyönti = peukalotuki (ei tärinää), S = snaiffaus (saatto jarruttaa), K = tönäisy (tilt, kolmannesta ulos), D = vaihtokone
 ## (5 mk = viisi markkaa).
-## Lähellä olevat huutelevat (huutelu.gd). F tai Esc lopettaa; tulos kentissä money, pot ja caught.
+## Lähellä olevat huutelevat (huutelu.gd). F pohjassa lopettaa; tulos kentissä money, pot ja caught.
 
 const Kone := preload("res://scripts/pajatso_kone.gd")
 const PRICE := 1.0

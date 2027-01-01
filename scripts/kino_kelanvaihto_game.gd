@@ -8,7 +8,7 @@ extends CanvasLayer
 ##      liian aikaisin kohtauksen loppu jää näkemättä. Jos vaihtoa ei tule GIVE_UP sekunnissa, filmi loppuu, kangas
 ##      valkoinen ja yleisö viheltää: isäntä juoksee vaihtamaan (huti).
 ## Kolme vaihtoa (REELS), kelan pituus ja merkkien paikka arvotaan, joten merkkiä pitää katsoa, ei laskea. Humalassa
-## (drunk) käsi on hidas: painallus rekisteröityy viiveellä. F / Esc lopettaa.
+## (drunk) käsi on hidas: painallus rekisteröityy viiveellä. F pohjassa lopettaa.
 ## finished(ok: bool, result: Dictionary {"perfect", "errors", "misses", "quit"}). ok = ei huteja ja korkeintaan yksi virhe.
 
 signal finished(ok: bool, result: Dictionary)

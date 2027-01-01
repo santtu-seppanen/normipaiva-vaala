@@ -271,7 +271,7 @@ func _process(delta: float) -> void:
 	super(askel if bot else delta)
 
 
-## F tai Esc taittaa ensin pöydän kasaan; toinen painallus lopettaa heti.
+## F pohjassa taittaa ensin pöydän kasaan; sen jälkeen painallus lopettaa heti.
 func _peli_kesken() -> bool:
 	return _vaihe != "kasaan"
 

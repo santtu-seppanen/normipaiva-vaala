@@ -10,7 +10,7 @@ extends "res://scripts/kasipeli.gd"
 ##   "kaanto"          – filmi nurin, ja teippi ja puristus toiselle puolelle.
 ##   "tarkistus"       – sauma valkoista kangasta vasten, kerholaisen tuomio. E: filmi projektoriin.
 ##   "pieleen"         – yli MAX_MISSES hukkaa: filmi ruttuun, ilta peruttu.
-## Humalassa (drunk) filmi ja teippi vaeltavat käsissä. F / Esc keskeyttää. Tulos: ok ja tulos() {"misses", "quality"}.
+## Humalassa (drunk) filmi ja teippi vaeltavat käsissä. F pohjassa keskeyttää. Tulos: ok ja tulos() {"misses", "quality"}.
 
 const F := preload("res://scripts/filmipuristin.gd")
 

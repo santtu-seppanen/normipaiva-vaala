@@ -31,7 +31,7 @@ const SONG_TANELI := [
 
 var drunk := 0.0
 var score := 0.0
-var cancelled := false  # valikosta pois ennen kappaletta (F/Esc): ei esitystä, maksu palautetaan
+var cancelled := false  # listalta pois ennen kappaletta (F tai Esc): ei esitystä, maksu palautetaan
 var song: Array = SONG  # paikan oma kappale (rivit tavuina)
 var menu_titles: Array = []  # [[avain, nimi, kuvaus]]: kappalevalikko ennen laulua; tyhjä = suoraan song-kappaleeseen
 var lava: Node3D  # sali, jonka laulu_paikka() antaa laulajan, kamerat ja ruudun; null = kutsujan oma kamera

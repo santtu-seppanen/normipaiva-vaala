@@ -323,7 +323,7 @@ func _ohjaus() -> void:
 	await _nappain("right", false)
 	_ok(g._raw.x > x0 + 40.0 or g._raw.x >= g._root.size.x - 1.0, "nuolet tai WASD vievät kämmentä (%.0f px)" % (g._raw.x - x0))
 	await _kuva("harhautus")
-	await load("res://tools/testit/pida.gd").f(get_tree())
+	await load("res://tools/testit/pida.gd").f(m.get_tree())
 	await _odota(0.3)
 	_ok(m._rakaleima == null and m._leima_day == -1, "F lopettaa eikä kuluta yritystä")
 	_ok(is_instance_valid(vl.yard_teens[2]) and (vl.yard_teens[2]._overrides.get("neck_01", [Vector3.UP, 0.0])[1] as float) < -0.5, "Markon asento palaa ennalleen")

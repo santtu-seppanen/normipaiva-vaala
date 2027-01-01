@@ -10,7 +10,7 @@ extends Node3D
 ## vuorotellen pureskelevat (CHEWS kertaa haukun jälkeen), sitten voi haukata taas. Jokainen haukku täyttää vatsaa ja
 ## nostaa polttoa (Mantan tulinen kastike); vatsa sulattaa ja poltto laantuu hitaasti, ja limu (eteen, pullo huulille)
 ## laskee polttoa ja vatsaa mutta vie hetken. Täysi vatsa: "Ei mahdu!", täysi poltto: "Suu palaa!", ja haaste päättyy.
-## Mounttaus (F) / Esc luovuttaa. Tulos haukkuina (BITES = yksi Mega Manta). finished(bites, reason).
+## F pohjassa luovuttaa. Tulos haukkuina (BITES = yksi Mega Manta). finished(bites, reason).
 ## Kehys = haastekehys (kajaani.manta_frame): origo pöydän keskellä lattian tasolla, -Z kioskin kylkeä kohti, X pöydän
 ## pituussuunta; kioskin etupääty on -back * X (back = kajaani.manta_ts). Hahmojen etu on -Z (character.gd).
 

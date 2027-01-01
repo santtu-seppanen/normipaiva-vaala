@@ -2,7 +2,7 @@ extends Node3D
 ## Tiskaus (Santun homma) minäkuvana mökin tiskialtaan ääreltä. Astia kerrallaan altaassa:
 ## hankaa A/D vuorotellen (tai hiirtä edestakaisin), kunnes astia on puhdas, ja nosta se: astia huuhtoutuu hanan alla ja nousee altaan
 ## yläpuolella olevaan astiankuivauskaappiin, ja vasen käsi hakee seuraavan likaisten pinosta (välilyönti tai E): pohjaton seinäkaappi, alaritilällä lautaset pystyssä, yläritilällä kupit
-## ja lasit alassuin, vesi valuu ritilöiden läpi altaaseen. Humalassa märkä astia lipsahtaa ja särkyy altaan reunaan. F / Esc lopettaa kesken.
+## ja lasit alassuin, vesi valuu ritilöiden läpi altaaseen. Humalassa märkä astia lipsahtaa ja särkyy altaan reunaan. F pohjassa lopettaa kesken.
 ## Pelillä on oma pieni näkymä (tiskipöytä, allas, hana, välitila ja teline) omalla näkyvyyskerroksellaan, joten mökin
 ## karkea keittiö ei näy kameralle. Origo = altaan keskikohta työtason pinnan korkeudella, pelaaja +Z:ssa katse -Z:aan.
 ## Rajapinta: dishes_left, drunk, washed, broken, signaalit finished(washed, broken) ja comment (Santun repliikki).

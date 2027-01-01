@@ -10,7 +10,7 @@ extends Node3D
 ## kuumempaa laskee: lopussa vesi kylmenee. Keittiön hana heittää lämpöä hetkeksi (Santtu varoittaa, jos on kuulolla).
 ## Keho: suihkun ulkopuolella pesuhuoneen viileys palelee, liian kuuma vesi polttaa ja kylmä hytisyttää.
 ## Kuulolla olevat huutelevat ohjeita (huutelu.gd, main.gd _huutelijat): Santtu muistuttaa tietenkin pallien alustoista.
-## F / Esc lopettaa (hana kiinni).
+## F pohjassa lopettaa (hana kiinni).
 
 const Looks := preload("res://scripts/looks.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")

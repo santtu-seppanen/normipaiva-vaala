@@ -4184,7 +4184,7 @@ func _on_korkkilapsy_finished(won: Array, quit: bool) -> void:
 
 ## Rynnäkkökivääriammunnan kertausharjoitus (rk_ammunta_game.gd): Hoikankankaan varuskunnan ampumarata KASARMI 1:n takana
 ## (kohde "ammunta", retki_varuskunta.gd _build_rata) arkisin klo 8–16, kerran päivässä, ei humalassa. Harjoitus vie
-## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), Esc ei anna palkintoa.
+## kellosta 6 h (kesken lopetus 1 h). Palkka ja maine läpäisystä, rike hylkää (maine −2), kesken lopetus ei anna palkintoa.
 const RkAmmuntaGame := preload("res://scripts/rk_ammunta_game.gd")
 var _ammunta_day := -1
 var _varuskunta_kajaanista := true  # varuskunnassa taksilla Kajaanista (paluu Kajaaniin); false = jatko tallennuksesta (Kajaani rakennetaan paluussa)
@@ -4909,7 +4909,7 @@ func _on_lotto_drawn(r: Dictionary, had_coupon: bool) -> void:
 
 
 ## Sotilaskotisisaren apuna (#111 idea 19, sotku_game.gd): sotilaskodin sivuovelta vuoro linjastolle klo 10–20, kerran
-## päivässä. Vapaaehtoistyö: palkkana munkkikahvit, ja hyvä vuoro tuo mainetta. Esc = vuoro jää kesken.
+## päivässä. Vapaaehtoistyö: palkkana munkkikahvit, ja hyvä vuoro tuo mainetta. Lopetus = vuoro jää kesken.
 const SotkuGame := preload("res://scripts/sotku_game.gd")
 var _sotku_game: CanvasLayer
 var _sotku_day := -1
@@ -5576,7 +5576,7 @@ func _on_bingo_finished(r: Dictionary) -> void:
 	_show_message(msg, 6.0)
 
 
-## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); Esc = vuoro jää väliin.
+## Kipinävuoro (kipina_game.gd): yöpyminen varuskunnan teltassa alkaa kaminan hoidolla (klo 2–4); lopetus = vuoro jää väliin.
 var _kipina_game: CanvasLayer
 
 
@@ -17736,7 +17736,7 @@ func _start_pingis() -> void:
 		player.activate_camera()
 		player.controls_enabled = true
 		_hud.visible = true
-		if game.luovutti:  # Esc kesken (V-345): ei tuloksen tiloja eikä ensikertaa
+		if game.luovutti:  # lopetus kesken (V-345): ei tuloksen tiloja eikä ensikertaa
 			mokki.say("Joko loppu puhti? Mailat jää kannolle.")
 			_show_message("Lopetit pihapingiksen kesken (%d–%d)." % [me, him], 3.0)
 			return
@@ -31218,7 +31218,7 @@ func _maybe_screenshot() -> void:
 					print("PINGIS t=%d phase=%s rounds=%s rally=%d" % [i / 60, pg._phase, pg._rounds, pg._rally])
 			print("PINGIS end state=", state, " msg=", _msg.text)
 		"mokkipingis_esc":
-			# V-345: Esc lopettaa pihapingiksen kesken: tila ja ohjaus palautuvat, ei tuloksen tiloja, taukovalikko ei aukea.
+			# V-345: pihapingis lopetetaan kesken (F pohjassa, lopetus.gd): tila ja ohjaus palautuvat, ei tuloksen tiloja.
 			walker_out.global_position = mokki.to_global(Vector3(Mokki.PINGIS_LOCAL.x, Mokki.h(Mokki.PINGIS_LOCAL.x, Mokki.PINGIS_LOCAL.z) + 0.4, Mokki.PINGIS_LOCAL.z - 1.1))
 			for i in 10:
 				await get_tree().physics_frame
@@ -31232,23 +31232,14 @@ func _maybe_screenshot() -> void:
 				await get_tree().process_frame
 			await get_tree().create_timer(0.5).timeout
 			await load("res://tools/testit/ruutu.gd").kuva(self, path.replace(".png", "_peli.png"))
-			# --odota=N: peli seisoo N peliruutua ennen Esciä (seisovan pelin virheet, esim. kertyvä asennon kierto).
+			# --odota=N: peli seisoo N peliruutua ennen lopetusta (seisovan pelin virheet, esim. kertyvä asennon kierto).
 			for a in OS.get_cmdline_user_args():
 				if a.begins_with("--odota="):
 					for i in int(a.trim_prefix("--odota=")):
 						await get_tree().process_frame
 					print("PINGIS ESC odotettu %s ruutua" % a.trim_prefix("--odota="))
 			print("PINGIS ESC ohje: ", pg._help.get("_text") if is_instance_valid(pg) else "-")
-			var esc := InputEventKey.new()
-			esc.keycode = KEY_ESCAPE
-			esc.physical_keycode = KEY_ESCAPE
-			esc.pressed = true
-			Input.parse_input_event(esc)
-			for i in 5:
-				await get_tree().process_frame
-			var esc_up := esc.duplicate()
-			esc_up.pressed = false
-			Input.parse_input_event(esc_up)
+			await load("res://tools/testit/pida.gd").f(get_tree())
 			for i in 5:
 				await get_tree().process_frame
 			var auki: bool = get_children().any(func(c): return c is PingisGame)
@@ -31256,7 +31247,7 @@ func _maybe_screenshot() -> void:
 				st0, state, auki, player.controls_enabled, hud0, _hud.visible, menu.visible, f0, tilat.firsts.size(), _msg.text])
 			if auki or state != st0 or not player.controls_enabled or _hud.visible != hud0 or menu.visible \
 					or tilat.firsts.size() != f0 or not "kesken" in _msg.text:
-				print("TESTI VIKA pingiksen Esc-lopetus ei palauttanut tilaa")
+				print("TESTI VIKA pingiksen lopetus ei palauttanut tilaa")
 			await load("res://tools/testit/ruutu.gd").kuva(self, path)
 			get_tree().quit()
 		"mokkielukat", "mokkielukat2":
