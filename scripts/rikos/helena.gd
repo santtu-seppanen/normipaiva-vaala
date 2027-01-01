@@ -452,16 +452,20 @@ var _lahto_arvio := 0.0  # seuraava suunnan arvio
 var _lahto_pyynto := false  # lähtee, kun pelaaja on taas ulkona Vaalassa
 
 
-func _lahde(mt: Node, paikka_g: Vector3) -> void:
+## reitti = pisteet (vaalan kehyksessä), jotka kuljetaan ensin suoraan, esim. laiturilta rantaan; yaw = suunta alussa.
+func _lahde(mt: Node, paikka_g: Vector3, look: Dictionary = Cut.HELENA, reitti: Array[Vector3] = [], yaw := INF) -> void:
 	if is_instance_valid(_lahto):
 		_lahto.queue_free()
 	var vl: Node3D = mt.vaala
-	_lahto = Looks.make(vl, Cut.HELENA)
+	_lahto = Looks.make(vl, look)
 	_lahto.name = "HelenaLahtee"
 	_lahto.position = vl.to_local(paikka_g)
 	var w: Node3D = mt.on_foot if mt.on_foot != null else mt.mopo
 	var pois := _lahto.global_position - w.global_position
 	_lahto.rotation.y = B.yaw_to(Vector3(pois.x, 0, pois.z)) if Vector2(pois.x, pois.z).length() > 0.3 else 0.0
+	if yaw != INF:
+		_lahto.rotation.y = yaw
+	_lahto.set_meta("reitti", reitti.duplicate())
 	_lahto.play("Walk", 0.2, LAHTO_V / 1.6)
 	_lahto_t = 0.0
 	_lahto_arvio = 0.0
@@ -492,6 +496,20 @@ func _tick_lahto(mt: Node) -> void:
 	if _lahto_t > LAHTO_MAX or Vector2(_lahto.global_position.x - w.global_position.x, _lahto.global_position.z - w.global_position.z).length() > LAHTO_KAUAS:
 		_lahto.queue_free()
 		_lahto = null
+		return
+	var reitti: Array = _lahto.get_meta("reitti", [])
+	if not reitti.is_empty():  # laituri ja luiska: suoraan pisteestä toiseen, pelaajan ohi kapealla kannella vastakkaista laitaa
+		var kohti: Vector3 = reitti[0]
+		var suunta := Vector3(kohti.x - p.x, 0, kohti.z - p.z)
+		if suunta.length() < 0.5:
+			reitti.remove_at(0)
+			return
+		var o: Vector3 = vl.to_local(w.global_position) - p
+		if Vector2(o.x, o.z).length() < 3.0 and o.dot(suunta) > 0.0:
+			var sivu := suunta.normalized().cross(Vector3.UP)
+			kohti -= sivu * (0.4 if o.dot(sivu) > 0.0 else -0.4)
+		_lahto.rotation.y = lerp_angle(_lahto.rotation.y, B.yaw_to(Vector3(kohti.x - p.x, 0, kohti.z - p.z)), minf(1.0, dt * 5.0))
+		_lahto.position = p.move_toward(kohti, LAHTO_V * dt)
 		return
 	if _lahto_arvio <= 0.0:
 		_lahto_arvio = 0.8
@@ -592,6 +610,9 @@ const UITTO_HEI := "Mää jään serkulle Sahanrantaan. Huomisesta iltasin mää
 var _uitto: Node3D
 var _uitto_kupla: Label3D
 var _uitto_sanottu := false
+var uitto_pois_day := -1  # päivä, jona Helena lähti laiturilta serkulleen
+const UITTO_LAHTO := 8.5  # m: kun hyvästit on sanottu ja pelaaja on näin kaukana, Helena lähtee
+const UITTO_ILTA := 22.0 * 60.0  # viimeistään tähän aikaan laiturilta pois
 
 
 ## Laukun bikinit ("Laukussa on bikinit ja kolme mekkoa"): tuubitopin punainen, paljaat jalat (kuten Looks.sinikka_bikini).
@@ -604,9 +625,9 @@ static func uitto_look() -> Dictionary:
 	return look
 
 
-## Helena Uiton laiturilla: saunapäivänä saunan jälkeen (ei, jos hän lähti huumetien takia).
+## Helena Uiton laiturilla: saunapäivänä saunan jälkeen, kunnes hän lähtee serkulleen (ei, jos hän lähti huumetien takia).
 func uitolla() -> bool:
-	return saunat > 0 and sauna_day == game.day and not kyydissa and not lahtenyt
+	return saunat > 0 and sauna_day == game.day and uitto_pois_day != game.day and not kyydissa and not lahtenyt
 
 
 func _tick_uitto(mt: Node) -> void:
@@ -649,6 +670,12 @@ func _tick_uitto(mt: Node) -> void:
 		_uitto_kupla.text = UITTO_HEI
 	elif to.length() > 10.0 and _uitto_kupla.text != "":
 		_uitto_kupla.text = ""
+	# Hyvästien jälkeen (tai myöhään illalla) laituria pitkin rantaan ja siitä serkulle, ei katoamista päivän vaihtuessa (V-645).
+	if (_uitto_sanottu and to.length() > UITTO_LAHTO) or game.clock_min >= UITTO_ILTA:
+		uitto_pois_day = game.day
+		_lahde(mt, _uitto.global_position, uitto_look(), vl.uitto_ranta, _uitto.rotation.y)
+		_uitto.queue_free()
+		_uitto = null
 
 
 ## Siitarissa sovittu kyyti: kun pelaaja on Siitarista ulkona mopon selässä Vaalassa, Helena istuu takana.
@@ -1048,7 +1075,7 @@ func aamu(_at_m: bool) -> String:
 
 func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value("rikos_helena", "tila", {"tavattu": 1 if tavattu else 0, "saunat": saunat, "pyynto_day": pyynto_day,
-		"kylmat_day": kylmat_day, "kalja": 1 if kylmat_laji == "kalja" else 0, "sauna_day": sauna_day, "lahti_day": lahti_day,
+		"kylmat_day": kylmat_day, "kalja": 1 if kylmat_laji == "kalja" else 0, "sauna_day": sauna_day, "uitto_pois_day": uitto_pois_day, "lahti_day": lahti_day,
 		"lupaus_day": lupaus_day,
 		"varoitukset": varoitukset, "varoitus_kertomatta": 1 if varoitus_kertomatta else 0, "lahtenyt": 1 if lahtenyt else 0,
 		"huume_day": huume_day})
@@ -1066,6 +1093,7 @@ func load_from(cfg: ConfigFile) -> void:
 	kylmat_day = d.get("kylmat_day", -1)
 	kylmat_laji = "kalja" if d.get("kalja", 1) == 1 else "kossu"
 	sauna_day = d.get("sauna_day", -1)
+	uitto_pois_day = d.get("uitto_pois_day", -1)
 	lahti_day = d.get("lahti_day", -1)
 	lupaus_day = d.get("lupaus_day", -1)
 	varoitukset = d.get("varoitukset", 0)
@@ -1372,6 +1400,63 @@ func _linna_ohi() -> void:
 
 
 # --- Testi: --scene=helena_vaala -------------------------------------------------
+## Uiton laiturilta lähtö (V-645): pelaaja käy Helenan luona ja palaa rantaan. Helena kävelee kannella ja luiskalla rantaan ja siitä
+## maastoa poispäin: jalat pinnassa koko matkan, ei veteen eikä katoamista lähietäisyydeltä.
+func _testi_uitolta(mt: Node3D, vl: Node3D) -> void:
+	if mt.on_foot == null:
+		_vika("pelaaja ei ole jalan Uiton laiturilla")
+		return
+	var kello: float = game.clock_min
+	var pelaaja: Node3D = mt.on_foot
+	var hp: Vector3 = _uitto.global_position
+	var rantaan: Vector3 = (vl.to_global(vl.uitto_ranta[3]) - hp)
+	pelaaja.global_position = hp + Vector3(rantaan.x, 0, rantaan.z).normalized() * 3.0 + Vector3(0, 0.1, 0)
+	await _tf(20, kello)
+	if not _uitto_sanottu:
+		_vika("Helena ei hyvästellyt Uiton laiturilla")
+	var sivu := Vector3(rantaan.x, 0, rantaan.z).normalized().cross(Vector3.UP)
+	pelaaja.global_position = vl.to_global(vl.uitto_ranta[3]) + sivu * 4.0 + Vector3(0, 0.3, 0)
+	await _tf(5, kello)
+	if not is_instance_valid(_lahto) or uitolla():
+		_vika("Helena ei lähtenyt Uiton laiturilta, kun pelaaja palasi rantaan (%.1f m)" % pelaaja.global_position.distance_to(hp))
+		return
+	var hahmo: Node3D = _lahto
+	var tila := hahmo.get_world_3d().direct_space_state
+	var pahin := 0.0
+	var vedessa := 0
+	var kuvat := {1.2: "10c_helena_lahtee_laiturilta", 9.0: "10d_helena_laiturilla", 20.0: "10e_helena_rannalla"}
+	var viime := hahmo.global_position
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(hahmo) and not hahmo.is_queued_for_deletion() and Time.get_ticks_msec() - t0 < 60000:
+		viime = hahmo.global_position
+		var s := PhysicsRayQueryParameters3D.create(viime + Vector3(0, 1.2, 0), viime - Vector3(0, 2.0, 0))
+		var osuma := tila.intersect_ray(s)
+		if not osuma.is_empty():
+			pahin = maxf(pahin, absf(viime.y - osuma.position.y))
+		var l := vl.to_local(viime)
+		if (hahmo.get_meta("reitti") as Array).is_empty() and not vl.maasto_ok(l.x, l.z):
+			vedessa += 1
+		for k: float in kuvat.keys():
+			if _lahto_t >= k:
+				var eteen := -hahmo.global_basis.z
+				await _lahikuva(kuvat[k], viime + eteen * 4.0 + eteen.cross(Vector3.UP) * 1.6 + Vector3(0, 1.6, 0), viime + Vector3(0, 0.9, 0))
+				kuvat.erase(k)
+				break
+		if _lahto_t > 24.0:
+			break
+		await _tf(1, kello)
+	var matka := Vector2(viime.x - hp.x, viime.z - hp.z).length()
+	print("HELENA Uitolta: %.0f s, %.1f m laiturin päästä, jalkojen rako enintään %.3f m, kielletyssä kohdassa %d ruutua" % [_lahto_t, matka, pahin, vedessa])
+	if matka < 15.0:
+		_vika("Helena jäi Uiton laiturille (%.1f m)" % matka)
+	if pahin > 0.12:
+		_vika("Helena leijuu tai uppoaa lähtiessään Uitolta (%.3f m)" % pahin)
+	if vedessa > 0:
+		_vika("Helena kävelee veteen tai rakennukseen lähtiessään Uitolta")
+	if uitto_pois_day != game.day:
+		_vika("Uitolta lähtöä ei merkitty päivälle")
+
+
 
 var _vikoja := 0
 
@@ -1398,9 +1483,7 @@ func _out() -> String:
 
 func _kuva(suffix: String) -> void:
 	var path := _out().replace(".png", "_%s.png" % suffix)
-	await game.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	game.get_viewport().get_texture().get_image().save_png(path)
+	await load("res://tools/testit/ruutu.gd").kuva(game, path)
 	print("HELENA kuva " + path)
 
 
@@ -1713,6 +1796,7 @@ func testi(_arg: String) -> void:
 		if nu > 0:
 			_vika("Uiton laiturin Helenalla läpimenoja %d" % nu)
 		await _lahikuva("10b_helena_uitolla", hp - _uitto.global_basis.z * 3.2 + Vector3(0, 1.5, 0), hp + Vector3(0, 1.0, 0))
+		await _testi_uitolta(mt, vl)
 	# Saunan jälkeen ei enää asemalla; seuraavana iltana Helena on Siitarissa (luku 5, tarina_helena testaa enemmän).
 	game.clock_min = 19 * 60
 	if paikalla():

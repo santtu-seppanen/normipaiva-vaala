@@ -462,6 +462,14 @@ static func kivi_mesh(k: int, r: float) -> ArrayMesh:
 	return st.commit()
 
 
+## Yksittäinen luonnonkivi (kivi_mesh, graniittipinta): k = muoto, r = säde, mitat = venytys, harmaa = sävy.
+static func kivi(parent: Node3D, k: int, r: float, paikka: Vector3, mitat := Vector3.ONE, harmaa := 0.46, sammal := 0.15) -> MeshInstance3D:
+	var m := mesh(parent, kivi_mesh(k, r), paikka, Color.WHITE)
+	m.material_override = shader_mat("res://shaders/kallio.gdshader", {"savy": Color(harmaa, harmaa * 0.98, harmaa * 0.94), "sammal": sammal})
+	m.basis = Basis(Vector3.UP, k * 1.7).scaled(mitat)
+	return m
+
+
 ## Nuotion kivikehä: epäsäännölliset luonnonkivet (pallo, jota painellaan aalloilla) hieman eri kokoisina, tummemmat noesta, ja
 ## tuhka keskellä. Lähikuvaan (makkaranpaisto) riittävän sileät.
 static func nuotiokivet(parent: Node3D, keskus: Vector3, sade: float, maara := 10) -> void:

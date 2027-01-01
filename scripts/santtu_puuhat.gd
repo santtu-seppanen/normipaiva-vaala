@@ -6,6 +6,7 @@ extends Node
 ## mokki.gd:n lapsi; paikat mökin kehyksessä.
 
 const B := preload("res://scripts/build.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Halkopino := preload("res://scripts/halkopino.gd")
 const SanttuTyo := preload("res://scripts/santtu_tyo.gd")
@@ -500,11 +501,7 @@ func _puff(at: Vector3, col: Color, size: float) -> void:
 	fx.initial_velocity_max = 0.8
 	fx.scale_amount_min = 0.8
 	fx.scale_amount_max = 1.8
-	var m := SphereMesh.new()
-	m.radius = size
-	m.height = size * 2.0
-	m.material = B.unshaded(col)
-	fx.mesh = m
+	Tupru.pue(fx, size * 3.2, col)
 	M.add_child(fx)
 	fx.emitting = true
 	_fx.append([fx, 2.5])

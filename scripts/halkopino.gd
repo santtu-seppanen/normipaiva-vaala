@@ -351,6 +351,4 @@ static func _kate(root: Node3D, rng: RandomNumberGenerator, pituus: float, y: fl
 	for x in [-pituus * 0.36, pituus * 0.05, pituus * 0.38]:
 		var r := rng.randf_range(0.075, 0.1)
 		var z := rng.randf_range(-0.06, 0.06)
-		var kivi := B.mesh(root, B.sphere(r, 9), Vector3(x, y + 0.025 + (z / syvyys + 0.5) * kalle + r * 0.55, z), Color(0.45, 0.44, 0.42).darkened(rng.randf_range(0.0, 0.2)))
-		kivi.scale = Vector3(1.25, 0.62, 0.95)
-		kivi.rotation.y = rng.randf() * TAU
+		B.kivi(root, rng.randi() % 7, r, Vector3(x, y + 0.025 + (z / syvyys + 0.5) * kalle + r * 0.5, z), Vector3(1.25, 0.68, 1.1), rng.randf_range(0.36, 0.45), 0.0)
