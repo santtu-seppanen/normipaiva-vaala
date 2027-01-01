@@ -75,6 +75,8 @@ static var loki := OS.has_environment("NIVEL_LOKI")
 ## NIVEL_POIS: rajaus pois kaikilta (vertailukuvat ennen ja jälkeen).
 static var pois := OS.has_environment("NIVEL_POIS")
 static var _logged := {}
+## Testit: rajaukset kirjataan _logged-sanakirjaan (luu kerran) tulostamatta (esim. haku, joka laskee rajaukset tuhansista asennoista).
+static var hiljaa := false
 const EPS := 0.5  # astetta: alle tämän ylitystä ei korjata eikä raportoida
 const BISECT := 12
 
@@ -271,6 +273,8 @@ static func _log(ch: Node3D, fr: Dictionary, q: Quaternion, tapa: String) -> voi
 	if _logged.has(key):
 		return
 	_logged[key] = true
+	if hiljaa:
+		return
 	var parts := []
 	var ex := excess(fr, q)
 	for k: String in ex:
@@ -397,7 +401,8 @@ static func _swivel(ch: Node3D, sk: Skeleton3D, frs: Dictionary, ia: int, ib: in
 		return 0
 	if loki and not _logged.has("%d|kk|%d" % [ch.get_instance_id(), ib]):
 		_logged["%d|kk|%d" % [ch.get_instance_id(), ib]] = true
-		print("NIVELRAJA %s kiertokulma %s %.0f (ensimmäinen; ranne tai olkapää rajoihin kyynärpäätä kiertämällä)" % [ch.name, sk.get_bone_name(ib), best_psi])
+		if not hiljaa:
+			print("NIVELRAJA %s kiertokulma %s %.0f (ensimmäinen; ranne tai olkapää rajoihin kyynärpäätä kiertämällä)" % [ch.name, sk.get_bone_name(ib), best_psi])
 	sk.set_bone_pose_rotation(ia, best[1])
 	sk.set_bone_pose_rotation(ic, best[2])
 	return 1

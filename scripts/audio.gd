@@ -102,6 +102,7 @@ const FILES := {
 	"nuotio": [["nuotio.ogg"], true],
 	"ampiaiset": [["ampiaiset.ogg"], true],
 	"hana_vesi": [["hana_vesi.ogg"], true],
+	"suihku_hankaus": [["suihku_hankaus.ogg"], true],  # saippuoivat kädet (suihku_game.gd)
 	"hevonen": [["hevonen.ogg"], true],
 	# Kertaäänet.
 	"auto_kaynnistys": [["auto_kaynnistys.ogg"], false],  # Ladan starttimoottori ja moottori käyntiin
