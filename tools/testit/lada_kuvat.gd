@@ -75,8 +75,8 @@ func _measure() -> void:
 				if v.y < 0.87:
 					half_w = maxf(half_w, absf(v.x))
 	var size := Vector3(half_w * 2.0, hi.y - minf(lo.y, 0.0), hi.z - lo.z)
-	print("LADA mitat L×K×P %.2f × %.2f × %.2f (tavoite 1,62 × 1,446 × 4,145 ±5 %%), peileineen %.2f, korin pohja y %.3f" % [size.x, size.y, size.z, hi.x - lo.x, lo.y])
-	if absf(size.x - 1.62) > 0.081 or absf(size.y - 1.446) > 0.072 or absf(size.z - 4.145) > 0.207:
+	print("LADA mitat L×K×P %.2f × %.2f × %.2f (tavoite 1,62 × 1,446 × 4,145 ±5 %%, pituus ±1,5 %%), peileineen %.2f, korin pohja y %.3f" % [size.x, size.y, size.z, hi.x - lo.x, lo.y])
+	if absf(size.x - 1.62) > 0.081 or absf(size.y - 1.446) > 0.072 or absf(size.z - 4.145) > 0.06:
 		print("TESTI VIKA Ladan mitat yli 5 % tavoitteesta")
 	if lo.y < -0.001:
 		print("TESTI VIKA kori maan alla")

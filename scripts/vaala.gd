@@ -6,6 +6,7 @@ extends Node3D
 ## Paikallinen kehys = leivonnan kehys: origo mökin osoitepisteessä (Kaisuantie 62), x itään, z etelään, y mpy.
 
 const B := preload("res://scripts/build.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Ikkunat := preload("res://scripts/ikkunat.gd")
 const Raystaat := preload("res://scripts/raystaat.gd")
@@ -289,6 +290,8 @@ func _init(p_alue := "") -> void:
 	_fz0 = f.get_float()
 	_fcell = f.get_float()
 	_far = f.get_buffer(_fnx * _fnz * 4).to_float32_array()
+	if f.get_buffer(4) == "RAN1".to_ascii_buffer():
+		_lue_rannat(f)
 	for i in road.size():
 		var key := Vector2i(floori(road[i][0] / 20.0), floori(road[i][2] / 20.0))
 		if not _road_grid.has(key):
@@ -684,6 +687,7 @@ const MOKKI_FADE := 40.0
 ## Rannan vesipisteet ovat tätä matalammassa (piste q -> nosto pohjasta, m), jotta maan ja veden leikkaus seuraa järven oikeaa
 ## rantaviivaa (_pehmenna_ranta). Vedenpinta kohdassa q = _h[q] + 1,2 - nosto (_vesipinta).
 var _ranta_nosto := {}
+var _nosto_ruudukko: Array = []  # ruudukko, jossa tiedoston nostot on annettu: [_nx, _x0, _z0] (ennen laajennusta)
 ## Maaston korkeusliukuma levenee tähän, kun reitti on kauempana (oikean alueen reunassa mökin korkeusmalli ja Vaalan
 ## maasto eroavat jopa 10 m: 40 m:n liukumasta tuli jyrkänne). Koodit (vesi, pelto) käyttävät silti MOKKI_FADE:a.
 const MOKKI_FADE_WIDE := 160.0
@@ -696,7 +700,7 @@ func _patch_mokki_ground() -> void:
 	var M: GDScript = load(MOKKI_PATH)
 	_drop_vaala_things_in_real_area(M)
 	var branches: Array = data.get("branches", [])
-	var ckey := "v2/%d/%d/%d/%d/%d/%d/%s/%s/%s" % [_nx, _nz, hash(_h), hash(_codes), hash(road), hash(branches),
+	var ckey := "v3/%d/%d/%d/%d/%d/%d/%d/%s/%s/%s" % [_nx, _nz, hash(_h), hash(_codes), hash(_ranta_nosto), hash(road), hash(branches),
 		MeshBundle.lahde_md5(MOKKI_PATH), FileAccess.get_md5(M.DATA_PATH), MeshBundle.lahde_md5("res://scripts/vaala.gd")]
 	var cname := "vaala_mokkimaasto_" + alue
 	var c := MeshBundle.load_dict(cname, ckey)
@@ -838,11 +842,36 @@ func _patch_mokki_ground_compute(M: GDScript) -> void:
 			fix.call(pt)
 
 
-## Rantaviiva järven monikulmion mukaan: kun kaikki vesipisteet olivat 1,2 m syvällä, maa ja vesi leikkasivat aina kuivan pisteen
+## Rantaviivan valmiiksi lasketut korkeudet (tools/kartta/vaala_rannat.py): vesipisteen pohjan nosto ja rantatöyrään lasku. Neittävän kartalla ruudukko laajenee
+## ja mökin alue leivotaan uusiksi, joten siellä nostot lisätään vasta _pehmenna_rannassa.
+func _lue_rannat(f: FileAccess) -> void:
+	var n := f.get_32()
+	var ind := f.get_buffer(n * 4).to_int32_array()
+	var nosto := f.get_buffer(n * 4).to_float32_array()
+	for i in n:
+		if alue == "vaala":
+			_h[ind[i]] += nosto[i]
+		if alue != "vaala" or _codes[ind[i]] == WATER:
+			_ranta_nosto[ind[i]] = nosto[i]
+	_nosto_ruudukko = [_nx, _x0, _z0]
+
+
+## Mökin järvien rantaviiva monikulmion mukaan: kun kaikki vesipisteet olivat 1,2 m syvällä, maa ja vesi leikkasivat aina kuivan pisteen
 ## vieressä ja ranta taittui sahalaitana ruudukon kulmissa. Rannan vesipiste nostetaan niin, että suora siitä kuivaan naapuriin
 ## leikkaa vedenpinnan monikulmion reunalla (keskiarvo naapureista). Kuivaan maahan ei kosketa: rannan esineet pysyvät maassa.
 func _pehmenna_ranta(M: GDScript, alue_r: Rect2i) -> void:
+	var valmiit := _ranta_nosto
 	_ranta_nosto = {}
+	for v: int in valmiit:  # muut järvet: nostot tiedostosta laajennettuun ruudukkoon
+		var i := v % int(_nosto_ruudukko[0]) + roundi((float(_nosto_ruudukko[1]) - _x0) / _cell)
+		var j := v / int(_nosto_ruudukko[0]) + roundi((float(_nosto_ruudukko[2]) - _z0) / _cell)
+		var vp := Vector2(_x0 + i * _cell, _z0 + j * _cell)
+		if M.real_sd(vp) <= 0.0:
+			continue
+		if _codes[j * _nx + i] == WATER:
+			_ranta_nosto[j * _nx + i] = maxf(valmiit[v], 0.0)
+		elif valmiit[v] < 0.0:  # rantatöyräs luiskaksi; mökin maastoon liukuvalla kaistalla vastaava osa
+			_h[j * _nx + i] += float(valmiit[v]) * (1.0 - _fade_w(vp, M.real_sd(vp)))
 	var naapurit := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 1)]  # kolmioiden sivut
 	for j in range(maxi(alue_r.position.y, 1), mini(alue_r.end.y, _nz - 1)):
 		for i in range(maxi(alue_r.position.x, 1), mini(alue_r.end.x, _nx - 1)):
@@ -1192,6 +1221,27 @@ func _far_h(x: float, z: float) -> float:
 	var v := fz - j
 	var q := j * _fnx + i
 	return lerpf(lerpf(_far[q], _far[q + 1], u), lerpf(_far[q + _fnx], _far[q + _fnx + 1], u), v)
+
+
+## Näkyvän veden pinta kohdassa (kartan kehys; _water_mesh: pinta ulottuu ruudun verran vesipisteistä), -INF = ei vettä. Sillan alla
+## ruutu on kartassa tietä, vaikka maa on joen pohjassa: silloin lähimmän vesipisteen pinta 12 m:n säteeltä.
+func vesi_pinta(x: float, z: float) -> float:
+	var i := int(floorf((x - _x0) / _cell))
+	var j := int(floorf((z - _z0) / _cell))
+	if i < 3 or j < 3 or i >= _nx - 4 or j >= _nz - 4:
+		return -INF
+	var best := -INF
+	for q: int in [j * _nx + i, j * _nx + i + 1, (j + 1) * _nx + i, (j + 1) * _nx + i + 1]:
+		if _codes[q] == WATER:
+			best = maxf(best, _vesipinta(q))
+	if best > -INF or h(x, z) > water_level - 0.3:
+		return best
+	for dj in range(-3, 5):
+		for di in range(-3, 5):
+			var q := (j + dj) * _nx + i + di
+			if _codes[q] == WATER:
+				best = maxf(best, _vesipinta(q))
+	return best
 
 
 ## Maankäyttö kohdassa (FOREST ... RAIL, OUTSIDE tarkan alueen ulkopuolella).
@@ -2958,8 +3008,7 @@ func _build_lava_lot(lv: Dictionary) -> void:
 ## ja kasettisoitin soimassa (party_pos). main.gd: ovet "pummi" ja "bileet".
 var pummi_out := Vector3.ZERO
 var pummi_in := Vector3.ZERO
-## Kahlausalue aidan vesipään ympärillä: jalan saa kahlata vyötäröä myöten (WADE_DEPTH), muualla ei veteen.
-const WADE_DEPTH := 1.3
+## Kahlausalue aidan vesipään ympärillä: pohja on vyötäröä myöten (tools/kartta/vaala_rannat.py), joten aidan pään voi kiertää.
 var _wade_c := Vector2.INF
 var _wade_r := 0.0
 ## Juhannuskokko lavan niemen rannassa aidan ulkopuolella (main.gd: pino juhannuksena, palaa KOKKO_AIKA).
@@ -3699,7 +3748,7 @@ func _build_lintupaikka() -> void:
 	plate.position = Vector3(0, 1.35, 0.06)
 	Kyltit.jaloille(plate, -0.15)
 	# Matala kivi, jolle voi nousta (kivikkoista rantaa).
-	B.mesh(self, B.sphere(0.5, 10), sp + side * -1.4 + Vector3(0, 0.05, 0), Color(0.48, 0.47, 0.45)).scale = Vector3(1.1, 0.45, 0.9)
+	B.kivi(self, 5, 0.5, sp + side * -1.4 + Vector3(0, 0.05, 0), Vector3(1.1, 0.5, 0.95), 0.45, 0.3)
 	doors.append({"id": "lintu", "pos": sp, "out": -dir, "r": 2.5, "walk": true,
 		"text": "Bongaa lintuja kiikarilla (Oulujärvi)"})
 
@@ -3853,6 +3902,7 @@ const UITTO_PIER_W := 1.7
 var uitto_door := Vector3.ZERO       # saunan oven edusta terassilla
 var uitto_pier_door := Vector3.ZERO  # laiturin päässä, tikkaiden luona
 var uitto_pier_end := Vector3.ZERO   # laiturin pää kannen pinnalla keskiviivalla (rikos/helena.gd _tick_uitto)
+var uitto_ranta: Array[Vector3] = []  # laiturin keskiviiva päästä rantaan: pollarien väli, luiskan alku ja yläpää, maa
 var uitto_dir := Vector2.ZERO        # rannalta järvelle
 var uitto_wl := 0.0                  # vedenpinta laiturin kohdalla
 var uitto_beach_tf := Transform3D()  # uimaranta saunan vieressä (vesiraja, +Z järvelle), Vaalan kehyksessä
@@ -3947,6 +3997,9 @@ func _build_uitto() -> void:
 	satama_park = keep_park
 	uitto_pier_door = pier_xf * Vector3(0, 0, dl - 2.2)
 	uitto_pier_end = pier_xf * Vector3(0, 0, dl)
+	var maalla: Vector3 = pier_xf * Vector3(0, 0, -prun - 1.5)
+	maalla.y = h(maalla.x, maalla.z)
+	uitto_ranta = [pier_xf * Vector3(0, 0, 2.6), pier_xf * Vector3.ZERO, pier_xf * Vector3(0, prise, -prun), maalla]
 	doors.append({"id": "uittouinti", "pos": uitto_pier_door, "out": Vector3(-d.x, 0, -d.y), "r": 6.0, "walk": true,
 		"text": "Uimaan Oulujärveen Uiton laiturilta"})
 	# Uimaranta laiturin vieressä: vesirajan kohta u = -5 (alkaa maalta, kahlaus, sukellus).
@@ -4011,6 +4064,7 @@ func _build_uitto() -> void:
 	# Ovi, ikkuna sivuseinässä ja nurkkahirsien päät.
 	B.mesh(sbody, B.boxm(Vector3(dw - 0.06, door_top - 0.1, 0.06)), Vector3(dxs, 0.08 + (door_top - 0.1) / 2.0, fz + 0.04), Color(0.35, 0.24, 0.14))
 	B.mesh(sbody, B.boxm(Vector3(0.04, 0.04, 0.08)), Vector3(dxs + 0.28, 1.0, fz + 0.09), Color(0.2, 0.2, 0.2))
+	sbody.add_child(B.box_shape(Vector3(dw, wall_h, 0.2), Vector3(dxs, wall_h / 2.0, fz)))  # kiinni oleva ovi: pelaaja ja kamera eivät mene läpi
 	B.mesh(sbody, B.boxm(Vector3(0.04, 0.52, 0.62)), Vector3(-w / 2.0 - 0.1, 1.25, -0.3), Color(0.3, 0.22, 0.14))
 	B.mesh(sbody, B.boxm(Vector3(0.03, 0.4, 0.5)), Vector3(-w / 2.0 - 0.12, 1.25, -0.3), Color(0.62, 0.7, 0.74))
 	# Kivijalka, lattia, terassin kansi ja portaat; luiska portaille (CharacterBody ei nouse askelmia).
@@ -4058,7 +4112,7 @@ func _build_uitto() -> void:
 	B.mesh(sbody, B.cyl(0.17, 0.2, 1.4, 8), Vector3(0.9, wall_h + 0.75, -0.2), Color(0.3, 0.28, 0.27))
 	var smoke := CPUParticles3D.new()
 	smoke.position = sbody.position + Basis(Vector3.UP, yaw) * Vector3(0.9, wall_h + 1.5, -0.2)
-	smoke.amount = 14
+	smoke.amount = 24
 	smoke.lifetime = 3.2
 	smoke.direction = Vector3.UP
 	smoke.spread = 12.0
@@ -4067,11 +4121,11 @@ func _build_uitto() -> void:
 	smoke.gravity = Vector3(0.25, 0.1, 0.0)
 	smoke.scale_amount_min = 0.7
 	smoke.scale_amount_max = 1.3
-	var sm := SphereMesh.new()
-	sm.radius = 0.2
-	sm.height = 0.4
-	sm.material = B.unshaded(Color(0.82, 0.82, 0.84, 0.5))
-	smoke.mesh = sm
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.4))
+	grow.add_point(Vector2(1, 1.6))
+	smoke.scale_amount_curve = grow
+	Tupru.pue(smoke, 0.8, Color(0.82, 0.82, 0.84, 0.5))
 	add_child(smoke)
 	# Kyltti saunan terassin päädyssä.
 	var plate := B.sign_plate(sbody, "UITON SAUNA\nHirsisauna · uinti Oulujärveen", Color(0.2, 0.14, 0.09), Color(0.97, 0.9, 0.7), 0.3, 40, Color(0.8, 0.65, 0.3), "cooper", {"laji": Kyltit.PUU, "otsikko": true})
@@ -4132,16 +4186,12 @@ func _build_uitto() -> void:
 	pile.add_child(B.box_shape(Vector3(1.9, 1.3, 3.2), Vector3(0, 0.65, 0)))
 	var fc: Vector2 = at.call(-1.5, -13.5)
 	var fire := Node3D.new()
+	fire.name = "UittoNuotio"
 	fire.position = Vector3(fc.x, gy, fc.y)
 	fire.rotation.y = yaw
 	add_child(fire)
-	for k in 10:
-		var a := TAU * k / 10.0
-		B.mesh(fire, B.sphere(0.17, 8), Vector3(cos(a) * 0.62, 0.1, sin(a) * 0.62), Color(0.42, 0.4, 0.38).lerp(Color(0.3, 0.29, 0.28), (k % 3) / 3.0)).scale = Vector3(1.0, 0.7, 1.0)
-	B.mesh(fire, B.cyl(0.55, 0.6, 0.04, 12), Vector3(0, 0.03, 0), Color(0.12, 0.1, 0.09))
-	B.mesh(fire, B.cyl(0.07, 0.07, 0.8, 6), Vector3(0, 0.2, 0), Color(0.2, 0.13, 0.08), Vector3(0, 0, 70))
-	B.mesh(fire, B.cyl(0.07, 0.07, 0.8, 6), Vector3(0, 0.2, 0), Color(0.2, 0.13, 0.08), Vector3(0, 90, 70))
-	B.mesh(fire, B.sphere(0.26, 8), Vector3(0, 0.45, 0), Color(1.0, 0.55, 0.12)).scale = Vector3(0.8, 1.5, 0.8)
+	B.nuotiokivet(fire, Vector3.ZERO, 0.58, 11)
+	load("res://scripts/cutscene.gd").nuotio(fire)
 	for bx in [-1.7, 1.7]:
 		B.mesh(fire, B.cyl(0.17, 0.17, 1.5, 8), Vector3(bx, 0.2, 0), Color(0.5, 0.38, 0.26), Vector3(90, 0, 0))
 	if B.diag():  # vain testiajoissa; taustarakennuksessa Vaala on irti puusta (ei global_positionia)
@@ -4372,8 +4422,7 @@ func _lp_rects() -> Array:
 func _sat_shore(d: Vector2, root: Vector2, wy: float, skip := []) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7117
-	var grey: Array[Transform3D] = []
-	var warm: Array[Transform3D] = []
+	var kivet := [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]  # neljä muotoa, kaksi sävyä
 	var ci := int(roundf((root.x - _x0) / _cell))
 	var cj := int(roundf((root.y - _z0) / _cell))
 	var span := 14
@@ -4400,9 +4449,10 @@ func _sat_shore(d: Vector2, root: Vector2, wy: float, skip := []) -> void:
 				var sc := rng.randf_range(0.35, 0.8)
 				var y := maxf(h(p.x, p.y), wy) + 0.02
 				var bs := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc * rng.randf_range(1.0, 1.5), sc * 0.55, sc * rng.randf_range(0.9, 1.3)))
-				(grey if rng.randf() < 0.6 else warm).append(Transform3D(bs, Vector3(p.x, y, p.y)))
-	_multimesh(B.sphere(1.0, 8), grey, Color(0.5, 0.5, 0.5))
-	_multimesh(B.sphere(1.0, 8), warm, Color(0.43, 0.38, 0.33))
+				(kivet[(i + j + n) % 2 + (0 if rng.randf() < 0.6 else 2)] as Array[Transform3D]).append(Transform3D(bs, Vector3(p.x, y, p.y)))
+	for k in kivet.size():  # luonnonkiviä harmaana ja ruskehtavana graniittina, sammalta päällä
+		_multimesh_mat(B.kivi_mesh(k * 3 + 1, 1.0), kivet[k], B.shader_mat("res://shaders/kallio.gdshader",
+			{"savy": Color(0.47, 0.46, 0.44) if k < 2 else Color(0.45, 0.39, 0.34), "sammal": 0.15}))
 
 
 ## Sataman asfalttiparkki (tasainen, tools/vaala_satama.py tasoittaa), auto ja pihan reunakivet.
@@ -4434,7 +4484,7 @@ func _sat_park(sd: Dictionary, d: Vector2, side: Vector2, yaw: float) -> void:
 		var q := pc + side * (-pr.x * 0.9 + k * pr.x * 0.3) + d * pr.y * 1.02
 		if wet(q.x, q.y, 0.3):
 			continue
-		B.mesh(self, B.sphere(0.28, 8), Vector3(q.x, h(q.x, q.y) + 0.05, q.y), Color(0.5, 0.5, 0.52)).scale = Vector3(1.2, 0.8, 1.0)
+		B.kivi(self, k, 0.3, Vector3(q.x, h(q.x, q.y) + 0.05, q.y), Vector3(1.25, 0.85, 1.0), 0.42 + 0.03 * (k % 3))
 
 
 ## Oulujoen silta: betonikansi, reunapalkit, kaiteet ja pilarit veteen; törmäys kannelle ja kaiteille.
@@ -5622,8 +5672,13 @@ func _fill_house(bd: Dictionary, id: int, pts: PackedVector2Array, grid: Diction
 			if k2 != "runko":
 				_fill_others.append([id, wp, _bbox(wp)])
 		for sh: Array in res.shapes:
-			var cs := B.box_shape(sh[0])
-			cs.transform = xt * Transform3D(Basis(), sh[1])
+			var koko: Vector3 = sh[0]
+			var kohta: Vector3 = sh[1]
+			if kohta.y - koko.y / 2.0 < 0.05:  # rinteessä törmäys ulottuu sokkelin alareunaan, ei vain lattian korkeudelle
+				koko.y += o.drop
+				kohta.y -= o.drop / 2.0
+			var cs := B.box_shape(koko)
+			cs.transform = xt * Transform3D(Basis(), kohta)
 			body.add_child(cs)
 		var out := xt.basis * Vector3.FORWARD
 		if o.tyyppi in ["K1", "K2", "K5"]:
@@ -8010,15 +8065,12 @@ func _tori_talo_front(obb: Dictionary, base: float, top: float) -> void:
 	_drop_lots(sp, dx, side, -Lt / 2.0 - 5.0, Lt / 2.0 + 5.0, 25.0)  # OSM:n asfalttiparkki pois: kuvassa sorapiha
 	_lot_poly(_lot_rect(sp, dx, side, -Lt / 2.0, Lt / 2.0, 0.3, 9.0), true)
 	_gasthaus_yard(dq, side, true)
-	var stone := Color(0.55, 0.54, 0.52)
 	for k in 9:
 		var ku := -Lt / 2.0 + 2.0 + float(k % 3) * 0.7 + (0.3 if k >= 6 else 0.0)
 		var kv := 9.6 + float(k / 3) * 0.5
 		var r := 0.45 - float(k / 6) * 0.1
 		var q := sp + dx * ku + side * kv
-		var kivi := B.mesh(self, B.sphere(r, 8), Vector3(q.x, h(q.x, q.y) + r * 0.6 + (0.5 if k >= 6 else 0.0), q.y),
-			stone.darkened(0.12 * float(k % 3)))
-		kivi.scale = Vector3(1.2, 0.8, 1.0)
+		B.kivi(self, k, r, Vector3(q.x, h(q.x, q.y) + r * 0.6 + (0.5 if k >= 6 else 0.0), q.y), Vector3(1.2, 0.85, 1.05), 0.5 - 0.05 * (k % 3))
 
 
 ## Talon piha: asfalttinauha oven edestä päätielle (ajoalue), puut pois pihalta ja oven edestä (torin talo, kirppis).

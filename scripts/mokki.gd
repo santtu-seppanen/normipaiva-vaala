@@ -11,6 +11,7 @@ extends Node3D
 ## Karttadata on osoitepisteen kehyksessä (x itään, z etelään); mökki on kiertynyt siihen nähden YARD_ROT_DEG.
 
 const Puupinta := preload("res://scripts/puupinta.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Huussi := preload("res://scripts/huussi.gd")
@@ -412,7 +413,8 @@ var ovi_tehty := false  # korjauksen vaihe: ovi on nostettu suoraan ja ruuvattu,
 var rappana_auki := false  # räppänä on auki tukikepin varassa
 var _sauna_body: StaticBody3D
 signal sauna_event(kind: String)  # "sammui", "kuuma", "valmis"
-var _sauna_smoke_fx: CPUParticles3D
+var _sauna_smoke_fx: CPUParticles3D  # räppänästä
+var _sauna_ovisavu: CPUParticles3D  # ovesta
 ## Palju: vettä (0–1), likaa (0–1) ja pumppu järvestä.
 var palju_level := 1.0
 var palju_dirt := 0.0
@@ -423,6 +425,10 @@ var _pump_sound: AudioStreamPlayer3D
 var _hose: Node3D
 ## Hommien esineet: huussin kärpäset, kompostin pinta, ampiaispesä, laiturin paikkalaudat, tikkaat.
 var huussi_flies: CPUParticles3D
+const HALKOSYLI := 5  # halkoja sylissä (kanto.gd halot)
+const HALOT_AAMULLA := 20  # Santtu täydentää aloitetun pinon yön aikana vähintään tähän
+var halot_pinossa := 30  # aloitetun pinon halot (halkopino.gd aloitettu), talteen tallennukseen
+var _halot_avoin: MeshInstance3D
 var huussi_node: Node3D  # huussin malli (huussi.gd): meta "wc" vessapelille
 var komposti_soil: MeshInstance3D
 var wasp_nest: Node3D
@@ -2726,11 +2732,7 @@ func _build_summer_kitchen() -> void:
 	_smoker_smoke.initial_velocity_max = 0.8
 	_smoker_smoke.scale_amount_min = 0.8
 	_smoker_smoke.scale_amount_max = 2.2
-	var puff := SphereMesh.new()
-	puff.radius = 0.12
-	puff.height = 0.24
-	puff.material = B.unshaded(Color(0.78, 0.78, 0.8, 0.28))
-	_smoker_smoke.mesh = puff
+	Tupru.pue(_smoker_smoke, 0.4, Color(0.78, 0.78, 0.8, 0.42))
 	var grow := Curve.new()
 	grow.add_point(Vector2(0, 0.4))
 	grow.add_point(Vector2(1, 1.6))
@@ -2747,13 +2749,33 @@ func _build_summer_kitchen() -> void:
 	taso.laatikko(Vector3(-0.3, 0.45, 0.8), Vector3(1.6, 0.9, 0.6), Color(0.42, 0.33, 0.23), 0.85, 0.12, 0.006, 1)
 	taso.valmis(katos)
 	B.mesh(katos, B.boxm(Vector3(1.6, 0.05, 0.62)), Vector3(-0.3, 0.92, 0.8), Color(0.5, 0.5, 0.5))
-	# Halkopino katoksen vieressä, kuten kuvassa: tiivis pino halkaistuja koivuhalkoja, päädyt ristiin (halkopino.gd).
-	var pino := Halkopino.pino(2.5, 1.25, {"siemen": 62})
-	pino.position = Vector3(-15.9, 0, 19.6)  # katoksen tolpan (-14,4) vieressä, ei sen läpi
+	# Halkopino katoksen vieressä, kuten kuvassa: tiivis pino halkaistuja koivuhalkoja, päädyt ristiin (halkopino.gd). Peitetyn pinon
+	# oikealla puolella (pelaajan ottopaikka HALKO_LOCAL) on aloitettu osa, joka vähenee otettaessa ja kasvaa halottaessa.
+	var pino := Halkopino.pino(1.62, 1.25, {"siemen": 62})
+	pino.position = Vector3(-16.34, 0, 19.6)  # aloitettu osa loppuu katoksen tolpan (-14,4) viereen, ei sen läpi
 	add_child(pino)
+	_halot_avoin = MeshInstance3D.new()
+	_halot_avoin.position = Vector3(0.83, 0, 0)
+	_halot_avoin.material_override = B.vcol_srgb_mat()
+	pino.add_child(_halot_avoin)
+	for z: float in [-0.12, 0.12]:  # aluspuut näkyvät, kun aloitettu osa on loppu
+		B.mesh(pino, B.cyl(Halkopino.ALUSPUU / 2.0, Halkopino.ALUSPUU / 2.0, 0.8, 8), Vector3(1.28, Halkopino.ALUSPUU / 2.0, z), Halkopino.KAARNA.darkened(0.2), Vector3(0, 0, 90))
+	aseta_halot(halot_pinossa)
 	var pbody := StaticBody3D.new()
-	pbody.add_child(B.box_shape(Vector3(2.5, 1.3, 0.4), Vector3(0, 0.65, 0)))
+	pbody.add_child(B.box_shape(Vector3(1.66, 1.3, 0.4), Vector3(0, 0.65, 0)))
+	pbody.add_child(B.box_shape(Vector3(0.86, 0.9, 0.4), Vector3(1.26, 0.45, 0)))
 	pino.add_child(pbody)
+
+
+## Halkoja aloitettuun pinoon tai pois (syli = HALKOSYLI). Tyhjästäkin saa ottaa: silloin syli tulee peitetystä pinosta.
+func halkoja(n: int) -> void:
+	aseta_halot(halot_pinossa + n)
+
+
+func aseta_halot(n: int) -> void:
+	halot_pinossa = clampi(n, 0, Halkopino.aloitettu_tilaa())
+	if _halot_avoin != null:
+		_halot_avoin.mesh = Halkopino.aloitettu(halot_pinossa)
 
 
 # --- Savusauna ------------------------------------------------------------------
@@ -3015,8 +3037,22 @@ func _build_savusauna() -> void:
 	# Nokinen sisäkatto ylimmän hirren laella (hirren laki 1,93): seinän ja katon väliin ei jää rakoa, josta taivas näkyy sisään.
 	_sauna_roof.append(B.mesh(sauna, B.boxm(Vector3(w + 0.1, 0.03, d + 0.1)), Vector3(0, 1.94, 0), Color(0.09, 0.08, 0.07)))
 	# Savusaunan savu: lämmittäessä paksua savua ovesta ja räppänästä, tuulettuessa ohenee.
-	_sauna_smoke_fx = _smoke_fx(Vector3(dx, 1.7, fz + 0.3))
+	# Katto on ehjä: räppänän savu kiertää takaräystään ja oven savu kulkee terassin katon alta päädystä ulos.
+	_sauna_smoke_fx = _smoke_fx(Vector3(RAPPANA.x, RAPPANA.y, -fz - Hirsi.R - 0.12))
+	_sauna_smoke_fx.direction = Vector3(0.1, 0.1, -1)
+	_sauna_smoke_fx.initial_velocity_min = 0.5
+	_sauna_smoke_fx.initial_velocity_max = 0.85
+	_sauna_smoke_fx.gravity = Vector3(0.1, 0.5, 0.05)
 	sauna.add_child(_sauna_smoke_fx)
+	_sauna_ovisavu = _smoke_fx(Vector3(dx, 1.58, fz + 0.25))
+	_sauna_ovisavu.direction = Vector3(0, 0.12, 1)
+	_sauna_ovisavu.spread = 9.0
+	_sauna_ovisavu.lifetime = 4.6
+	_sauna_ovisavu.initial_velocity_min = 0.6
+	_sauna_ovisavu.initial_velocity_max = 0.85
+	_sauna_ovisavu.gravity = Vector3(0.03, 0.05, 0)
+	_sauna_ovisavu.scale_amount_min = 0.5
+	sauna.add_child(_sauna_ovisavu)
 	# Ampiaispesä terassin katon alla järvenpuoleisessa kulmassa (Santun homma: ampiais_game.gd). Näkyy vain homman päivänä.
 	wasp_nest = Node3D.new()
 	wasp_nest.position = WASP_NEST_LOCAL - SAUNA_C
@@ -3500,7 +3536,6 @@ func _build_viina_caches() -> void:
 ## Yksi viinakätkö: ruosteinen ammuslaatikko kivien ja sammalen alla, kuivunut oksa merkkinä.
 func _viina_box(p: Vector2, yaw: float, rng: RandomNumberGenerator) -> void:
 	var rust := Color(0.36, 0.3, 0.18)
-	var stone := Color(0.46, 0.46, 0.44)
 	var moss := Color(0.2, 0.24, 0.1)
 	var c := Node3D.new()
 	c.position = Vector3(p.x, 0, p.y)
@@ -3513,7 +3548,7 @@ func _viina_box(p: Vector2, yaw: float, rng: RandomNumberGenerator) -> void:
 	for k in 4:
 		var ang := k * TAU / 4.0 + rng.randf_range(-0.3, 0.3)
 		var r := rng.randf_range(0.14, 0.24)
-		B.mesh(c, B.sphere(r, 8), Vector3(cos(ang) * 0.38, r * 0.4, sin(ang) * 0.3), stone.darkened(rng.randf_range(0.0, 0.25)))
+		B.kivi(c, k + 2, r, Vector3(cos(ang) * 0.38, r * 0.4, sin(ang) * 0.3), Vector3.ONE, rng.randf_range(0.36, 0.46), 0.3)
 	B.tube(c, Vector3(0.45, 0.0, 0.25), Vector3(0.55, 0.9, 0.35), 0.025, Color(0.5, 0.42, 0.32))
 
 
@@ -4101,11 +4136,7 @@ func _smoke_fx(pos: Vector3) -> CPUParticles3D:
 	fx.initial_velocity_max = 0.7
 	fx.scale_amount_min = 1.0
 	fx.scale_amount_max = 2.6
-	var puff := SphereMesh.new()
-	puff.radius = 0.26
-	puff.height = 0.52
-	puff.material = B.unshaded(Color(0.55, 0.55, 0.57, 0.3))
-	fx.mesh = puff
+	Tupru.pue(fx, 0.85, Color(0.46, 0.46, 0.475, 0.4))  # puunsavu on harmaata: vaaleampi palaisi auringossa valkoiseksi
 	var grow := Curve.new()
 	grow.add_point(Vector2(0, 0.4))
 	grow.add_point(Vector2(1, 1.8))
@@ -4238,7 +4269,9 @@ func _sauna_tick(delta: float) -> void:
 			sauna_smoke = maxf(0.0, sauna_smoke - delta / (SAUNA_CLEAR * (1.0 if sauna_fixed else BROKEN_SMOKE)))
 			if sauna_smoke <= 0.0 and sauna_heated:
 				sauna_event.emit("valmis")
-	_sauna_smoke_fx.emitting = sauna_smoke > 0.08
+	_sauna_smoke_fx.emitting = sauna_smoke > 0.08 and rappana_auki
+	_sauna_ovisavu.emitting = sauna_smoke > 0.08
+	_sauna_ovisavu.scale_amount_max = (0.5 if rappana_auki else 0.7) + 0.6 * clampf(sauna_smoke, 0.0, 1.0)  # kiinni oleva räppänä: kaikki ovesta
 	# Tuulettuessa savu ohenee (CPUParticles3D:llä ei ole amount_ratiota, joten koko pienenee).
 	_sauna_smoke_fx.scale_amount_max = 1.0 + 1.6 * clampf(sauna_smoke, 0.0, 1.0)
 
@@ -4614,7 +4647,7 @@ func _nav_build() -> void:
 		[Vector2(5.9, 19.1), Vector2(3.6, 3.1)],  # savusauna (terassi on kulkukelpoinen)
 		[HUUSSI_LOCAL2(), Vector2(1.5, 1.5)], [Vector2(KOMPOSTI_LOCAL.x, KOMPOSTI_LOCAL.z), Vector2(1.6, 1.6)],
 		[Vector2(-12.6, 17.3), Vector2(1.6, 1.0)], [Vector2(-13.1, 19.0), Vector2(1.8, 0.9)],  # savustin ja keittiötaso
-		[Vector2(-15.3, 19.6), Vector2(2.6, 0.6)],  # halkopino
+		[Vector2(-15.9, 19.6), Vector2(2.6, 0.6)],  # halkopino
 		[Vector2(PUU_SAW_LOCAL.x, PUU_SAW_LOCAL.z), Vector2(0.7, 1.5)],  # sahapukki
 		[Vector2(PUU_SAW_LOCAL.x - 2.6, PUU_SAW_LOCAL.z + 1.0), Vector2(1.1, 3.1)],  # tukkipino
 		[Vector2(HUNT_LOCAL.x, HUNT_LOCAL.z), Vector2(1.2, 1.0)],  # metsästyslava

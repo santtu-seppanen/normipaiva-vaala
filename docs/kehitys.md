@@ -42,6 +42,9 @@ itse, skriptivirheitä ei ole, testi ei löytänyt vikoja ja kuvia syntyi (kuvat
 Useampi samanaikainen ajo (esim. aliagentit) jonotetaan `tools/testit/godot_jono.sh <godot-argumentit>`:llä: ajot
 jakavat pelaajan tallennuksen ja user://-kansion, joten vain yksi saa olla käynnissä kerrallaan.
 
+**Testi ei koske pelaajan tallennukseen:** `aja.sh` antaa jokaiselle ajolle oman tallennuskansion (`HOME`, Windowsissa myös `APPDATA` ja
+`LOCALAPPDATA`, joista Godot siellä lukee `user://`-kansion; V-922).
+
 **Testi-ikkuna ei ota näppäimistöä:** `aja.sh` kirjoittaa testikodin `override.cfg`:hen `window/size/no_focus=true`, joten kesken muun työn
 painettu Esc tai M ei mene testiin eikä pysäytä sitä (V-520). Testien omat painallukset (`Input.parse_input_event`, `action_press`) toimivat
 kuten ennen. `AJO_FOKUS=1` antaa ikkunalle näppäimistön, kun testiä ohjataan käsin.
@@ -157,7 +160,7 @@ Osa `--osa=kadet` (n. 40 s) mittaa pelaajan hahmon otteet naulasta, vasarasta ja
 rako naulaan alle 2 mm, käsi ei laudan sisällä) ja kuvaa ne viidestä suunnasta (`lg_k_*`).
 
 `tools/testit/aja.sh tscn tools/testit/halkopino_kuvat.tscn`: halkopinon kuvat (`halkopino.gd`) edestä, läheltä, päädystä ja ylhäältä sekä
-Santun kasvava pino.
+Santun kasvava pino ja pihan pinon aloitettu osa 0, 5, 20, 30 ja 50 halolla.
 
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 `tools/testit/aja.sh tscn tools/testit/ote_varret.tscn [--sateet=12.5,16] [--mallit=vanha,sivuava] [--hahmot=mies,nainen]`: otteet ohuista
@@ -231,6 +234,9 @@ tools/testit/sisatilat_kuvat.tscn -- <kansio> --vain=<huone>`.
 piirtyy katkoviivana, varsinkin OpenGL:llä, jossa ei ole reunanpehmennystä. Raon värin vaihto tai madallus ei auta. Tee seinästä yksi pinta ja
 laske varjostimessa, kuinka suuren osan kuvapisteestä rako peittää (`fwidth`): `shaders/lautaseina.gdshader` (pystylaudat ja kattohuovan
 kaistat, käyttö `torikioski.gd`), saumat myös `kyltti.gdshader`.
+
+**Savu, höyry ja pöly:** `tupru.gd pue(hiukkaset, halkaisija, väri)`, ei läpikuultavia palloja. Täplä on pehmeä ja saa valon ympäristöstä (yöllä tumma), ja se
+häipyy maan ja seinän pinnassa. Puunsavu on harmaata (noin 0,46): vaaleampi palaa auringossa valkoiseksi. Yksittäinen kivi tehdään `B.kivi`:llä.
 
 **Hiukkaset:** `BILLBOARD_PARTICLES`-materiaaliin aina myös `billboard_keep_scale = true`. Ilman sitä `scale_amount_*` ja kokokäyrä
 eivät vaikuta, ja vielä syntymättömät hiukkaset (koko 0, väri musta) piirtyvät efektin alussa täysikokoisina alkupisteeseen (V-908).
@@ -853,6 +859,9 @@ seuraavana päivänä (luottamus +2). Rivit `MARJA`. Tallennus palautetaan lopuk
 näppäinpainalluksella. Kumisaappaat mökissä (E matolla, Q, kävely) ja sitten jokainen valikkotila: tilat luetaan `main.gd`:n
 koodista (`_menu_mode = "..."`), joten uusi valikko tulee mukaan itsestään. Valikko kiinni, ohjaus takaisin, sisätila vapaa.
 Rivit `VP`. Valikon rivin kolmas arvo `false` (`["kisa", "Kisa …", false]`) näyttää rivin himmeänä, eikä sitä voi valita.
+`tools/testit/aja.sh --headless scene mokkipyora` (`tools/testit/valintapyora.gd`, noin 1 min; kuvat `scene mokkipyora --nopea`): valintapyörä oikeilla näppäin- ja
+hiiritapahtumilla: napautus ja pito, hidastus ja paluu, kahdeksan valintaa, klikkaus, peruutukset (keskelle, Esc, ikkunan vaihto), rulla, puuttuvat
+tavarat, kamera paikallaan, kävely, mopo, sisätila, vaihdettu näppäin ja vanhat tallennetut näppäimet. Rivit `PYORA`. `scene mokkipyora_paikat`: sama Kaisuan traktorissa ja Kajaanissa.
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
 paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Mitataan myös
 kaivonrenkaan törmäys neljästä suunnasta ja sorakehän korkeus hiekkaan nähden. Kuvat `_paiva`, `_lahi`, `_ilta`, `_sammunut`,
@@ -1014,6 +1023,11 @@ istuminen laavulla ja Kympin paikan kantapöydässä. Läpimenot `Asento.solids`
 `--scene=pidatys` (`tools/testit/pidatys.gd`, n. 2 min): pidätys torilla, mopon selässä ja kämpässä (konstaapeli, kädet ylhäällä, läpimenot),
 Santun puhelu syyn mukaan, aamu poliisiaseman pihasta ja kolarin kuva Neittävällä (V-760).
 
+`--scene=kahluu --nopea [--osa=mokki|laituri|vaala|kajaani]` (`tools/testit/kahluu.gd`): vyötäröä syvemmälle ei pääse (`scripts/kahluu.gd`,
+raja `SYVIN` 0,95 m jaloista). Pelaaja kävelee ja juoksee näppäimillä rannasta suoraan järveen mökin ja Vaalan kartalla, laiturilta ei kävellä
+veteen, ja syvään hypännyt palaa kannelle; Kajaanissa joki pysäyttää jo rannassa. Aja osat erikseen (kukin 1,5–4 min). Kuvat `kahluu_*.png`.
+`--scene=rannat_kuvat --nopea` (`tools/testit/rannat_kuvat.gd`): ilmakuvat Vaalan rannoista ja rantaviivan suunnan vaihtelu vierekkäisissä
+ruuduissa (RANNAT-rivi, raja 20°): kulmikas rantaviiva on vika. Rannat leipoo `tools/kartta/vaala_rannat.py`.
 `--scene=mokki_raja` (`tools/testit/mokki_raja.gd`): mökin kävelyalueen rajalla viesti "kauemmas mennään mopolla", ja ilman avaimia kätkökompassi vain kävelyalueen kätköihin.
 `tscn tools/testit/kaisua_koneet.tscn`: Kaisuan traktori pysähtyy, kun diesel loppuu (tasainen ja alamäki), ja jokaisen työkoneen eteen mahtuu suoraan (9 m vapaata). `--vain=kanisteri`: dieselkanisteri säiliön vieressä soran pinnalla, kädessä ja kaadettuna traktoriin.
 `--scene=kaisua_luku2` (`tools/testit/kaisua_luku2.gd`, #163): luku 2 Kaisua. Pakolliset ehdot (heinäketju, paalikauppa ja vilja tai
@@ -1093,7 +1107,7 @@ otteen uudelleen ja `--osa=video` (`--video`) pelaa koko pelin. `SALIAIKA=1` tul
 
 `tools/testit/aja.sh scene alkuvideo`: alun välianimaatio (`scripts/alkukohtaus.gd`) tarkistuskuviksi `alku_<kohtaus>.png` (`1_koti`, `1_ikkuna`, `2_kone`, `2_ruutu`, `3_vaimo`, `4_kassi`, `4_ovi`, `5_koppi`, `5_santtu`, `6_ohiajo`, `6_taksi`, `6_soratie`, `7_piha`, `7_taksi_lahtee`, `8_nimi`). `--alku=koti,kone,ovi,koppi,taksi,piha` ajaa vain annetut osat (vaimo kuuluu koneeseen). Ulkolavasteet ovat tiedostossa `scripts/alkulavaste.gd` (nurmi, tuija-aita, naapuritalot `rakennukset.gd`:stä, puut `forest.gd`:stä, katulamput, ikkunat, puhelinkoppi, sateinen kylänraitti), taksimatka on `matkakohtaus.gd`:n ja `matkamaisema.gd`:n (soratie: valinta `sora`), ja vuorokaudenaika vaihtuu kohtauksittain (`_valo`). **Alkuvideo:** `tools/alkuvideo.sh` tallentaa saman kohtauksen Movie Makerilla (`aja.sh --video scene alkuvideo`), rajaa sen lokin `ALKUKOHTAUS alku/loppu ruutu` -rivien mukaan ja muuntaa ffmpegillä tiedostoksi `assets/video/alkuvideo.ogv` (960x540, Theora ja Vorbis; ilman libtheoraa laatu `ALKUVIDEO_LAATU=`, pienempi arvo = pienempi tiedosto), jonka `scripts/alkuvideo.gd` toistaa latauksen aikana. Aja uudelleen aina, kun kohtaus muuttuu. **Alkuvideon tökkiminen:** `tools/testit/alkuvideo_tokkiminen.gd` -mittari (main.tscn alkuvideolla, ruutujen välit videon soidessa) antoi ennen taustarakennusta 10 yli 50 ms:n jumia (yht. 5,4 s, pisin 1,6 s), jälkeen 0–5 (pisin 121 ms). `--ei-taustarakennusta` rakentaa Vaalan pääsäikeessä myös videon aikana (vertailuun; `kaantyyko.sh` käyttää sitä, koska `--quit-after` ei voi keskeyttää taustavaihetta). Taustasäikeessä rakennettu Vaala on sama kuin pääsäikeessä (4171 solmua, 1,47 M verteksiä, samat tyypit ja rajat). Ilman ffmpegin libtheoraa (Homebrew) `tools/alkuvideo.sh` antaa Godotin kirjoittaa Theoran itse (`AJO_VIDEOMUOTO=ogv`, tilapäinen `override.cfg`: 960x540, avainkuva 30 ruudun välein, laatu 0,30, n. 11 Mt) ja rajaa sen ffmpegillä kopioimalla. Jos vain ääni muuttuu, `tools/alkuvideo.sh --vain-aani` kopioi vanhan kuvan ja koodaa uuden äänen (Homebrew'n ffmpegissä ei ole libtheoraa). Tunnari kuuluu nörtin koneen pelistä, ei taustamusiikkina: `alkukohtaus.gd _theme` soittaa sen väylään Alkutunnari (kaista 350 Hz – 4,5 kHz, kadulla ikkunan läpi alipäästö 900 Hz), huoneessa -8 dB.
 `--scene=helena_vaala` (`rikos/helena.gd testi`): Helena asemalaiturilla klo 18–21 (ei klo 17 eikä 21.10), paikka laiturin pinnalla (rako laiturin pintaan Helenalle, laukulle ja jalkapohjille), pyyntö, ilman kylmiä (myös repun lämpimät) ei kyytiä, kuutonen K-Marketin ovien kautta, kyyti mopon takana, Uiton sauna Helenan kanssa (`helena_vaalassa` pois jälkeen), Helena Uiton laiturilla saunan jälkeen (näkyy, kannen pinnalla, läpimenot, pois seuraavana päivänä), kerran päivässä, lähtö junalla klo 21, kyyti päättyy kyytiläisen kadotessa ja tallennus; kuvat `_1_asema_pelikamera`, `_2_asema_yleis`, `_3_laukku*`, `_4_vihje`, `_5_dialogi*`, `_6_dialogi_kylmat`, `_7_kyyti_pelikamera`, `_8_uitto_perilla`, `_9_sauna*`, `_10_saunan_jalkeen`, `_10b_helena_uitolla` sekä `helena_laituri_koottu.png` ja `helena_kyyti_koottu.png` (edestä, päädyistä, ylhäältä, takaa; läpimenotarkistus).
-`--scene=uittorinne`: Uiton saunan rinne; törmäyskorkeus vs. `h()` saunan ovelta rantaan, hahmo neljässä kohdassa (jalan korkeus ja rinteen kulma lokiin) ja kuvat `_t1`…`_t10`. Törmä on loivennettu ~20° (maasto 4 m ruudukossa; ennen 39°, jolloin jalka upposi rinteeseen). Rinne on lisäksi loivennettu `tools/vaala_uitto_rinne.py`:llä (piha 1,6 m vedenpinnan yläpuolella, terassin reunalta vesirajaan ~16–18°, rannan vesiruudut maaksi; vesiruutujen pohjaa ei saa nostaa, koska se määrää vedenpinnan). Ajo: `venv/bin/python tools/vaala_uitto_rinne.py`; jos ajaa uudestaan, aja ensin `git checkout assets/vaala`.
+`--scene=uittorinne`: Uiton saunan rinne; törmäyskorkeus vs. `h()` saunan ovelta rantaan, hahmo neljässä kohdassa (jalan korkeus ja rinteen kulma lokiin) ja kuvat `_t1`…`_t10`. Törmä on loivennettu ~20° (maasto 4 m ruudukossa; ennen 39°, jolloin jalka upposi rinteeseen). Rinne on lisäksi loivennettu `tools/vaala_uitto_rinne.py`:llä (piha 1,6 m vedenpinnan yläpuolella, terassin reunalta vesirajaan ~16–18°, rannan vesiruudut maaksi; vesiruutujen pohjaa ei saa nostaa, koska se määrää vedenpinnan). Ajo: `venv/bin/python tools/vaala_uitto_rinne.py`; jos ajaa uudestaan, aja ensin `git checkout assets/vaala`. Lopuksi `tools/testit/vaala_ovet.gd`: jokaisen Vaalan rakennuksen oven kohdalla on törmäyspinta 0,4 ja 1 m:n korkeudella, Uiton saunan ovesta ei pääse läpi, ja kuvat nuotiosta, rantakivistä ja ovesta.
 `--scene=satama`: mopolla Vaalan satamaan, E laiturilla, autopilotti ajaa muskeliveneen kaakkoon kartan reunaan ja
 takaisin laiturille (loki: törmäykset, huippunopeus, humala, tallennus) ja ottaa kuvat `_satama`, `_laituri`, `_kyltti`,
 `_vene_*`, `_kompassi` (kompassi näkyy ja seuraa venettä), `_koysi_*` (kiinnitysköydet satamassa ja lavan laiturissa), `_ajo`, `_kaanne`, `_reuna`. Sataman paikka leivotaan työkalulla `tools/vaala_satama.py` (ajo `vaala_bake.py`:stä). Ajo on 240 s peliaikaa: ilman näytönohjainta aja se
@@ -1803,6 +1817,7 @@ skriptillä `tools/selain_valimuistit.gd`, joka rakentaa Neittävän ja mökin (
 `valmis_valimuisti/` (ei gitissä, ei työpöytäpaketeissa: `export_presets.cfg` exclude_filter) zstd-pakattuina (`MeshBundle.pakkaa`). Mukana ovat
 myös raivatut puut (`forest.gd tallenna_valmis`) ja vesi, joten raaka puudata ei ole selainpaketissa. Avaimen tiiviste
 lähdetiedostosta otetaan aina `MeshBundle.lahde_md5`:llä: viedyssä pelissä `.gd` on tavukoodia ja `FileAccess.get_md5` antaisi tyhjän.
+Työpöydän paketissa tiiviste lasketaan `.gdc`-tiedostosta, joten päivitys laskee muuttuneen maaston kerran uudelleen (V-927).
 Jos puihin tai veteen alkaa vaikuttaa uusi tiedosto tai skripti, se lisätään avaimeen (`vaala.gd _build_trees`, `_build_terrain`,
 `mokki.gd _lataa_metsa`). Vientiversio lukee ne, kun oma
 välimuisti puuttuu tai sen avain ei täsmää (`MeshBundle.kayta_valmista`; editorin Godotilla `-- --valmis-valimuisti`).
@@ -2897,6 +2912,10 @@ loput hakevat käsille otteet ja hartioiden paikat.
 `scene klaffipoyta [-- --osa=piha|tupa|vaala|kajaani|yo|syote|video]`: sama peli oikeassa maailmassa. `vaala` poimii salkun
 Zabukin luukulta, `syote` ajaa oikeat näppäimet ja hiiren ja tarkistaa ahtaan paikan, `video` (`--video`) pelaa koko pelin.
 Osat `kiinteat`, `reunat`, `syote` ja `video` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
+`scene sammuminen_peleissa --nopea [-- --sp=huussi|siitari|kajaani]`: kännissä sammuminen ja yön raja odottavat pelin loppuun myös peleissä,
+jotka ovat huoneen lapsia (pitsahaaste, lottoarvonta, ATK-kurssi, filmin liimaus, huussi; V-995). Uusi huoneen peli: aseta huoneen `busy`
+pelin ajaksi, niin `main.gd _minigame_open` tunnistaa sen.
+
 `scene siitaripelit`: pajatso ja hedelmäpeli Siitarissa (vuoron kysyminen, voitto, tuplaus, kouru, rahojen täsmääminen).
 `tscn tools/potti_taide.tscn`: piirtää koneen paneelin ja rullien symbolit (`assets/potti/`) voittotaulusta `hedelma_voitot.gd`.
 `tscn tools/testit/vessa.tscn [-- --osa=mallit,pontto,huussi,asut]`: vessa ja huussi (`wc_game.gd`) ilman koko peliä.
@@ -2979,6 +2998,8 @@ botti odottaa vetojen välissä 9 ruutua, ja yli 75 ruutua/s se on lyhyempi kuin
 nivelestään), `Malli.vierita` pyörittää pyöriä ajetun matkan mukaan, ja `_tarina` tärisyttää runkoa moottorin käydessä. Pikkuosat
 (kirjaimet, ruuvit, ritilä) piirretään alle 14 m:stä. Kuvat joka suunnasta ja rinteessä: `aja.sh tscn tools/testit/leikkuri_kuvat.tscn`;
 kädet kahvassa oikealla nurmella: `aja.sh scene nurmi_kuvat`; vartalon läpimenot: `aja.sh tscn tools/testit/kanto_kuvat.tscn -- --vain=aisa`.
+
+Pihan pinta, puoliksi leikattu nurmi, savusauna (savu räppänästä ja ovesta) ja savustin päivällä ja yöllä: `aja.sh scene pihapinta_kuvat --nopea`.
 
 Nurmikko ja leikkuri ovat rinteessä näkyvän maaston pinnalla (`mokki.gd ground_h`), eivät mökin karkean korkeusmallin `h()` mukaan, joka
 eroaa näkyvästä maasta paikoin 10 cm. Pihan hiekassa on nurmikon kohdalla aukko (`vaala.gd _build_mokki_yard`), ja nurmen reuna on epätasainen

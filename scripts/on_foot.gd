@@ -10,6 +10,7 @@ const DrunkWobble := preload("res://scripts/drunk_wobble.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Alusta := preload("res://scripts/alusta.gd")
 const Askelma := preload("res://scripts/askelma.gd")
+const Kahluu := preload("res://scripts/kahluu.gd")
 
 const WALK := 2.3
 const RUN := 5.4
@@ -26,6 +27,7 @@ var surface := "asphalt"
 ## Alusta ilman world-kenttää (main.gd: mökki ja Vaala): func(kävelijä) -> alustan nimi. Kysytään askeleella ja joka puoli sekuntia.
 var alusta_fn := Callable()
 var _alusta_t := 0.0
+var kahluu: Kahluu  # vyötäröä syvemmälle ei pääse (main.gd asettaa; null = ei rajaa)
 var speed := 0.0
 var _strafe := 0.0  # sivuttaisvauhti (hiiriohjauksen A/D)
 ## Kestävyys: juoksu kuluttaa, kävely ja seisominen palauttavat. Tyhjänä ei voi juosta ennen kuin palautuu.
@@ -274,6 +276,8 @@ func _physics_process(delta: float) -> void:
 		_update_camera(delta)
 		return
 
+	if kahluu != null and controls_enabled:
+		kahluu.paivita(delta)
 	var throttle := 0.0
 	var steer := 0.0
 	var strafe := 0.0
@@ -301,6 +305,8 @@ func _physics_process(delta: float) -> void:
 		want *= 0.6  # peruutuskävely
 	if hurt:
 		want *= hurt_speed  # ontuu
+	if kahluu != null:
+		want *= kahluu.hidastus()
 	if drunk > DRUNK_LURCH:
 		want = minf(want, DRUNK_JOG)  # kännissä ei juosta, hölkätään
 	speed = move_toward(speed, want, 12.0 * delta)
@@ -322,6 +328,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_ilmassa += delta
 		velocity.y -= GRAVITY * delta
+	if kahluu != null and controls_enabled and is_on_floor():
+		velocity = kahluu.rajaa(velocity)
 	var liike := Vector3(velocity.x, 0, velocity.z)
 	move_and_slide()
 	# Jyrkän rinteen ja seinän väliin kiilautunut ei ole lattialla eikä putoa: ilman tätä putoamisvauhti kasvaa paikallaan,

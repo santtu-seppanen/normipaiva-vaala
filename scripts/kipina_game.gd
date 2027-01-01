@@ -17,6 +17,7 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const Puupinta := preload("res://scripts/puupinta.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -434,15 +435,7 @@ func _build_stove() -> void:
 	_smoke_p.gravity = Vector3(0, 0.15, 0)
 	_smoke_p.scale_amount_min = 0.5
 	_smoke_p.scale_amount_max = 1.6
-	var sp := SphereMesh.new()
-	sp.radius = 0.09
-	sp.height = 0.18
-	sp.radial_segments = 8
-	sp.rings = 4
-	_smoke_p.mesh = sp
-	var smat := _mat(Color(0.55, 0.55, 0.58, 0.35))
-	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_smoke_p.material_override = smat
+	Tupru.pue(_smoke_p, 0.3, Color(0.6, 0.6, 0.63, 0.45))
 	_stove.add_child(_smoke_p)
 	# Sytyke luukun alla (tikku ja puut ovat vahdin käsissä: kipina_vahti.gd).
 	_tinder_node = Node3D.new()

@@ -14,6 +14,7 @@ extends Node3D
 ## busy, signaalit exited(minne) ja acted(mitä). Junalla tullaan laiturille (arrive) ja lähdetään laiturilta (main.gd).
 
 const B := preload("res://scripts/build.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 const Katuvalot := preload("res://scripts/katuvalot.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -7646,17 +7647,7 @@ func _spill(parent: Node3D, p: Vector2, n: Vector2, dir: Vector2, lo: float) -> 
 	spray.scale_amount_max = 0.9
 	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	spray.emission_box_extents = Vector3(1.3, 0.1, 1.3)
-	var sm := SphereMesh.new()
-	sm.radius = 0.5
-	sm.height = 1.0
-	sm.radial_segments = 6
-	sm.rings = 3
-	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color(0.95, 0.97, 0.98, 0.45)
-	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.material = smat
-	spray.mesh = sm
+	Tupru.pue(spray, 1.7, Color(0.95, 0.97, 0.98, 0.5))
 	parent.add_child(spray)
 
 

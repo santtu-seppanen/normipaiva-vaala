@@ -42,7 +42,8 @@ trap 'rm -rf "$lukko"' EXIT
 # aja.sh: testikodin edellinen tallennus syrjään (normipaiva.cfg.edellinen), jotta testi alkaa tyhjästä (V-482). Vain,
 # kun HOME on se testikoti, jonka aja.sh antoi: pelaajan omaan tallennukseen ei kosketa.
 if [[ -n "${AJO_UUSI_TALLENNUS:-}" && "$AJO_UUSI_TALLENNUS" == "$HOME" ]]; then
-	for tallennus in "$HOME/.local/share/godot/app_userdata"/*/normipaiva.cfg "$HOME/Library/Application Support/Godot/app_userdata"/*/normipaiva.cfg; do
+	for tallennus in "$HOME/.local/share/godot/app_userdata"/*/normipaiva.cfg "$HOME/Library/Application Support/Godot/app_userdata"/*/normipaiva.cfg \
+		"$HOME/AppData/Roaming/Godot/app_userdata"/*/normipaiva.cfg; do
 		[[ -f "$tallennus" ]] && mv -f "$tallennus" "$tallennus.edellinen"
 	done
 fi

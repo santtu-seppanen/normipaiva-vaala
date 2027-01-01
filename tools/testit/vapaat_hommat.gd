@@ -23,6 +23,9 @@ extends Node
 ##      ampiaispesän kehote ei peitä savusaunan oviaukkoa, kun sylissä on halot
 ##   V12 hermot nousevat vain listasta: savusaunan tuli sammuu, palju tulvii ja sanko läikkyy lisähommana -> ei hermoja
 ##      (Santun moite tulee), listahommana kuten ennen
+##   V13 kaksi asiaa samassa paikassa: valmis savusauna ja ampiaispesä (E löyly, Q pesä; listahommana toisin päin), laiturin korjaus
+##      ja laiturilla seisova Santtu (Q juttelu)
+##   V14 aloitettu halkopino vähenee sylin otosta, kasvaa palautuksesta ja halkomisesta, Santtu täydentää yöllä, säilyy tallennuksessa
 
 const Mokki := preload("res://scripts/mokki.gd")
 const Hommat := preload("res://scripts/santun_hommat.gd")
@@ -30,6 +33,7 @@ const ArkiRepliikit := preload("res://scripts/arki_repliikit.gd")
 const Luottamus := preload("res://scripts/luottamus.gd")
 const MokkiInterior := preload("res://scripts/mokki_interior.gd")
 const TiskiGame := preload("res://scripts/tiski_game.gd")
+const AmpiaisGame := preload("res://scripts/ampiais_game.gd")
 const PAATE := "  · lisähomma"
 const OTSIKKO := "Lisähommat (Santtu maksaa 3,00 mk/kpl)"
 
@@ -158,6 +162,8 @@ func run() -> void:
 	_v9()
 	_v10()
 	await _v11()
+	await _v13()
+	_v14()
 	_v7()
 	await _v5()  # viimeisenä: nukkuminen vaihtaa päivän
 	main.arki.vastaan_ok = false
@@ -622,6 +628,85 @@ func _v11() -> void:
 	print("VH V11 tupa: '%s' / '%s'" % [v_pa, v_tiskit])
 	_ok(v_pa == "[E] Kytke Santun PA-laitteet" + PAATE, "V11 tuvan PA: '%s'" % v_pa)
 	_ok(v_tiskit.begins_with("[E] Tiskaa astiat (") and v_tiskit.ends_with(PAATE), "V11 tuvan tiskit: '%s'" % v_tiskit)
+
+
+## V13: E ja Q, kun samassa paikassa on kaksi asiaa. Q painetaan ja luetaan samassa ruudussa.
+func _v13() -> void:
+	var m = main.mokki
+	_paiva(["puut", "palju", "ranni"])  # ampiaiset ja laituri lisähommina
+	_ok(main.hommat.avoin("ampiaiset", main.day) and main.hommat.avoin("laituri", main.day), "V13 pesä ja laituri auki")
+	m.sauna_heated = true
+	m.sauna_fire_on = false
+	m.sauna_smoke = 0.0
+	m.sauna_heat = 1.0
+	m._sauna_cut = false
+	main._hommat_logic(false, _near(Mokki.WASP_STAND_LOCAL))
+	var v_lisa: String = main._hint.text
+	main.hommat.tasks = ["ampiaiset", "puut", "ranni"]
+	main._hommat_logic(false, _near(Mokki.WASP_STAND_LOCAL))
+	var v_lista: String = main._hint.text
+	_ok(v_lisa == "[E] Käy löylyssä   [Q] Hävitä ampiaispesä" + PAATE, "V13 valmis sauna, pesä lisähommana: '%s'" % v_lisa)
+	_ok(v_lista.begins_with("[E] Hävitä ampiaispesä") and v_lista.ends_with("[Q] Käy löylyssä"), "V13 valmis sauna, pesä listalla: '%s'" % v_lista)
+	main.hommat.tasks = ["puut", "palju", "ranni"]
+	Input.action_press("bell")
+	main._hommat_logic(false, _near(Mokki.WASP_STAND_LOCAL))
+	Input.action_release("bell")
+	var pesapeli: Array = m.get_children().filter(func(c: Node) -> bool: return c.get_script() == AmpiaisGame)
+	_ok(pesapeli.size() == 1 and main.state != "cutscene", "V13 Q avaa pesän hävityksen, ei löylyjä (tila %s)" % main.state)
+	for g in pesapeli:
+		g.result = "kesken"
+		g.finished.emit()
+	await _odota(0.5)
+	await _odota_ulkona(20.0)
+	m.sauna_heated = false
+	m.sauna_heat = 0.0
+	# Laituri: Santtu korjauskohdan vieressä.
+	var koti: Vector3 = m.santtu.position
+	var kohta: Vector3 = main._dock_fix_local()
+	m.santtu.position = kohta + Vector3(0.9, 0, 0)
+	var lahella := func(l: Vector3, sade: float) -> bool: return Vector2(l.x - kohta.x, l.z - kohta.z).length() < sade
+	main._hommat_logic(false, lahella)
+	var v_santtu: String = main._hint.text
+	Input.action_press("bell")
+	main._hommat_logic(false, lahella)
+	Input.action_release("bell")
+	var puhe: bool = main._talk_box.is_open()
+	if puhe:
+		main._talk_box.close()
+	m.santtu.position = koti
+	main._hommat_logic(false, lahella)
+	var v_yksin: String = main._hint.text
+	_ok(v_santtu.ends_with("[Q] Juttele Santulle") and puhe and not "[Q]" in v_yksin,
+		"V13 laituri: '%s', puhe auki %s, ilman Santtua '%s'" % [v_santtu, puhe, v_yksin])
+	await _odota(0.5)
+
+
+## V14: aloitettu halkopino (mokki.gd halkoja).
+func _v14() -> void:
+	var m = main.mokki
+	_paiva(["puut", "palju", "ranni"])
+	m.aseta_halot(30)
+	main._hommat_logic(true, _near(Mokki.HALKO_LOCAL))
+	var otto: int = m.halot_pinossa
+	main._hommat_logic(true, _near(Mokki.HALKO_LOCAL))
+	var palautus: int = m.halot_pinossa
+	_ok(otto == 30 - Mokki.HALKOSYLI and palautus == 30 and main._carry == "", "V14 syli pinosta %d, takaisin %d" % [otto, palautus])
+	m.aseta_halot(2)
+	main._hommat_logic(true, _near(Mokki.HALKO_LOCAL))
+	_ok(m.halot_pinossa == 0 and main._carry == "halot" and m._halot_avoin.mesh == null, "V14 vajaastakin saa sylin (jäljellä %d)" % m.halot_pinossa)
+	main._set_carry("")
+	main._save_game()
+	m.aseta_halot(40)
+	main._load_game()
+	_ok(m.halot_pinossa == 0, "V14 pino säilyy tallennuksessa (%d)" % m.halot_pinossa)
+	main._resume_at_mokki()
+	_ok(m.halot_pinossa == 0, "V14 saman päivän jatko ei täydennä (%d)" % m.halot_pinossa)
+	main.day += 1
+	main._hommat_prepare()
+	_ok(m.halot_pinossa == Mokki.HALOT_AAMULLA, "V14 aamulla Santtu on täydentänyt (%d)" % m.halot_pinossa)
+	main.day -= 1
+	main._hommat_prepare()
+	m.aseta_halot(30)
 
 
 ## V7: tallennus ja lataus (lisat vain saman päivän jatkossa, kunnossa ja lisa_kertyma aina) ja vanha tallennus.

@@ -34,7 +34,8 @@ const KEY_ROWS := [
 	[["eat"], "Syö", [KEY_T, 0, 0]],
 	[["bell"], "Soittokello / kello", [KEY_Q, 0, 0]],
 	[["map"], "Kartta", [KEY_M, 0, MOUSE_BASE + MOUSE_BUTTON_XBUTTON1]],
-	[["inventory"], "Reppu (vihkon reppusivu)", [KEY_I, KEY_TAB, MOUSE_BASE + MOUSE_BUTTON_XBUTTON2]],
+	[["wheel"], "Valintapyörä (napautus: reppu)", [KEY_TAB, 0, 0]],
+	[["inventory"], "Reppu (vihkon reppusivu)", [KEY_I, 0, MOUSE_BASE + MOUSE_BUTTON_XBUTTON2]],
 	[["journal"], "Päiväkirja (vihkon tarinasivu)", [KEY_O, 0, 0]],
 	[["advice"], "Vinkki: mitä seuraavaksi", [KEY_R, 0, 0]],
 	[["guide"], "Matkaopas", [KEY_B, 0, 0]],
@@ -123,6 +124,7 @@ func _ready() -> void:
 	if OS.get_name() == "Windows" and renderer_current() == 1 and renderer_saved() != 1:
 		set_renderer(1)
 		renderer_auto_saved = true
+	_siirra_tab()
 	apply()
 	apply_keys()
 
@@ -175,6 +177,25 @@ func save() -> void:
 		cfg.set_value("settings", k, values[k])
 	cfg.set_value("settings", "quality_levels", QUALITY.size())
 	cfg.save(PATH)
+
+
+## Ennen valintapyörää vaihdetut näppäimet: Tab oli repun toinen näppäin, ja se siirtyy pyörälle (napautus avaa repun kuten
+## ennenkin). Jos pelaaja on antanut Tabin muulle toiminnolle, se jää sille ja pyörä on ilman näppäintä, kunnes sille valitaan.
+func _siirra_tab() -> void:
+	var k: Dictionary = values.keys
+	if k.is_empty() or k.has("wheel"):
+		return
+	var vapaa := true
+	for t: String in k:
+		var rivi: Array = (k[t] as Array).duplicate()
+		for i in rivi.size():
+			if int(rivi[i]) == KEY_TAB:
+				if t == "inventory":
+					rivi[i] = 0
+				else:
+					vapaa = false
+		k[t] = rivi
+	k["wheel"] = [KEY_TAB if vapaa else 0, 0, 0]
 
 
 ## KEY_ROWS-rivin näppäimet [1, 2, 3] (fyysiset näppäinkoodit tai MOUSE_BASE + hiiren nappi, 0 = tyhjä). Vanhoissa

@@ -34,6 +34,7 @@ var free_mouse := false  # minipeli käyttää näkyvää kursoria (esim. PA-joh
 var typing := false
 var indoors := false  # sisätilassa (main.gd): ohjaus asetuksesta "mouse_steer_indoor"
 var hiiri_ohi := false  # testi mittaa kameran kulmia: koneen oikean hiiren liike ei saa kääntää kameraa (V-780)
+var pyora := false  # valintapyörä auki (valintapyora.gd): hiiri lukitaan myös sisätiloissa
 var loading := false  # latausruutu näkyy: hiiri vapaana (main.gd _loading_show / _loading_hide)
 
 
@@ -71,7 +72,7 @@ func _process(delta: float) -> void:
 	if Touch.active:
 		return  # kosketusnäytöllä hiirtä ei lukita (napautukset toimivat hiiren klikkauksina valikoissa)
 	if not get_tree().paused and DisplayServer.window_is_focused():
-		var want := Input.MOUSE_MODE_CAPTURED if need_mouse or _looking() else Input.MOUSE_MODE_VISIBLE
+		var want := Input.MOUSE_MODE_CAPTURED if need_mouse or pyora or _looking() else Input.MOUSE_MODE_VISIBLE
 		if free_mouse or loading:
 			want = Input.MOUSE_MODE_VISIBLE
 		if Input.mouse_mode != want:
