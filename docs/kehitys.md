@@ -1940,7 +1940,8 @@ radan ylitykset jäivät 3–5 m liian mataliksi (kevyen liikenteen silta radan 
 kulkee laserin korkeuksia 4 m paloina, maalla sen alla on betonipalkki ja seinämäiset välitukipilarit 18 m välein
 (ei 4 m lähempänä raidetta eikä tien päällä, ei vedessä). Sotkamontien eritasoliittymässä korkeusmallista puuttui
 radan ja ohitustien siltojen välinen penger (tie kulki kuopassa 147 m, laser 153 m): solmut korvataan laserin maalla.
-Linnansilta ja profiiliton silta (kansi ja maa vuorottelevat laserissa) tehdään vanhalla `_bridge`:llä. Kuvat
+Linnansilta ja profiiliton silta (kansi ja maa vuorottelevat laserissa) tehdään vanhalla `_bridge`:llä. Linnansillan päissä on teräksinen
+liikuntasauma ja luiskat jalkakäytäviltä maahan (`_build_linnansilta`, myös törmäys), ettei kannen pää jää pykäläksi. Kuvat
 `kajaani_kuvat.tscn --vrt=<json>` radan varresta (esim. kamera `[-490, 74, 2.5]`, kohde `[-445, 69, 4]`).
 
 ## Vaalan kartta 1:1
@@ -1963,10 +1964,11 @@ jälkikäsittelyskriptit on poistettu (`tools/vanhat/`).
   Vanhan datan jälkikäsittelyskriptejä (`vaala_keskusta*.py`, `_torisiirto`, `_kadut`, `_kunnantalo`, `_apteekki`, `_asematie`,
   `_satamatie`, `_kierros`, `_sahanranta`, `_alikulku*`, `_silta_jarvi`, `_kmarket_ymparyra`, `_kirkkotie`) ei ajeta 1:1-dataan:
   niiden siirrot ja kadut (Satamantie, Mäntytie, Rekkatie, Pihlajatie, Koivukuja, Rinnetie, liikenneympyrä) olivat keksittyjä.
-- **Kirkko ja apteekki:** kirkko ei veny pohjaan: OSM-pohja (58 x 35 m) on matala seurakuntakeskus (valkoinen tiili, ikkunarivi,
-  tasakatto), sen pitkällä akselilla 27 x 13 m:n kirkkosali loivalla peltiharjakatolla ja kapeilla korkeilla ikkunoilla,
-  pääty kadulle, ja vieressä erillinen kellotapuli jyrkällä pyramidihuipulla (`vaala_kirkko.gd build_yksi`; esikuva Commons
-  "Vaala church.JPG": Dag Englund 1961, laajennus 1988). Apteekki on OSM-pohjan kokoisessa liikerakennuksessa, jolla on loiva
+- **Kirkko ja apteekki:** kirkko (`vaala_talot.gd kirkko` ja `_tapuli`; esikuva Commons "Vaala church.JPG": Dag Englund 1961,
+  laajennus 1988) on luonnonvalkoiseksi maalattua tiiltä (`facade.gdshader` laji 0,56: saumat samaa maalia): matala länsisiipi,
+  kirkkosali pulpettikatolla, seurakuntasali kaari-ikkunoineen, edessä pergola, ja tien varressa kellotapuli, jolla on saumattu,
+  alareunasta levenevä peltihuippu, räystääseen asti ulottuvat säleiköt ja syvennys, jonka kaaren yllä on valkoinen ristikko.
+  Pienet osat ovat yhtä verkkoa (`B.Batch`). Apteekki on OSM-pohjan kokoisessa liikerakennuksessa, jolla on loiva
   aumakatto ja ikkunarivit (`vaala.gd _hip_roof`); apteekin lasijulkisivu ja kyltit julkisivun keskellä (esikuvaa ei löytynyt).
 - **Kohteet** (`tools/vaala_yksi.py`): kirkko (OSM 178199719), kunnantalo (Kunnanvirasto 225699563), urheilutalo
   (Seurantalo 571067397) ja apteekki (OSM-piste 4683319176, lähin rakennus 20 m) saavat keskipisteen, pitkän sivun ja mitat
@@ -2597,15 +2599,32 @@ yksittäisen materiaalin saa `B.aine(väri)`. `darkened` ja `lightened` säilytt
 - **Kulmatalojen katot** (`raystaat.gd siivet`, `katot`): L-, T- ja U-pohja jaetaan rungoksi ja siiviksi, jokaiselle oma harja- tai aumakatto samalla
   kaltevuudella; siiven sisäpää jatkuu rungon lappeeseen. Alle 2,4 m:n syvennys (kuisti) jää rungon katon alle, ja siihen tulee katon alapinta (`alakatto`).
   Katot ovat yksipuolisia, joten älä vedä laatikon kattoa pohjan yli ilman alapintaa: alhaalta näkyisi taivas. Kuvat yläviistosta:
-  `vaala_julkisivut.tscn -- --katto --talot=<id,...>` ja `kajaani_kuvat.tscn -- --katto=<id,...>`.
+  `vaala_julkisivut.tscn -- --katto --talot=<id,...>`, `vaala_katot.tscn -- [--kartta=neittava] --talot=<id,...>` ja `kajaani_kuvat.tscn -- --katto=<id,...>`.
+  Limittäinen siipi (Z-pohja: osa on rungon vieressä) saa koko pituutensa katon ja vinossa oleva lisärakennus oman suuntansa. Mitä osat eivät
+  peitä, saa tasakaton (`avoimet`): aukosta näkisi ylhäältä talon sisään. `kattopohjat.tscn` laskee sen ilman maailmaa kaikista Vaalan, Neittävän
+  ja Kajaanin taloista alle sekunnissa; vika on yli 12 % pohjasta tasaisena harjakaton keskellä.
+- **Laserin liian jyrkkä harja** (`raystaat.gd laserharja`): yli 55 asteen katto on laserissa talon yllä oleva puun latvus, joten katto tehdään 30 asteeseen
+  (7 taloa 1253:sta). Kirkko, kappeli ja muut omat mallit eivät kulje tämän kautta.
+- **Profiilipelti seinänä:** `PINTA_PELTIKATTO` pystypinnalla (`talo_runko.gdshaderinc`, laji 6 ja `pysty < 0,3`) on uritettu hallin seinä: ura 0,2 m, levy 1 m.
+  Täytetalojen K8-hallit (`rakennukset.gd _k8`) tekevät urat tällä, eivät laatikoilla. K7-talon kerrosvyö on yksi pinta julkisivussa: ohut laatikko
+  piirsi alapinnastaan katkonaisen viivan.
 - **Räystäät** (`scripts/raystaat.gd`): otsalauta, kourut ja syöksytorvet samaan verkkoon talon kanssa. Mökin pihan puurakennukset: `mokki_ulko.gd puuksi` ja `lankku`.
 - **Vesi** (`shaders/vesi.gdshaderinc`): järvet, uintiaukko ja uintikilpailu samalla pinnalla. Pinnan oma väri on tumma ja kirkkaus tulee taivaan
   heijastuksesta; retkipaikkojen `mini_vesi.gdshader` saa saman uniformilla `heijastus`. Älä lisää veden väriin taivasta, silloin vesi palaa valkoiseksi.
+  Aallon heijastussuunta pidetään horisontin yllä: alle painuva suunta haki taivaan alapuolen ruskean ja teki jokeen teräväreunaisia ruskeita laikkuja.
 - **Taivas** (`shaders/sky.gdshader`): pilvet kohinakuvasta, ei laskettua kohinaa. `horizon_color` on ilman ruskoa ja `rusko` (0–1) värjää vain auringon puolen.
 - **Aluskasvit** (`scripts/aluskasvit.gd`): varvut, heinät, saniaiset ja oksat 6 m:n ruutuina kameran ympärillä (7 × 7; matala laatu 5 × 5, erittäin matala ei lainkaan),
-  kolme piirtokutsua ilman varjoja. Laji tulee lähimmästä puusta. `Aluskasvit.lisaa(metsa, maa, kelpaa)`: `kelpaa` rajaa tiet, pihat, talot ja vedet.
+  kolme piirtokutsua ilman varjoja. Laji tulee lähimmästä puusta. Kuvat kolmesta metsästä: `vaala_julkisivut.tscn -- --metsa` ja `kajaani_kuvat.tscn -- --metsa`. `Aluskasvit.lisaa(metsa, maa, kelpaa)`: `kelpaa` rajaa tiet, pihat, talot ja vedet.
 
-Näiden nopeat kuvatestit ilman pelimaailmaa (`tools/testit/aja.sh tscn tools/testit/<nimi>.tscn [-- --vain=<nimet>]`): `pinnat_kuvat` (pinnat rinnakkain),
+`B.PINTA_LANKKU` on sama paljas puu kuin `PINTA_PUU`, mutta syysuunta tulee UV:stä metreinä (x = leveyteen, y = pituuteen): vaakalaudat
+ja vinossa olevat kannet saavat syyt laudan suuntaan. Valmis lauta: `terassi.gd lauta`.
+
+**Kiertosuunta:** kaksipuolinen varjostin (`facade`, `roof`, `talo_kaksi`) kääntää normaalin kolmion takapuolella. Jos kierto ja annettu
+normaali ovat eri puolilla, katto valaistaan alta ja on tumma (Vaalan kirkko, terveyskeskus, koulut ja Kiertotien talot 1.1.2027 asti).
+`vaala_kunnantalo.gd _quad`/`_tri` ja `vaala_kiertotie.gd _q` valitsevat kierron normaalin mukaan. `tools/testit/kiertosuunta.gd` etsii
+viat: se ajetaan osana testejä `vaala_julkisivut` ja `retket_kuvat`, ja Kajaanissa `kajaani_kuvat.tscn -- --kierto`.
+
+Näiden nopeat kuvatestit ilman pelimaailmaa (`tools/testit/aja.sh tscn tools/testit/<nimi>.tscn [-- --vain=<nimet>]`): `pinnat_kuvat` (pinnat rinnakkain, `--vain=talot`: täytetalot K1–K8 ja hallin neljä lajia),
 `piha_kuvat` (mökin pihan rakennukset), `metsa_kuvat` (metsä, järvi ja taivas päivällä, illalla, sateella ja yöllä; `--ilman` = ei aluskasveja) ja
 `retket_kuvat` (kymmenen retkikohdetta pelin valossa). Ne ja `vaala_julkisivut` ja `kajaani_kuvat` tulostavat kuorman riveinä
 `KUORMA <kuva> piirtokutsuja N, kolmioita M tuhatta`: aja sama testi ennen ja jälkeen ja vertaa rivit, kun pintoja tai malleja muutetaan.
@@ -2622,6 +2641,9 @@ tools/testit/tievalke.tscn -- <kansio>/`.
 **Maan värit selaimessa:** `ground_blend.gdshader` saa verteksivärit lineaarisina ja muuntaa ne sRGB:ksi OpenGL:llä (`OUTPUT_IS_SRGB`): muuten Vaalan, Kajaanin
 ja retkikarttojen maa on selaimessa paljon työpöytää tummempi. Uusi materiaali verteksiväreillä: anna värit sRGB:nä ja `vertex_color_is_srgb = true`
 (kuten `ralli_maailma.gd _kaukomaasto`), niin sävy on sama molemmissa. Kuoppien kaltevuus on OpenGL:llä rajattu (`loivaksi()`), ettei nurmelle tule mustia laikkuja.
+
+`tools/testit/aja.sh tscn tools/testit/terassi_kuvat.tscn`: Siitarin terassi (`scripts/terassi.gd`) ilman karttaa: lautakansi, kaide,
+muovituolit, pöydät ja varjot. Mittaa tuolien läpimenot pöytiin, varjon jalkaan, kaiteeseen ja toisiinsa. Koko terassi on kaksi piirtokutsua.
 
 `tools/testit/aja.sh tscn tools/testit/vaala_julkisivut.tscn [--talot=<id,id>] [--osa=1/2] [--lahi] [--ovi]`: Vaalan keskustan yksinkertaiset
 talot kadulta ja takaa, Siitarin pääovi neljästä suunnasta, `--lahi` myös talon ovi läheltä ja S-marketin julkisivu.

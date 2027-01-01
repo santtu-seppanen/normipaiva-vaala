@@ -107,6 +107,7 @@ const PINTA_HUOPA := 1.64
 const PINTA_LASI := 1.72
 const PINTA_PAANU := 1.88  # suomupaanu: 20 cm rivit, pyöristetyt alareunat (Kajaanin asema)
 const PINTA_PUU := 1.80  # paljas harmaantunut lauta: syyt pystyyn, laudat omina kappaleinaan
+const PINTA_LANKKU := 1.96  # sama puu, syysuunta UV:stä metreinä (x = leveyteen, y = pituuteen): terassin kansi, kaiteen juoksut
 
 
 static func pinta(c: Color, laji: float) -> Color:

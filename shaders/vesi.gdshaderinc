@@ -22,6 +22,11 @@ vec3 vesi_pinta(vec2 p, vec3 silma, float d, out vec3 vari, out vec2 kiilto) {
 	vec3 nw = normalize(vec3(-g.x * 0.85 * tuuli * lahella, 1.0, -g.y * 0.85 * tuuli * lahella));
 	// Kaukana näkyvät vain aaltojen katsojaan päin kallistuvat puolet: pinta heijastaa taivasta ylempää (sininen) eikä rantaa.
 	vec3 kalteva = normalize(nw + vec3(silma.x, 0.0, silma.z) * 0.17 * (1.0 - lahella) * tuuli);
+	// Matalalta läheltä aallon takarinne kääntyy pois kamerasta ja heijastus osoittaisi horisontin alle: pintaan tuli ruskeita,
+	// teräväreunaisia läiskiä. Oikeasti säde kimpoaa seuraavasta aallosta ylös, joten heijastus pidetään pehmeästi horisontin yllä.
+	vec3 heij = reflect(-silma, kalteva);
+	heij.y = sqrt(heij.y * heij.y + 0.005);
+	kalteva = normalize(normalize(heij) + silma);
 	float fres = pow(1.0 - clamp(dot(kalteva, silma), 0.0, 1.0), 4.0);
 	// Vastarannan metsä: loivassa kulmassa heijastus osuu puihin eikä taivaaseen. Kulma tyynestä pinnasta: aaltojen omasta
 	// kulmasta laskettuna metsä näkyi irrallisina läiskinä.

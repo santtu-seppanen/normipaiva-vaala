@@ -1072,7 +1072,7 @@ func _nv_pois() -> void:
 		var kf := Vector2(kk.face[0], kk.face[1])
 		var kc := Vector2(kk.c[0], kk.c[1])
 		_vbld_rect(kc, kf, float(kk.depth), float(kk.len), kcol)  # laiva: pitkä sivu julkisivun suuntaan
-		_vbld_rect(kc + kf * (float(kk.len) / 2.0 + 2.0), kf, 5.6, 5.2, kcol)  # torni julkisivupäässä (vaala_kirkko.gd)
+		_vbld_rect(kc + kf * (float(kk.len) / 2.0 + 2.0), kf, 5.6, 5.2, kcol)  # torni julkisivupäässä (vaala_talot.gd)
 	if _vd.has("lava"):
 		var base := _vbld_pts.size()
 		var lp: PackedVector2Array = LavanTalo.pohja(_vd.lava)

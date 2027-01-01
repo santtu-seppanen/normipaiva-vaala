@@ -325,16 +325,17 @@ static func _yard(v: Node3D, root: Node3D) -> void:
 
 # --- Seinät ja katot (SurfaceTool, julkisivu- ja kattovarjostin) ---------------------------------------------------
 
-static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: Color, kind: float) -> void:
-	for p in [a, b, c, a, c, d]:
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: Color, kind: float, vyohyke := Vector2(0.7, 3.0)) -> void:
+	# Kierto normaalin mukaan (Godotissa etupuoli on myötäpäivään): kaksipuolinen varjostin valaisee väärin päin kiertävän katon alta.
+	for p: Vector3 in ([a, c, b, a, d, c] if (b - a).cross(c - a).dot(n) > 0.0 else [a, b, c, a, c, d]):
 		st.set_color(Color(col.r, col.g, col.b, kind))
 		st.set_normal(n)
-		st.set_uv(Vector2(0.7, 3.0))  # sokkeli 0,7 m, kerroskorkeus 3 m (facade.gdshader)
+		st.set_uv(vyohyke)  # sokkeli 0,7 m, kerroskorkeus 3 m (facade.gdshader); y = 0: ei kerroslistoja
 		st.add_vertex(p)
 
 
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, col: Color, kind: float) -> void:
-	for p in [a, b, c]:
+	for p: Vector3 in ([a, c, b] if (b - a).cross(c - a).dot(n) > 0.0 else [a, b, c]):
 		st.set_color(Color(col.r, col.g, col.b, kind))
 		st.set_normal(n)
 		st.set_uv(Vector2(0.7, 3.0))
@@ -342,11 +343,11 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3
 
 
 ## kind: julkisivuvarjostimen materiaali (0,25 rappaus, 0,5 tiili, 1,0 vaakapaneeli).
-static func _wall_box(st: SurfaceTool, x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, col: Color, kind := 0.25) -> void:
-	_quad(st, Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(0, 0, -1), col, kind)
-	_quad(st, Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(0, 0, 1), col, kind)
-	_quad(st, Vector3(x0, y0, z1), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x0, y1, z1), Vector3(-1, 0, 0), col, kind)
-	_quad(st, Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(1, 0, 0), col, kind)
+static func _wall_box(st: SurfaceTool, x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, col: Color, kind := 0.25, vyohyke := Vector2(0.7, 3.0)) -> void:
+	_quad(st, Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(0, 0, -1), col, kind, vyohyke)
+	_quad(st, Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(0, 0, 1), col, kind, vyohyke)
+	_quad(st, Vector3(x0, y0, z1), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x0, y1, z1), Vector3(-1, 0, 0), col, kind, vyohyke)
+	_quad(st, Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(1, 0, 0), col, kind, vyohyke)
 
 
 ## Aumakatto: harja pitkän sivun suuntaan, räystäät o:n verran ulkona.

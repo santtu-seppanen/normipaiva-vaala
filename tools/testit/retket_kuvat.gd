@@ -25,6 +25,8 @@ func _ready() -> void:
 		add_child(r)
 		r.enter()
 		await _ota(out, k + "_1_peli", 40)
+		if load("res://tools/testit/kiertosuunta.gd").raportti(r) > 0:
+			print("TESTI VIKA %s: pintoja väärin päin" % k)
 		r.walker.controls_enabled = false
 		cam.current = true
 		cam.look_at_from_position(Vector3(-r.HALF.x * 0.8, 3.0, r.HALF.y * 1.05), Vector3(2.0, 1.0, -r.HALF.y * 0.5))

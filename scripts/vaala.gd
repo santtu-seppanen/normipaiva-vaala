@@ -37,7 +37,6 @@ const Shoes := preload("res://scripts/shoes.gd")
 const Mummot := preload("res://scripts/mummot.gd")
 const HumppaBand := preload("res://scripts/humppa_band.gd")
 const Janttu := preload("res://scripts/janttu.gd")
-const VaalaKirkko := preload("res://scripts/vaala_kirkko.gd")
 const VaalaAmis := preload("res://scripts/vaala_amis.gd")
 const Patsaat := preload("res://scripts/vaala_patsaat.gd")
 const Kunnantalo := preload("res://scripts/vaala_kunnantalo.gd")
@@ -61,6 +60,7 @@ const Taustarakennus := preload("res://scripts/taustarakennus.gd")
 const Polkupyora := preload("res://scripts/polkupyora.gd")
 const Soutuvene := preload("res://scripts/soutuvene.gd")
 const TorinTavarat := preload("res://scripts/torin_tavarat.gd")
+const Terassi := preload("res://scripts/terassi.gd")
 ## Mökin pihapiiri Vaalan maailman alussa (mopomatkan lähtö näyttää samalta kuin mökillä): rakennukset tehdään
 ## mökin omilla rakennusfunktioilla (mokki.gd ladataan ajonaikaisesti: mokki.gd -> mopo.gd -> vaala.gd).
 const MOKKI_PATH := "res://scripts/mokki.gd"
@@ -3144,7 +3144,7 @@ func _build_lava_fence(lv: Dictionary) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var body := StaticBody3D.new()
 	add_child(body)
-	var red := Color(0.5, 0.15, 0.1)
+	var red := Color(0.44, 0.125, 0.085, B.PINTA_PYSTY)  # punamullattu pystylauta
 	var post := B.boxm(Vector3(0.14, 1.0, 0.14))
 	# Aita kahtena pätkänä portin molemmin puolin (portti on ensimmäisellä, joen puoleisella sivulla).
 	var line: Array[Vector2] = []
@@ -3161,7 +3161,7 @@ func _build_lava_fence(lv: Dictionary) -> void:
 			_fence_run(st, body, run[s], run[s + 1], post)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = B.mat(red)
+	mi.material_override = B.aine(red)
 	add_child(mi)
 	if gate == Vector2.INF:
 		return
@@ -5203,12 +5203,12 @@ func _build_buildings() -> void:
 		if laser:
 			wall_h = clampf(float(bd.ez) - base - 0.3, 2.2, 30.0)
 			flat = bd.lroof == "flat" or not boxy
-			l_rise = clampf(float(bd.rz) - float(bd.ez), 0.4, 8.0)
 			l_hip = bd.lroof == "hip"
 			var rd := Vector2(float(bd.lrd[0]), float(bd.lrd[1]))
 			if absf(rd.dot(obb.ax)) < 0.7:  # harja lyhyen sivun suuntaan: akselit ristiin (_gable vetää harjan X:n suuntaan)
 				obb = {"center": obb.center, "size": Vector2(obb.size.y, obb.size.x), "angle": float(obb.angle) + PI / 2.0,
 					"ax": obb.ay, "ay": -(obb.ax as Vector2)}
+			l_rise = clampf(Raystaat.laserharja(float(bd.rz) - float(bd.ez), obb.size.y), 0.4, 8.0)
 		elif ridge > 2.0:
 			if flat:
 				wall_h = clampf(ridge - 0.3, 2.2, 30.0)
@@ -5302,7 +5302,7 @@ func _build_buildings() -> void:
 			elif l_hip and laser and not custom and obb.size.x >= obb.size.y:
 				# Aumakatto: kulma laserin harjan noususta (räystään ulottuma 0,5 m kuten _gable).
 				for osa: Dictionary in Raystaat.katot(_raystaat.era(obb.center), pts, obb, top, Raystaat.VALKO, true):
-					runko = osa if not osa.get("siipi", false) else runko
+					runko = osa if not osa.get("siipi", false) and not osa.get("lisa", false) else runko
 					var nousu := rise * float(osa.get("nousu", 1.0))
 					if osa.size.x >= osa.size.y or osa.get("siipi", false):
 						_hip_roof(osa.center, osa.ay, osa.ax, osa.size.x, osa.size.y, top, 0.5, atan2(nousu, osa.size.y / 2.0 + 0.5), roof_col, B.PINTA_PELTIKATTO,
@@ -5311,7 +5311,7 @@ func _build_buildings() -> void:
 						_gable(osa, top, nousu, roof_col, col, mat, roof_mat)
 			else:
 				for osa: Dictionary in Raystaat.katot(_raystaat.era(obb.center), pts, obb, top, Raystaat.VALKO, false, custom):
-					runko = osa if not osa.get("siipi", false) else runko
+					runko = osa if not osa.get("siipi", false) and not osa.get("lisa", false) else runko
 					_gable(osa, top, rise * float(osa.get("nousu", 1.0)), roof_col, col, mat, roof_mat, kind != "shed")
 			if kind == "house" and not station and (hsh / 5) % 4 != 0:
 				# Piippu harjan viereen.
@@ -6018,21 +6018,27 @@ func _hotel_yard() -> void:
 		return
 	var a := Vector2(siitari_park.x, siitari_park.z)
 	var b := Vector2(hotel_door.x, hotel_door.z)
+	# Polku maata pitkin ravintolan päädyn ja kuistin (3 m) ohi, ei kuistin läpi.
+	var so := _siitari_obb()
+	var sax: Vector2 = so.ax
+	var vieri: Vector2 = (so.center as Vector2) + sax * ((so.size as Vector2).x / 2.0 + 4.7)
+	var polku := _smooth_line([vieri + (so.front as Vector2) * ((so.size as Vector2).y / 2.0 + 6.2), vieri, vieri - (so.front as Vector2) * ((so.size as Vector2).y / 2.0), b], 1.5, 2)
 	if not _tree_clear.is_empty():
 		var keep := _drive
 		_drive = _tree_clear  # piirtoapurit kirjoittavat _driveen
 		_drive_poly(_hotel_pts(), 4.0)
-		_drive_seg(a, b, 4.0)
+		for i in polku.size() - 1:
+			_drive_seg(polku[i], polku[i + 1], 4.0)
 		_tree_clear = _drive
 		_drive = keep
-	# Polku 2 m paloina maaston mukaan (pitkä laatta kelluisi rinteessä).
-	var d := b - a
-	var n := maxi(1, ceili(d.length() / 2.0))
-	var yaw := rad_to_deg(atan2(d.x, d.y))
-	for k in n:
-		var q := a + d * ((k + 0.5) / n)
-		B.mesh(self, B.boxm(Vector3(2.2, 0.1, d.length() / n + 0.05)), Vector3(q.x, h(q.x, q.y) + 0.03, q.y),
-			Color(0.3, 0.3, 0.32), Vector3(0, yaw, 0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ribbon(st, polku, 1.1, LIFT_ASPHALT)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _surf_mat("asphalt")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 var _tori := PackedVector2Array()
@@ -6914,14 +6920,14 @@ func _build_amis() -> void:
 				clear_trees_poly(Geometry2D.offset_polygon(poly, 2.5)[0])
 
 
-## Vaalan kirkko Torintien päässä (tie.json keskusta.kirkko; tools/vaala_kirkkotie.py, malli vaala_kirkko.gd).
+## Vaalan kirkko (tie.json keskusta.kirkko; malli vaala_talot.gd kirkko).
 var kirkko_door := Vector3.ZERO  # pääoven edusta
 
 
 func _build_kirkko() -> void:
 	var kd = data.get("keskusta", {}).get("kirkko")
 	if kd != null:
-		kirkko_door = Talot.kirkko(self) if yksi else VaalaKirkko.build(self, kd)
+		kirkko_door = Talot.kirkko(self)
 		# Kirkon ovi (#111 idea 20, main.gd _start_suvivirsi): lauantaiaamuna koulun kevätjuhla, muulloin ovi on lukossa.
 		var kc := Vector2(kd.c[0], kd.c[1]) if kd.has("c") else Vector2(kirkko_door.x, kirkko_door.z)
 		var kout := Vector3(kirkko_door.x - kc.x, 0, kirkko_door.z - kc.y)
@@ -9236,30 +9242,22 @@ func _build_siitari(pts: PackedVector2Array, body: StaticBody3D) -> void:
 		var pxf := Transform3D(pb, Vector3(pq2.x, base + 2.1, pq2.y))
 		_win_frames.append(pxf)
 		pv -= 3.6
-	# Terassi tien puolella: lautakansi, kaide, pöydät ja punaiset aurinkovarjot.
-	var deck_c := c + front * (hy + 2.6) + ax * (-2.5)
-	var deck_y := h(deck_c.x, deck_c.y) + 0.25
-	B.mesh(self, B.boxm(Vector3(14.0, 0.3, 4.6)), Vector3(deck_c.x, deck_y - 0.1, deck_c.y), Color(0.55, 0.42, 0.28), Vector3(0, rad_to_deg(yaw), 0))
-	var tb := StaticBody3D.new()
-	add_child(tb)
-	for s in [-1.0, 1.0]:
-		var rq: Vector2 = deck_c + ax * s * 7.0
-		B.mesh(self, B.boxm(Vector3(0.08, 1.0, 4.6)), Vector3(rq.x, deck_y + 0.5, rq.y), Color(0.3, 0.2, 0.12), Vector3(0, rad_to_deg(yaw), 0))
-	var rf := deck_c + front * 2.3
-	B.mesh(self, B.boxm(Vector3(14.0, 1.0, 0.08)), Vector3(rf.x, deck_y + 0.5, rf.y), Color(0.3, 0.2, 0.12), Vector3(0, rad_to_deg(yaw), 0))
-	var rail := B.box_shape(Vector3(14.0, 1.2, 0.3), Vector3.ZERO)
-	rail.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(rf.x, deck_y + 0.6, rf.y))
-	tb.add_child(rail)
-	for t in 4:
-		var tq := deck_c + ax * (-5.0 + t * 3.3)
-		var tp := Vector3(tq.x, deck_y, tq.y)
-		B.mesh(self, B.cyl(0.45, 0.45, 0.05, 14), tp + Vector3(0, 0.75, 0), Color(0.85, 0.85, 0.82))
-		B.mesh(self, B.cyl(0.04, 0.04, 0.75, 6), tp + Vector3(0, 0.37, 0), Color(0.3, 0.3, 0.3))
-		B.mesh(self, B.cyl(0.02, 0.02, 2.4, 6), tp + Vector3(0, 1.2, 0), Color(0.9, 0.9, 0.9))
-		B.mesh(self, B.cyl(0.05, 1.3, 0.45, 12), tp + Vector3(0, 2.3, 0), Color(0.75, 0.1, 0.1))
-		for cs2 in [-0.7, 0.7]:
-			var ch: Vector3 = tp + Vector3(front.x, 0, front.y) * cs2
-			B.mesh(self, B.boxm(Vector3(0.42, 0.45, 0.42)), ch + Vector3(0, 0.22, 0), Color(0.2, 0.2, 0.22))
+	# Terassi tien puolella (terassi.gd): lautakansi, kaide, muovikalusteet ja punaiset aurinkovarjot; kulkuaukko oven puolella.
+	var deck_c := c + front * (hy + 2.3) + ax * (-2.5)
+	var ter_yaw := atan2(front.x, front.y)
+	var ter_x := Vector2(front.y, -front.x)  # terassin +X
+	var deck_y := -INF
+	for u: float in [-7.0, 0.0, 7.0]:
+		for w: float in [-2.3, 2.3]:
+			var kq := deck_c + ter_x * u + front * w
+			deck_y = maxf(deck_y, h(kq.x, kq.y) + 0.16)
+	var maa := func(q: Vector2) -> float:
+		var mq := deck_c + ter_x * q.x + front * q.y
+		return h(mq.x, mq.y) - deck_y
+	var ter := Terassi.rakenna(Vector2(14.0, 4.6), maa, 1.0 if ter_x.dot(ax) > 0.0 else -1.0)
+	ter.position = Vector3(deck_c.x, deck_y, deck_c.y)
+	ter.rotation.y = ter_yaw
+	add_child(ter)
 	# Mopon paikka oven edessä pysäköintipaikan reunassa.
 	var pq := c + ax * (hx + 5.0) + front * (hy - 1.0)
 	siitari_park = Vector3(pq.x, h(pq.x, pq.y), pq.y)
