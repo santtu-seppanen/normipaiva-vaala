@@ -9,6 +9,7 @@ extends RefCounted
 ## Tasot: juhannuskorkissa keltainen aurinkokehä ja JUHANNUS, virhepainoksessa painatus on siirtynyt, ylösalaisin ja
 ## väärän värinen (haalea haamu oikealla paikalla).
 
+const B := preload("res://scripts/build.gd")
 const Korkit := preload("res://scripts/korkit.gd")
 
 const GOLD := Color(0.82, 0.66, 0.3)
@@ -58,20 +59,15 @@ const DESIGN := {
 		"keski_reuna": Color.BLACK, "luokka": "", "tunnus": "mm", "tyyli": "bold", "kulunut": 0.1},
 }
 
-static var _bold: SystemFont
-static var _script: SystemFont
+static var _bold: Font
+static var _script: Font
 
 
 static func _fonts() -> void:
 	if _bold != null:
 		return
-	_bold = SystemFont.new()
-	_bold.font_names = PackedStringArray(["Arial Black", "Impact", "Helvetica Neue", "Arial", "DejaVu Sans"])
-	_bold.font_weight = 900
-	_script = SystemFont.new()
-	_script.font_names = PackedStringArray(["Brush Script MT", "Segoe Script", "Snell Roundhand", "Lobster", "DejaVu Serif"])
-	_script.font_weight = 700
-	_script.font_italic = true
+	_bold = B.sys_font(PackedStringArray(["Arial Black", "Impact", "Helvetica Neue", "Arial"]), 900)
+	_script = B.sys_font(PackedStringArray(["Brush Script MT", "Segoe Script", "Snell Roundhand", "Lobster"]), 700, true)
 
 
 ## Helman (rihlattu metallikylki) väri: korkkiläpsyn 3D-korkin kylki.

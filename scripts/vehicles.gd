@@ -861,8 +861,9 @@ static func istuta(ch: Node3D, malli: String, paikka: String) -> void:
 
 
 ## Käden vinous kehän poikki (rad). Loivempi ote (0,12–0,7) vie ranteen rajalleen: nivelrajoitin nostaa silloin kyynärpään ylös ja
-## käsi irtoaa kehältä jopa 12 cm. Testi: ratti_kuvat --osa=mitta (kaikki autot, kuskit ja ratin kulmat).
-const RATTIOTE_VINO := 1.0
+## käsi irtoaa kehältä jopa 12 cm. Arvolla 1,0 rajoitin kiersi vielä Volvon rallikuskin kyynärpäätä 62°, kun ratti oli käännettynä.
+## Testi: ratti_kuvat --osa=mitta (kaikki autot, kuskit ja ratin kulmat).
+const RATTIOTE_VINO := 1.2
 
 
 ## Kädet ratin kehälle kello 9 ja 3 (hieman ylempänä): sormet kehän ympäri (Ote.tartu, kehän paksuus 25 mm), kämmen painaa ulkoa
@@ -878,10 +879,28 @@ static func kadet_rattiin(ch: Node3D, hub: Vector3, r: float, kulma := 0.0, keha
 		var ulos := (Vector3.RIGHT * sx * cos(0.25) + ylos * sin(0.25)).rotated(akseli.normalized(), kulma)
 		var ote := hub + ulos * r
 		var olka: Vector3 = ch.transform * ch.bone_position("upperarm" + lr)
-		var kyynar := (olka + ote) / 2.0 + Vector3(sx * 0.2, -0.25, 0.05)
+		var kyynar := (olka + ote) / 2.0 + Vector3(sx * 0.35, -0.25, 0.05)
 		ch.ik_sarana["arm" + lr] = 1.0  # olkavarren kierto mutkan mukaan: muuten nivelrajat löysivät välillä ratkaisun, jossa käsi irtosi kehältä
 		Ote.tartu(ch, lr, keha, inv * ote, inv.basis * akseli.cross(ulos), inv.basis * (-ulos * 0.8 - akseli * 0.6),
 			inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar, {"oblique": RATTIOTE_VINO})
+
+
+## Auto rinteeseen: korkeus ja kallistus maanpinnasta pyörien kohdalta (muuten vaakasuoran auton perä tai keula jää ilmaan).
+## p = keskikohta vanhemman kehyksessä (x ja z), yaw = suunta (keula -Z), h = maanpinnan korkeus func(x, z) -> float,
+## etu, taka ja puoli = akselien etäisyys keskikohdasta ja raideväli / 2.
+static func maan_mukaan(auto: Node3D, p: Vector3, yaw: float, h: Callable, etu := 1.4, taka := 1.4, puoli := 0.73) -> void:
+	var eteen := Vector3(-sin(yaw), 0, -cos(yaw))
+	var oikea := Vector3(cos(yaw), 0, -sin(yaw))
+	var maa := func(e: float, o: float) -> Vector3:
+		var q := Vector3(p.x, 0, p.z) + eteen * e + oikea * o
+		return Vector3(q.x, h.call(q.x, q.z), q.z)
+	var ev: Vector3 = maa.call(etu, -puoli)
+	var eo: Vector3 = maa.call(etu, puoli)
+	var tv: Vector3 = maa.call(-taka, -puoli)
+	var to: Vector3 = maa.call(-taka, puoli)
+	var z := ((tv + to) - (ev + eo)).normalized()
+	var y := z.cross((eo + to) - (ev + tv)).normalized()
+	auto.transform = Transform3D(Basis(y.cross(z), y, z), ((ev + eo) / 2.0).lerp((tv + to) / 2.0, etu / (etu + taka)))
 
 
 ## Ison auton ohjauspyörä: kehä (keskisäde r), napa, puolat ja ohjausakseli eteen alas (pituus akseli).

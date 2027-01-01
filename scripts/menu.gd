@@ -5,6 +5,7 @@ extends CanvasLayer
 const SAVE_PATH := "user://normipaiva.cfg"  # automaattitallennus (Jatka peliä)
 const SLOTS_N := 5  # omat tallennuspaikat automaattitallennuksen lisäksi: user://tallennus_<n>.cfg
 const YELLOW := Color(1.0, 0.8, 0.1)
+const B := preload("res://scripts/build.gd")
 const Tyyli := preload("res://scripts/valinta_tyyli.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Saappaat := preload("res://scripts/kumisaappaat.gd")
@@ -800,10 +801,7 @@ func _lankku(sivu: float) -> StyleBox:
 
 func _title(text: String, sub: String) -> void:
 	var t := _label(text, 64, YELLOW)
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Impact", "Arial Black", "Helvetica Neue"])
-	f.font_weight = 900
-	t.add_theme_font_override("font", f)
+	t.add_theme_font_override("font", B.sys_font(PackedStringArray(["Impact", "Arial Black", "Helvetica Neue"]), 900))
 	t.add_theme_constant_override("outline_size", 12)
 	_box.add_child(t)
 	if sub != "":
