@@ -869,86 +869,10 @@ func _fit_hands() -> void:
 		var g: Node3D = m[0]
 		if not c.has_meta("hihna"):
 			c.set_meta("hihna", true)
-			_hihna(c, g)
+			Soittimet.hihna(c, g)
 		var inv := c.global_transform.affine_inverse()
 		var k := inv * g.global_transform
 		var p := k * Vector3(-0.5 if m[1] else -0.41, 0.0, -0.022)
 		var ylos := Vector3(0, 0.92, 0.38).normalized()
 		Ote.tartu(c, "_l", 0.024, p, (k.basis * Vector3(-1, 0, 0)).normalized(), ylos, Vector3(0, 0.38, -0.92).normalized(), p + Vector3(-0.05, -0.4, 0.25))
 		c.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", k * Vector3(0.11, 0.06, -0.075), k * Vector3(0.42, 0.1, 0.22))
-
-
-## Olkahihna kireänä: vartalon leikkaus tasossa, joka kulkee kitaran sarven, vasemman olan ja hihnatapin kautta, ja leikkauksen
-## kupera peite sarvesta olan yli selän takaa tappiin.
-func _hihna(c: Node3D, g: Node3D) -> void:
-	var inv := c.global_transform.affine_inverse()
-	var pts := Pose.limb_points(c, c, ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"], 1, null, null, true)
-	if pts.is_empty():
-		return
-	var k := inv * g.global_transform
-	var a := k * Vector3(-0.205, 0.115, 0)
-	var b := k * Vector3(0.2, 0, 0)
-	var ola: Vector3 = c.bone_position("upperarm_l")
-	var o := Vector3(ola.x * 0.55, ola.y + 0.06, ola.z)
-	var n := (o - a).cross(b - a).normalized()
-	var u := (o - (a + b) * 0.5).normalized()
-	var v := n.cross(u)
-	var taso := PackedVector2Array([Vector2.ZERO, Vector2((b - a).dot(u), (b - a).dot(v))])
-	for q in pts:
-		var d := q - a
-		if absf(d.dot(n)) < 0.028:
-			taso.append(Vector2(d.dot(u), d.dot(v)))
-	var peite := Geometry2D.convex_hull(taso)
-	peite.resize(peite.size() - 1)  # viimeinen piste toistaa ensimmäisen
-	var ia := 0
-	var ib := 0
-	for i in peite.size():
-		if peite[i].distance_to(taso[0]) < peite[ia].distance_to(taso[0]):
-			ia = i
-		if peite[i].distance_to(taso[1]) < peite[ib].distance_to(taso[1]):
-			ib = i
-	var olka := Vector2((o - a).dot(u), (o - a).dot(v))
-	var polku := PackedVector2Array()
-	for suunta: int in [1, -1]:  # se kierto, joka kulkee olan kautta
-		polku = PackedVector2Array([peite[ia]])
-		var lahin := INF
-		var i := ia
-		while i != ib and polku.size() <= peite.size():
-			i = posmod(i + suunta, peite.size())
-			lahin = minf(lahin, Geometry2D.get_closest_point_to_segment(olka, polku[-1], peite[i]).distance_to(olka))
-			polku.append(peite[i])
-		if lahin < 0.08:
-			break
-	var kesk := Vector2.ZERO
-	for q in peite:
-		kesk += q / peite.size()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ed := []
-	for i in polku.size():
-		var d := (polku[mini(i + 1, polku.size() - 1)] - polku[maxi(i - 1, 0)]).normalized()
-		var ulos := Vector2(-d.y, d.x)
-		if ulos.dot(polku[i] - kesk) < 0.0:
-			ulos = -ulos
-		var q := polku[i] + ulos * 0.005
-		var p := a + u * q.x + v * q.y
-		var nn := u * ulos.x + v * ulos.y
-		var nyt := [p - n * 0.024, p + n * 0.024, nn]
-		if i > 0:
-			for t: Array in [[ed[0], ed[2]], [ed[1], ed[2]], [nyt[0], nn], [nyt[0], nn], [ed[1], ed[2]], [nyt[1], nn]]:
-				st.set_normal(t[1])
-				st.add_vertex(t[0])
-		ed = nyt
-	var mi := MeshInstance3D.new()
-	mi.name = "Hihna"
-	mi.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.07, 0.06, 0.06)
-	mat.roughness = 0.7
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = mat
-	var kiinni := BoneAttachment3D.new()
-	kiinni.bone_name = "spine_03"
-	c.skeleton.add_child(kiinni)
-	kiinni.add_child(mi)
-	mi.global_transform = c.global_transform

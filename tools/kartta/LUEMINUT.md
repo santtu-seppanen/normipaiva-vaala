@@ -135,6 +135,12 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
 - **Neittävän kartta 1:1**: `venv/bin/python tools/vaala_bake.py --neittava --cache <välimuisti>` → `assets/vaala/neittava/`
   (sama koodi kuin Vaalan kartalla; mökiltä tietä pitkin rajan B yli, suorakulmio `NEITTAVA_RECT`), lopuksi `puut_teilta.py`.
   Ilman `--yksi`/`--neittava` bake lopettaa: vanha tiivistetty leivonta ja sen skriptit ovat `tools/vanhat/`:ssa.
+- **Vaalan ja Neittävän rantaviivat**: `python3 tools/kartta/vaala_rannat.py` (vain numpy ja scipy, sekunteja; `vaala_bake.py` ajaa sen
+  itse, ja sen voi ajaa uudelleen valmiille `maasto.bin`:lle). Vesi on ruudukossa 4 m:n tarkkuudella ja pohja joka pisteessä 1,2 m pinnan
+  alla, joten rantaviiva seurasi ruutujen kulmia. Skripti laskee sumennetusta vesimaskista rantaviivan, nostaa sen mukaan vesipisteiden
+  pohjaa ja laskee ensimmäisen kuivan pisteen rinteeseen (enintään 3 m). Teiden, talojen, satamien ja puistojen pisteisiin ei kosketa, ja
+  kapeat niemet ja aallonmurtajat säilyvät. Muutokset ovat tiedoston lopussa osassa `RAN1` (`vaala.gd _lue_rannat`). Lavan aidan
+  vesipään ympärillä pohja on 0,8 m pinnan alla, jotta aidan pään voi kiertää kahlaamalla (`kahluu.gd`).
 - **Vaalan kartta 1:1** (kaksi karttaa: Vaalan kartta erikseen, docs/kehitys.md "Vaalan kartta 1:1"):
   `venv/bin/python tools/vaala_bake.py --yksi --cache <välimuisti>` → `assets/vaala/yksi/` (tie.json, maasto.bin, puut.bin).
   Sama aineisto ja koodi kuin yllä, mutta ilman tiivistystä ja siirtoja: kehys on karttakehys, tien näytteet alkavat
@@ -143,7 +149,7 @@ Python-riippuvuudet: `python3 -m venv venv && venv/bin/pip install -r tools/kart
   satama Venesataman laiturille, uiton laituri lähimpään loivaan rantaan Uitontien päästä) ja `puut_teilta.py --yksi`.
   Välimuisti (n. 550 Mt: korkeusmallilehdet, 9 laserlehteä, maastotietokanta, VMI) haetaan ajossa itsestään
   Kapsista, Funetista ja Luken palvelusta. OSM-pisteet, joita reitti.json ei sisällä (apteekki, laiturit, aseman laituri),
-  ovat `vaala_yksi.py`:ssä lat/lon-vakioina OSM-tunnisteineen. Uusi lähtö: aja bake uudelleen (`vaala_yksi.py` ei ole toistettava).
+  ovat `vaala_yksi.py`:ssä lat/lon-vakioina OSM-tunnisteineen. Lopuksi `vaala_rannat.py` loiventaa rannat (ks. alla). Uusi lähtö: aja bake uudelleen (`vaala_yksi.py` ei ole toistettava).
   Lopuksi talojen katot (tie.json "buildings"; ajetaan jokaisen leivonnan jälkeen, koska bake kirjoittaa talot uudelleen):
   `venv/bin/python tools/vaala_katot.py --cache <välimuisti>` (laser 2011, ruudut R4334E1, R4334E3, R4333F2 ja R4333F4:
   räystäs `ez`, harja `rz` N2000-metreinä, kattotyyppi `lroof` flat/gable/hip/unknown ja harjan suunta `lrd`;
@@ -314,6 +320,10 @@ latvoja ei voi tunnistaa, joten puut sijoitetaan 6 m lohkoittain latvusmallin ko
 laji arvioidaan pituudesta (Luken VMI-lajiaineistoa ei haettu). Laser kuvaa vuotta 2020: 2000-luvun talot on pudotettu
 OSM:n `start_date`-tiedolla (`DROP`), mutta 90-luvun jälkeisiä lisäosia ei voi erottaa laserista.
 
+Paloasema (OSM 150785257, 2026-12-29): laserpisteistä (Q5214D4) kaksi tasoa, matala pääosa 32,4 m ja korkea takaosa 35,9 m kartan
+nollasta (N2000 − 155 m); alapiha 15,5 m ja yläpiha 25,5 m. 2020 pääosan päällä on loiva pulpettikatto (32,3–34,1 m), jota ilmakuvissa
+1974 ja 1987 ei ole, joten pelissä on tasakatto. Tasot ja alapihan monikulmio (`Ilmakuva 1987`, `Ilmakuva2021`) ovat `scripts/paloasema.gd`:ssä.
+
 Tuotos: maanpinta 4 m ruudukkona (`h`, metrejä alueen alimmasta kohdasta, N2000-taso `base_n2000`), tiet, rakennukset,
 alueet (kentät, nurmet, metsät), aidat ja portit. 90-luvun tila: `DROP` (Kasarmi 5, 1998) ja `start_date` > 1999 pois.
 
@@ -349,7 +359,8 @@ torni (x 23–27, z 12,7–16,3): runko 15 m ja harja 16,2 m (laser 16–17 m, 1
 Korkeudet MML:n laserkeilauksesta 2022 (sama ruutu R4334E3): koko keskustan ruudukko 1 m (x 7500–8600, z −6600…−5200),
 ei-maapisteiden maksimi miinus maan minimi, ja talokohtaiset ruudukot OSM-pohjan pisimmän sivun kehyksessä (työkalut
 scratchpadissa, eivät repossa; tulokset koodin kommenteissa). Kirkko: länsisiipi 3,6 m, kirkkosali 5→7,4 m, sali 5,6 m,
-kellotorni n. 20 m. Terveyskeskus 3–5 m. Alatalo räystäs 10 / harja 13 m. Urheilutalo sali 9–11 m, matalat osat 4–7 m.
+kellotorni n. 20 m. Terveyskeskus 3–5 m (pohja OSM way 508411673, haettu 2026-12-29: sama ääriviiva kuin maastokartassa 1996, lehti 342310, joten koko
+talo on 90-luvulta; maa laskee pohjan matkalla lounaaseen 2,8 m). Alatalo räystäs 10 / harja 13 m. Urheilutalo sali 9–11 m, matalat osat 4–7 m.
 Vesitorni 17–18 m (keskipiste 8062,5 / −5808). Vaalantie 3: räystäs 4,6 / harja 7,8, torni 8–9 m. K-Rauta (ei OSM:ssä):
 halli tien suuntaisessa kehyksessä (O 7800 / −5730, ax 0,897 / −0,441) u 7–49, v 24–48, 6–7 m. Paikat: Commons-kuvien
 {{Location}}-kamerapisteet (Vaalantie 3 ja 4, 19, Kolehmaisentie 1) ja OSM:n osoitteet.
@@ -439,6 +450,10 @@ leipoo kaiken:
 | Pellot, suot, vedet, pihat, rakennukset, sivutiet | MML maastotietokanta R4334R, R5111L, R5112L (shp) |
 | Puut ja talojen korkeudet | MML laserkeilaus 2022 (Terratec Vaala, harvennettu): R4334E3, R4334G1, R4334G3, R5111B4, R5112A1, R5112A3 |
 | Puulajit | Luke VMI 2023 |
+
+Vaalan hautausmaan kappeli (`ralli_kappeli.gd`, OSM 178199668, alue 178199718): harja 7,98 m, lappeen kaltevuus 52,2° ja kuistin harja
+6,98 m sovitettu laserista 2022 (R4334G1, jäännöksen mediaani 7 cm), siipi noin 3,5 m; hautakivirivit, hiekkapiha, ajotie ja
+parkkipaikka luettu ortokuvasta 2010 (`orto/etrs-tm35fin/mara_v_25000_50/2010/R43/10m/1/R4334G.jp2`, Kapsi).
 
 `maasto.bin`: otsikko RAL1 ja viisi zlib-osaa (korkeudet 2 cm:n eroina, maankäyttö, tarkan alueen maski, kaukokorkeudet ja -maankäyttö).
 Pelin Vaalantie päättyy reitin näytteeseen 157 (`ralli_maailma.gd VAALAN_TIE_LOPPU`): jos Vaalan kartta leivotaan uudelleen, tarkista se.

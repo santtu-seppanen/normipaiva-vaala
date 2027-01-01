@@ -36,6 +36,7 @@ import numpy as np  # noqa: E402
 import tarkka as T  # noqa: E402
 import vaala_tarkka as VT  # noqa: E402
 import puut_teilta as PT  # noqa: E402
+import vaala_rannat as VR  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vaala_lava as VL  # noqa: E402
 import vaala_warp as VW  # noqa: E402
@@ -1493,3 +1494,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    VR.lisaa(OUT_BIN)  # rantaviivan nostot tiedoston loppuun (viimeisenä: main kirjoittaa maaston useaan kertaan)

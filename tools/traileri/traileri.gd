@@ -548,8 +548,8 @@ func _vaala() -> void:
 	_cap("OULUJÄRVEN LAVA")
 	var lc: Vector3 = vl.lava_center
 	var lo: Vector3 = vl.lava_out
-	await _fly(_wv(vl, lc + lo * 40.0 + lo.cross(Vector3.UP) * 15.0, 12.0), _wv(vl, lc + lo * 22.0 - lo.cross(Vector3.UP) * 6.0, 3.0),
-		_wv(vl, lc, 2.0), _wv(vl, lc, 2.5), 3.4, "lava")
+	await _fly(_wv(vl, lc + lo * 46.0 + lo.cross(Vector3.UP) * 15.0, 12.0), _wv(vl, lc + lo * 36.0 - lo.cross(Vector3.UP) * 8.0, 3.0),
+		_wv(vl, lc + lo * 18.0, 2.0), _wv(vl, lc + lo * 18.0, 2.5), 3.4, "lava")
 	_cap("")
 
 

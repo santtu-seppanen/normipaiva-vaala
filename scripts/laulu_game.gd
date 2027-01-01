@@ -41,6 +41,7 @@ var biisi := {}  # oulujarvibiisit.gd SONGS-rivi: karaoke, laulu, lines, savel
 var lava: Node3D  # sali, jolla on laulu_paikka(), hurma ja yleiso_mukana(), tai null
 var paikka := {}  # lava.laulu_paikka(): laulaja, kohta, katto, kuva, sali, spotti, ruutu, huuto
 var laulaja: Node3D  # ilman lavaa: hahmo, jonka suu liikkuu
+var vuorossa: Array = []  # lavalla säkeistöä laulavat hahmot (tuparit: Joni, Esa tai kaikki); tyhjä = lavan kävelijä
 var score := 0.0
 
 var _n: Array = []  # nuotit: {t, e, a, b, text, rivi, sae}
@@ -438,13 +439,10 @@ func _nayta(delta: float) -> void:
 	_jalki.append([_t, _aani, _q if _laulaa else -1.0])
 	while not _jalki.is_empty() and _t - float(_jalki[0][0]) > 1.3:
 		_jalki.pop_front()
-	var c: Node3D = lava.walker._body if lava != null else laulaja
-	var il: Node = c.get("ilmeet") if is_instance_valid(c) else null
-	if il != null and _laulaa:
-		il.puhu(0.12)
-		for k: Node3D in paikka.get("kuoro", []):  # duetto: Helena laulaa mukana
+	if _laulaa:
+		for k in _laulavat():
 			if is_instance_valid(k) and k.get("ilmeet") != null:
-				k.ilmeet.puhu(0.12)
+				k.ilmeet.puhu(maxf(0.12, delta * 2.0))  # yli seuraavan ruudun myös hitaalla koneella
 	for n: Dictionary in _n:
 		if _t < float(n.e) + 0.3:
 			if int(n.rivi) != _rivi:
@@ -453,6 +451,13 @@ func _nayta(delta: float) -> void:
 			break
 	_kuvaa(delta)
 	_ui.queue_redraw()
+
+
+## Hahmot, joiden suu liikkuu nyt (kasvot: ilmeet.gd): säkeistön laulajat, muuten lavan kävelijä ja duetossa Helena.
+func _laulavat() -> Array:
+	if not vuorossa.is_empty():
+		return vuorossa
+	return [laulaja] if lava == null else [lava.walker._body] + paikka.get("kuoro", [])
 
 
 ## Kuva: laulaja viistosti edestä (kasvot kaistan yläpuolella), alkusoiton ja hurmoksen alun ajan laulajan takaa saliin.

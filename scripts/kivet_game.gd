@@ -382,6 +382,11 @@ func _paivita_kohde() -> void:
 			Kivi.korosta(_kivet[_kohde].n, 1.0)
 
 
+## Hitaalla koneella (alle 20 ruutua/s) peli hidastuu: muuten tartunta (0,14 s) menisi ruutujen välissä ohi ja käsi jäisi kivestä.
+func _process(delta: float) -> void:
+	super(minf(delta, 0.05))
+
+
 func _tick(delta: float) -> void:
 	_vt += delta
 	_paivita_kohde()

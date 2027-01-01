@@ -10,6 +10,11 @@ const B := preload("res://scripts/build.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 
+const K := preload("res://scripts/kalusteet.gd")
+const S := preload("res://scripts/sisustus.gd")
+const Muoto := preload("res://scripts/muoto.gd")
+const Keikka := preload("res://scripts/keikkakamat.gd")
+
 const WOOD := Color(0.55, 0.38, 0.22)
 
 
@@ -62,12 +67,94 @@ static func seat(h: Node3D, look: Dictionary, at: Vector3, face: Vector3, lift :
 ## Jakkara istuvan hahmon alle: kansi pakaroiden kohdalla (lantion luu noin 10 cm istuinpinnan yllä), mitattu hahmosta.
 static func stool(h: Node3D, c: Node3D, at: Vector3) -> void:
 	var sh: float = h.to_local(c.to_global(c.bone_position("pelvis"))).y - 0.1
-	B.mesh(h, B.cyl(0.19, 0.19, 0.05, 16), Vector3(at.x, sh - 0.025, at.z), WOOD.lightened(0.1))
-	for k in 3:
-		var a := TAU * k / 3.0
-		B.mesh(h, B.cyl(0.018, 0.022, sh - 0.05, 6), Vector3(at.x + cos(a) * 0.13, (sh - 0.05) / 2.0, at.z + sin(a) * 0.13),
-			WOOD.darkened(0.2))
-	set_layers(h)
+	jakkara(h, at, sh)
+
+
+## Iltakisojen valot: kattolamppu (set_lit) ja pelin oma pöytälamppu (null = ei ole). OpenGL:llä (selain) varjostava kattolamppu näkyy
+## kirkkaampana (rasvanappi_hall.gd VARJOVALO_GL), joten molemmat himmennetään, jotta liina ja huopa eivät pala puhki. gl = lampun voima silloin.
+static func iltavalot(h: Node3D, lamp: OmniLight3D = null, gl := 0.0) -> void:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		return
+	h.set_lit(0.72)
+	if lamp:
+		lamp.light_energy = gl
+
+
+## Naisen keittiön jakkara (kalusteet.gd) istuinkorkeudelle sh.
+static func jakkara(h: Node3D, at: Vector3, sh: float) -> Node3D:
+	var j := K.jakkara(WOOD.lightened(0.1), false)
+	j.position = Vector3(at.x, 0, at.z)
+	j.scale.y = sh / K.JK_KORKEUS
+	h.add_child(j)
+	set_layers(j)
+	return j
+
+
+## Karaokelaitteet: televisio pyörillä kulkevassa tv-tasossa, hyllyllä karaokesoitin ja kasetit. Juuri lattialla, etu +Z. Kuvaruutu on
+## sininen (Label3D sen eteen kohtaan RUUTU).
+const VAUNU_Y := 0.50  # tason kansi
+const RUUTU := Vector3(0, 0.793, 0.060)
+
+
+static func karaoketelevisio() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Karaoketelevisio"
+	var puu := Color(0.24, 0.15, 0.10)
+	S.puu(n, Vector3(0.74, 0.022, 0.46), Vector3(0, VAUNU_Y - 0.011, -0.19), puu)
+	S.puu(n, Vector3(0.70, 0.018, 0.44), Vector3(0, 0.27, -0.19), puu)
+	S.puu(n, Vector3(0.74, 0.022, 0.46), Vector3(0, 0.081, -0.19), puu)
+	S.puu(n, Vector3(0.70, 0.40, 0.008), Vector3(0, 0.29, -0.405), puu.darkened(0.2))
+	for sx: float in [-1.0, 1.0]:
+		S.puu(n, Vector3(0.02, 0.41, 0.45), Vector3(sx * 0.36, 0.285, -0.19), puu)
+		for z: float in [-0.36, -0.01]:  # kalustepyörät haarukoineen
+			S.laatikko(n, Vector3(0.026, 0.022, 0.034), Vector3(sx * 0.31, 0.060, z), K.rosteri())
+			S.osa(n, B.cyl(0.024, 0.024, 0.018, 18), Vector3(sx * 0.31, 0.024, z), K.emali(Color(0.05, 0.05, 0.055)), Vector3(0, 0, 90))
+	var tv := S.televisio()
+	tv.position = Vector3(0, VAUNU_Y, 0.03)
+	n.add_child(tv)
+	(tv.get_node("Kuvaruutu") as Node3D).visible = false  # tilalla päällä oleva sininen ruutu
+	var kuva := Muoto.new()  # kupera kuvaruutu: pyöristetty suorakaide, joka täyttää kehyksen aukon
+	var renkaat: Array = []
+	for i in 8:
+		var k := 1.0 - i / 7.2
+		renkaat.append(Muoto.soikio(Vector3(0, VAUNU_Y + 0.293, 0.034 + 0.021 * (1.0 - k * k)), Vector3(0.262 * k, 0, 0), Vector3(0, 0.208 * k, 0), 48, lerpf(2.6, 9.0, k)))
+	kuva.loft(renkaat, K.hehku(Color(0.05, 0.14, 0.62), 0.9), true, 60.0)
+	kuva.solmu(n, "Kuva")
+	var e := S.Era.new()
+	var musta := Color(0.06, 0.06, 0.065)
+	# Karaokesoitin (kasettipesä, näyttö, säätimet ja mikrofoniliitäntä) keskihyllyllä ja kasetit alahyllyllä.
+	e.laatikko(Vector3(0.43, 0.10, 0.30), Vector3(-0.08, 0.331, -0.17), musta)
+	e.laatikko(Vector3(0.43, 0.014, 0.004), Vector3(-0.08, 0.374, -0.019), Color(0.5, 0.5, 0.53))
+	e.laatikko(Vector3(0.19, 0.036, 0.004), Vector3(-0.17, 0.344, -0.019), Color(0.02, 0.02, 0.022))
+	e.laatikko(Vector3(0.10, 0.022, 0.004), Vector3(0.0, 0.346, -0.019), Color(0.10, 0.62, 0.50))
+	for i in 5:
+		e.lierio(0.009, 0.010, 0.012, Vector3(-0.25 + i * 0.034, 0.302, -0.014), Color(0.72, 0.72, 0.75), Vector3(90, 0, 0), 14)
+	for i in 2:
+		e.lierio(0.008, 0.008, 0.006, Vector3(0.05 + i * 0.03, 0.302, -0.018), Color(0.62, 0.60, 0.55), Vector3(90, 0, 0), 14)
+	var kannet := [Color(0.75, 0.15, 0.2), Color(0.9, 0.75, 0.2), Color(0.2, 0.35, 0.7), Color(0.85, 0.85, 0.82), Color(0.2, 0.5, 0.3), Color(0.55, 0.25, 0.55)]
+	for i in 9:  # videokasetit selät eteenpäin
+		var x := -0.30 + i * 0.030
+		e.laatikko(Vector3(0.027, 0.14 if i % 4 else 0.13, 0.11), Vector3(x, 0.092 + (0.07 if i % 4 else 0.065), -0.05), musta)
+		e.laatikko(Vector3(0.022, 0.10, 0.002), Vector3(x, 0.165, 0.006), kannet[i % kannet.size()])
+	e.valmis(n, "Laitteet")
+	return n
+
+
+## Laulumikki jalustalla (keikkakamat.gd) laulajan edessä: mikki kohti laulajaa (-Z), johto lattiaa pitkin kohtaan perille
+## (jalustan kehyksessä, hallin suunnat). h = mikin korkeus.
+static func mikki(h: float, perille: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Mikkiteline"
+	var m := Keikka.mikki(h)
+	m.rotation.y = PI
+	n.add_child(m)
+	var a: Vector3 = m.transform * (m.get_meta("portit").xlr as Transform3D).origin
+	var j := Muoto.new()
+	j.putki([a, a + Vector3(0.0, -0.05, 0.045), Vector3(0.028, h * 0.78, 0.035), Vector3(-0.022, h * 0.45, 0.026), Vector3(0.024, h * 0.18, 0.026), Vector3(0.0, 0.05, 0.10),
+		Vector3(-0.08, 0.006, 0.17), Vector3(-0.30, 0.005, 0.06), perille * 0.45 + Vector3(-0.10, 0.005, 0.06), perille * 0.8 + Vector3(0.05, 0.005, 0.10), perille],
+		0.0034, K.emali(Color(0.04, 0.04, 0.045)), 7, 6)
+	j.solmu(n, "Johto")
+	return n
 
 
 ## Seisova hahmo kohdassa at kasvot suuntaan face.

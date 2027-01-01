@@ -492,8 +492,14 @@ func _laulaja(teksti: String) -> void:
 			continue
 		var kuka: String = LAULAJAT[i]
 		var c := {"joni": si.lavalla[0], "esa": si.lavalla[1], "pelaaja": si.walker._body}
+		var laulavat: Array = []
 		for id: String in c:
-			c[id].play("Idle_Talking" if kuka in [id, "kaikki"] else "Idle", 0.3)
+			var laulaa: bool = kuka in [id, "kaikki"]
+			c[id].play("Idle_Talking" if laulaa else "Idle", 0.3)
+			if laulaa:
+				laulavat.append(c[id])
+		if is_instance_valid(peli) and is_instance_valid(peli.laulu):
+			peli.laulu.vuorossa = laulavat
 		return
 
 

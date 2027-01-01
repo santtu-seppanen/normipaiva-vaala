@@ -150,7 +150,7 @@ func _build() -> void:
 		"metsa": {"n": 90, "osuudet": Vector3(0.75, 0.1, 0.15), "h": Vector2(8, 14)},
 		"puut": [[-13.8, -2.4, 11.0, Forest.PINE], [-9.4, -4.8, 12.0, Forest.PINE], [1.6, -5.4, 10.0, Forest.PINE], [14.5, -5.4, 11.0, Forest.PINE], [14.7, 1.2, 10.0, Forest.BIRCH],
 			[-14.6, 1.6, 10.0, Forest.BIRCH]],
-		"ruoho": 14.0, "ruoho_h": 0.1, "kukat": [["kakkara", Rect2(-14, -5.5, 28, 13), 70], ["horsma", Rect2(-14, -5.5, 28, 13), 50]], "kivet": 40, "varvut": 1300})
+		"ruoho": 14.0, "ruoho_h": 0.1, "kukat": [["kakkara", Rect2(-14, -5.5, 28, 13), 70], ["horsma", Rect2(-14, -5.5, 28, 13), 50]], "kivet": 40})
 	RetkiMaasto.tieviivat(self, -36.0, 36.0, 8.8, 3.2)
 	for i in 34:  # kivikkoranta
 		var r := 0.16 + fposmod(i * 0.173, 0.3)

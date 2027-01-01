@@ -17,7 +17,7 @@ const Forest := preload("res://scripts/forest.gd")
 
 const TAKA := 110.0  # maisemaa lähtöpisteen takana
 const VESI_Y := -2.3
-const NURMI := [Color(0.31, 0.44, 0.17), Color(0.4, 0.51, 0.21), 0.0]
+const NURMI := [Color(0.29, 0.37, 0.16), Color(0.39, 0.45, 0.2), 0.0]
 const METSANPOHJA := [Color(0.24, 0.29, 0.13), Color(0.34, 0.34, 0.18), 0.0]
 const PELTO := [Color(0.62, 0.55, 0.24), Color(0.8, 0.7, 0.36), 0.0]
 const SORA := [Color(0.4, 0.37, 0.32), Color(0.58, 0.54, 0.47), 1.0]
@@ -178,7 +178,7 @@ func _maa() -> void:
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = B.shader_mat("res://shaders/ground_blend.gdshader")
+	mi.material_override = B.maa_mat("res://shaders/ground_blend.gdshader")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 

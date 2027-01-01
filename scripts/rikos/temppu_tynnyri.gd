@@ -11,6 +11,7 @@ extends RefCounted
 ## Linjan kehys (kartan kehys = Neittävän vaala.gd-solmun paikallinen): s = matka harjalta alas (m), x = sivuun,
 ## + = kuvassa oikealle, kun katsotaan alhaalta ylös (Sepin suunta). Tynnyrin pää (suu) on +x-puolella.
 
+const Maisema := preload("res://scripts/keisarin_maisema.gd")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -173,15 +174,7 @@ func _tynnyri(parent: Node3D) -> Node3D:
 func _kanto(parent: Node3D, r: float) -> Node3D:
 	var n := Node3D.new()
 	parent.add_child(n)
-	var kaarna := Color(0.27, 0.2, 0.14)
-	B.mesh(n, B.cyl(r * 0.9, r * 1.1, 0.4, 12), Vector3(0, 0.16, 0), kaarna)
-	B.mesh(n, B.cyl(r * 0.84, r * 0.84, 0.012, 12), Vector3(0, 0.362, 0), Color(0.84, 0.7, 0.44))  # tuore sahauspinta
-	B.mesh(n, B.cyl(r * 0.55, r * 0.55, 0.013, 10), Vector3(0.02, 0.363, 0.01), Color(0.76, 0.6, 0.35))  # vuosirenkaat
-	B.mesh(n, B.cyl(r * 0.22, r * 0.22, 0.014, 8), Vector3(0.03, 0.364, 0.015), Color(0.6, 0.42, 0.24))  # sydänpuu
-	for i in 4:
-		var a := TAU * i / 4.0 + 0.5
-		B.mesh(n, B.boxm(Vector3(r * 0.9, 0.12, 0.1)), Vector3(cos(a) * r * 1.05, 0.03, sin(a) * r * 1.05), kaarna.darkened(0.1),
-			Vector3(0, -rad_to_deg(a), -22))  # juurenniska
+	Maisema.kanto(n, r, int(r * 100.0))
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var sh := CylinderShape3D.new()
@@ -197,13 +190,7 @@ func _kanto(parent: Node3D, r: float) -> Node3D:
 func _kivi(parent: Node3D, r: float) -> Node3D:
 	var n := Node3D.new()
 	parent.add_child(n)
-	var harmaa := Color(0.5, 0.5, 0.48)
-	var a := B.mesh(n, B.sphere(r, 10), Vector3(0, r * 0.3, 0), harmaa)
-	a.scale = Vector3(1.0, 0.7, 0.85)
-	var b := B.mesh(n, B.sphere(r * 0.62, 8), Vector3(r * 0.45, r * 0.22, r * 0.3), harmaa.darkened(0.12))
-	b.scale = Vector3(1.0, 0.75, 1.1)
-	var c := B.mesh(n, B.sphere(r * 0.45, 8), Vector3(-r * 0.2, r * 0.62, -r * 0.1), Color(0.42, 0.5, 0.33))  # sammal
-	c.scale = Vector3(1.2, 0.3, 1.0)
+	Maisema.kivi(n, r, int(r * 100.0))
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var sh := SphereShape3D.new()

@@ -2,7 +2,7 @@ extends Node
 ## Vaalan talojen katot laserista (V-99; tools/vaala_katot.py: lroof, ez, rz, lrd ja väri rc). Keskusta neljästä suunnasta
 ## ylhäältä ja kaksi esimerkkiä jokaisesta kattotyypistä läheltä (isoimmat pohjat): aumakatto, harjakatto ja tasakatto.
 ## Laskee myös puut, joiden runko on talon pohjan sisällä (tools/kartta/puut_teilta.py poistaa ne): yksikin on vika.
-## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava]
+## Ajo: tools/testit/aja.sh tscn tools/testit/vaala_katot.tscn [--kartta=neittava] [--talot=<id,id>]
 
 const Ruutu := preload("res://tools/testit/ruutu.gd")
 
@@ -40,12 +40,34 @@ func _kuva(tag: String, mista: Vector3, minne: Vector3) -> void:
 	_mt.set_world(_kartta)
 	_main._env.fog_enabled = false
 	_cam.look_at_from_position(_vl.to_global(mista), _vl.to_global(minne), Vector3.UP)
-	_cam.current = true
-	await Ruutu.kuva(self, "%s/%s.png" % [_out, tag])
+	# Joskus ruutuun jää yksi väri (siitari_yleis 2026-12-29, 2 ajoa kolmesta): kuva otetaan uudelleen, ja lokiin tulee syyn selvitys.
+	for yritys in 3:
+		_cam.current = true
+		await Ruutu.kuva(self, "%s/%s.png" % [_out, tag])
+		if not _yksivarinen("%s/%s.png" % [_out, tag]):
+			break
+		var kam := get_viewport().get_camera_3d()
+		print("KATOT kuva %s yksivärinen, kamera %s %s, kartta näkyy %s, yritys %d" % [tag, kam.get_path() if kam != null else "-",
+			kam.global_position if kam != null else Vector3.ZERO, _vl.is_visible_in_tree(), yritys + 1])
+		if yritys == 2:
+			_vikoja += 1
+			print("TESTI VIKA %s: kuva on yksivärinen" % tag)
 	print("KATOT kuva %s, alue %s, näkyy %s" % [tag, _mt.alue, _vl.is_visible_in_tree()])
 	if not _vl.is_visible_in_tree():
 		_vikoja += 1
 		print("TESTI VIKA %s: kartta on piilossa" % tag)
+	print("KUORMA %s piirtokutsuja %d, kolmioita %d tuhatta" % [tag, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+
+
+func _yksivarinen(polku: String) -> bool:
+	var im := Image.load_from_file(polku)
+	if im == null:
+		return false
+	im.resize(8, 8)
+	for i in 64:
+		if not im.get_pixel(i % 8, i / 8).is_equal_approx(im.get_pixel(0, 0)):
+			return false
+	return true
 
 
 func _aja() -> void:
@@ -70,6 +92,14 @@ func _aja() -> void:
 	_cam.far = 3000.0
 	_cam.fov = 45.0
 	_main.add_child(_cam)
+	for arg in OS.get_cmdline_user_args():  # --talot=<id,id>: vain nämä talot yläviistosta kahdelta puolelta
+		if arg.begins_with("--talot="):
+			for id in arg.trim_prefix("--talot=").split(","):
+				for b: Dictionary in _vl.data.buildings:
+					if int(b.id) == int(id):
+						await _talo(b)
+			get_tree().quit(0)
+			return
 	# Keskusta: Vaalassa K-Marketin ja Siitarin väliltä, Neittävällä kylä Neittäväntien risteyksessä.
 	var k: Vector3 = _vl.siitari_park if _kartta == "vaala" else Vector3(-400, 0, -170)
 	k.y = _vl.h(k.x, k.z)
@@ -92,6 +122,17 @@ func _aja() -> void:
 			await _kuva("%s_%d" % [laji, i], o + Vector3(r * 0.7, r * 0.6, r * 0.7), o)
 	print("TESTI valmis, vikoja %d" % _vikoja)
 	get_tree().quit(1 if _vikoja > 0 else 0)
+
+
+func _talo(b: Dictionary) -> void:
+	var c := Vector2.ZERO
+	for q: Array in b.pts:
+		c += Vector2(q[0], q[1]) / b.pts.size()
+	var o := Vector3(c.x, _vl.h(c.x, c.y) + 3.0, c.y)
+	var r := sqrt(_ala(b)) * 1.5 + 14.0
+	for i in 2:
+		var s := 1.0 - 2.0 * i
+		await _kuva("talo_%d_%d" % [int(b.id), i], o + Vector3(r * 0.7 * s, r * 0.75, r * 0.7 * s), o)
 
 
 func _puut_taloissa() -> void:

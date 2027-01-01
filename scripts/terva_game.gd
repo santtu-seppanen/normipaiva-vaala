@@ -36,9 +36,10 @@ const KASTO := 1.2  # harjan kasto sankoon (s)
 const HUTAISU := 2.3  # tätä nopeampi veto roiskuu (m/s)
 const VALUU := 0.22  # paksu kohta lähtee valumaan tässä ajassa (s)
 ## Otteet: [kierto, kyynärpään suunta] (haettu testillä: terva_peli.tscn --osa=ote ja --osa=kastohaku, ei nivelrajauksia).
-const VARSI_OTE := [0.0, Vector3(1.0, 0.2, 0.1)]
+const VARSI_OTE := [0.3, Vector3(1.0, 0.0, 0.1)]
 const SANKA_OTE := [5.236, Vector3(0.9, -0.4, 0.2)]
 const SEURAA := 0.9  # näin suuren osan kyynärvarren kulmasta harja kääntyy mukana
+const VARTALO_SIVUUN := 0.08  # m
 const LAHIN := 0.6  # käsi vähintään näin kaukana olkapäästä (käsivarren mitasta), ettei kyynärpää taitu liikaa
 
 var kalvo: Kalvo
@@ -231,6 +232,8 @@ func _nojaa(kasi: Vector3, d: Vector3, osuus: float, enintaan: float) -> float:
 
 
 func _silma(delta: float) -> void:
+	# Vartalo hieman harjasta vasemmalle: oikea käsi ei mene ristiin rinnan editse, jolloin olkavarsi kiertyisi rajoille.
+	_omat.siirto = Vector3(-VARTALO_SIVUUN, 0, 0) * (1.0 - _kastossa())
 	_perus = _silma_perus(_pitch)
 	var d := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
 	# Nojaus katseen suuntaan: tähtäimen kohta pysyy paikallaan, ja harja yltää sinne, minne katsotaan.
@@ -247,7 +250,7 @@ func _silma(delta: float) -> void:
 		if d.y > 0.0:  # ylöspäin vain varpaille
 			kaukaisin = minf(kaukaisin, 0.1 / d.y)
 		var b := _nojaa(kasi, d, OLKA_YLTAA, kaukaisin)
-		lahin = _nojaa(kasi, d, 0.97, kaukaisin) * (1.0 - _kastossa())
+		lahin = _nojaa(kasi, d, 0.94, kaukaisin) * (1.0 - _kastossa())
 		kaukaisin = maxf(_nojaa(kasi, d, LAHIN, kaukaisin), lahin)
 		tavoite = b * lerpf(0.55, 1.0, _kosketus) * (1.0 - _kastossa())
 	_nojaus = lerpf(_nojaus, tavoite, 1.0 - exp(-delta * 7.0)) if delta > 0.0 else tavoite
@@ -275,7 +278,6 @@ func _painettu() -> bool:
 
 func _tick(delta: float) -> void:
 	_kulje(delta)
-	_silma(delta)
 	_roiske_t = maxf(0.0, _roiske_t - delta)
 	if _kasto_t >= 0.0:
 		_kasta(delta)
@@ -283,6 +285,7 @@ func _tick(delta: float) -> void:
 	if h != Vector2.INF:
 		var ulottuu := Vector2(clampf(h.x, _kulku - ULOTTUU, _kulku + ULOTTUU), h.y)
 		_p = _p.lerp(_rajaa(ulottuu), 1.0 - exp(-delta * 22.0))
+	_silma(delta)  # harjan uuden kohdan mukaan: edellisen ruudun kohdasta laskettu nojaus jätti käden vedossa jälkeen
 	var tervaa := _painettu() and _kasto_t < 0.0 and _loppu < 0.0
 	_kosketus = move_toward(_kosketus, 1.0 if tervaa else 0.0, delta * 7.0)
 	var liike := (_p - _p_ed) / maxf(delta, 0.001)

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Puolijoukkueteltan sisus (kipina_game.gd): kangas, salot, ovi, maapohja, havut, narut, varusteet ja kaminan kuori. Pelkkä lavastus:
 ## hahmot, pelin vakiot, valot, liekit ja kaminan liikkuvien osien ohjaus ovat pelin koodissa.
+## Kentän teltta ulkoa on samasta kankaasta (ulkoa).
 ## Koordinaatit kuten pelissä: keskisalko origossa, oviseinä (sivu 0) +Z:ssa, kulmat säteellä R. Sama muoto ja väri kuin kentän teltassa
 ## ulkoa (retki_varuskunta.gd _build_teltta).
 ##
@@ -216,6 +217,123 @@ static func _kankaat(t: Node3D, piippu: Vector2) -> void:
 			func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * LEV + sivu * 2.3, 0.9 + 0.2 * b), 0.2,
 				Color(0.45 + 0.3 * sin(a * 47.0 + sivu), 0.0, 0.75, 0.4)], Vector3(0, 3, 0))
 	m.solmu(t, "Maalieve", kangas(VARI))
+
+
+## Sama teltta ulkoa kentällä (retki_varuskunta.gd _build_teltta): seinät ja katto samasta kankaasta, umpinainen ovi, vahvikkeet,
+## huipun suojus, hormi, harusnarut kiristimineen ja vaarnat. piippu = hormin paikka (x, z), maa(x, z) = maan korkeus teltan kehyksessä.
+static func ulkoa(t: Node3D, piippu: Vector2, maa: Callable) -> void:
+	var sisus := Vector3(0, 0.9, 0)
+	var maahan := func(p: Vector3, v: float) -> Vector3:  # helma seuraa maata
+		return p + Vector3(0, (minf(maa.call(p.x, p.z), 0.05) - 0.03) * (1.0 - v), 0)
+	var l := Liina.new()
+	for i in N:
+		var sivu: int = i
+		l.ruudukko(30, 6, func(a: float, b: float) -> Vector3: return maahan.call(seina_piste(sivu, a, b), b),
+			func(a: float, b: float, _p: Vector3) -> Array:
+				return [Vector2(a * LEV + sivu * 2.3, SEINA * b), minf(minf(a, absf(a - 1.0 / 3.0)), minf(absf(a - 2.0 / 3.0), 1.0 - a)) * LEV,
+					Color(clampf(0.66 + 0.4 * _laskos(sivu, a * LEV) * pow(1.0 - b, 0.5), 0, 1), 0.0, 0.8 * (1.0 - smoothstep(0.0, 0.3, SEINA * b)), 0.3 + 0.08 * (sivu % 4))], sisus)
+		l.ruudukko(14, 12, func(a: float, b: float) -> Vector3: return katto_piste(sivu, a, b * 0.985),
+			func(a: float, b: float, p: Vector3) -> Array:
+				var lev := LEV * (1.0 - b * 0.985)
+				return [Vector2((a - 0.5) * lev + sivu * 2.3, SEINA + 0.001 + LAPE * b), minf(minf(a, absf(a - 0.5)), 1.0 - a) * lev,
+					Color(clampf(0.95 - 0.3 * sin(PI * fposmod(a * 2.0, 1.0)), 0, 1), 0.45 * (1.0 - smoothstep(0.1, 0.5, Vector2(p.x, p.z).distance_to(piippu))), 0.0, 0.35 + 0.08 * (sivu % 3))], sisus)
+	var ulko := Color(0.485, 0.515, 0.395)
+	var mi := l.solmu(t, "Telttakangas", kangas(ulko, SEINA, 0.05))
+	# Varjon heittää kutistettu kopio 8 cm kankaan sisäpuolella: yksinkertainen kangas varjosti muuten itseään (kuvio viistossa auringossa).
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var varjo := MeshInstance3D.new()
+	varjo.name = "Telttavarjo"
+	varjo.mesh = mi.mesh
+	varjo.scale = Vector3(0.965, 0.965, 0.965)
+	varjo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	varjo.set_meta("pehmea", true)
+	t.add_child(varjo)
+	# Vahvikkeet: vaalea paneeli hormin lappeessa, tummempi paikka läpiviennissä ja kulmissa.
+	var takana := 4  # sivu -Z
+	var vaalea := Liina.new()
+	vaalea.ruudukko(12, 12, func(a: float, b: float) -> Vector3: return katto_piste(takana, lerpf(0.03, 0.97, a), lerpf(0.5, 0.955, b)) + Vector3(0, 0.008, 0),
+		func(a: float, b: float, _p: Vector3) -> Array:
+			var lev := LEV * (1.0 - lerpf(0.5, 0.955, b))
+			return [Vector2((a - 0.5) * lev, 0.455 * LAPE * b), minf(minf(a, 1.0 - a) * lev, minf(b, 1.0 - b) * 0.455 * LAPE), Color(0.95, 0.1 + 0.4 * b * b, 0.0, 0.7)], sisus)
+	var tumma := Liina.new()
+	_kattopaikka(tumma, piippu + Vector2(0.0, -0.03), Vector2(0.34, 0.32), 0.06, -0.016, 0.5, 0.3)
+	for i in N:
+		for puoli in 2:
+			var sivu: int = (i + N - 1) % N if puoli == 0 else i
+			var u_f := func(a: float, k: float) -> float: return (1.0 - 0.115 * a * k) if puoli == 0 else (0.115 * a * k)
+			tumma.ruudukko(5, 5, func(a: float, b: float) -> Vector3:
+				var p := seina_piste(sivu, u_f.call(a, 1.0 - 0.75 * b), 1.0 - 0.2 * b)
+				return p + Vector3(p.x, 0, p.z).normalized() * 0.006,
+				func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * 0.2, b * 0.2) + Vector2(i, puoli), minf((1.0 - a), 1.0 - b) * 0.2, Color(0.8, 0.0, 0.1, 0.3)], sisus)
+			tumma.ruudukko(5, 5, func(a: float, b: float) -> Vector3: return katto_piste(sivu, u_f.call(a, 1.0 - 0.75 * b), 0.09 * b) + Vector3(0, 0.007, 0),
+				func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * 0.2, b * 0.25) + Vector2(i, puoli + 3), minf((1.0 - a), 1.0 - b) * 0.2, Color(0.8, 0.0, 0.05, 0.3)], sisus)
+	# Ovi (sivu 0, +Z): kaksi päällekkäistä lievettä laskoksineen ja niiden yläpuolella katolle taittuva läppä.
+	var ovi := Liina.new()
+	for s: float in [-1.0, 1.0]:
+		var puoli: float = s
+		var laskos := func(a: float) -> float: return 0.6 * sin(a * 21.0 + puoli * 1.3 + 0.9 * sin(a * 9.0)) + 0.4 * sin(a * 47.0 + puoli)
+		ovi.ruudukko(36, 8, func(a: float, b: float) -> Vector3:
+			var xx := puoli * lerpf(OVI + 0.03, -0.10, a)
+			var p := seina_piste(0, 0.5 + xx / LEV, b)
+			p.z += 0.02 + (0.016 if puoli > 0.0 else 0.0) * smoothstep(0.4, 0.9, a) + (0.03 + 0.024 * (laskos.call(a) as float)) * pow(1.0 - b, 0.6) * smoothstep(0.0, 0.12, a)
+			return maahan.call(p, b) + Vector3(0, 0.02 * (1.0 - b), 0),
+			func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * 0.66 + puoli * 3.0, SEINA * b), minf(a, 1.0 - a) * 0.66 - 0.012,
+				Color(clampf(0.6 + 0.4 * (laskos.call(a) as float), 0, 1), 0.0, 0.8 * (1.0 - smoothstep(0.0, 0.3, SEINA * b)), 0.35 + 0.2 * puoli)], sisus)
+	ovi.ruudukko(14, 8, func(a: float, b: float) -> Vector3:
+		var u := 0.5 + (a - 0.5) * 2.0 * (OVI + 0.05) / LEV
+		if b < 0.25:  # reuna roikkuu räystään yli
+			var p := seina_piste(0, u, 1.0 - 0.16 * (1.0 - b * 4.0))
+			return p + Vector3(0, 0, 0.045 + 0.012 * sin(a * 23.0))
+		var t2 := (b - 0.25) / 0.75 * 0.17
+		return katto_piste(0, 0.5 + (u - 0.5) / (1.0 - t2), t2) + Vector3(0, 0.012, 0.045 * (1.0 - (b - 0.25) / 0.75)),
+		func(a: float, b: float, _p: Vector3) -> Array: return [Vector2(a * 1.2, b * 0.7), minf(minf(a, 1.0 - a) * 1.2, minf(b, 1.0 - b) * 0.7), Color(0.85, 0.0, 0.0, 0.6)], sisus)
+	for o: Array in [[vaalea, "Piippupaneeli", Color(0.6, 0.63, 0.53)], [tumma, "Paikat", ulko.darkened(0.3)], [ovi, "Ovikangas", ulko.darkened(0.12)]]:
+		((o[0] as Liina).solmu(t, o[1], kangas(o[2])) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := Muoto.new()
+	var nauha := _aine(HIHNA)
+	for k in 4:  # sulkunauhat liepeiden reunassa
+		var c := Vector3(-0.09, 0.2 + k * 0.21, APO + 0.13 - 0.018 * k)
+		for s: float in [-1.0, 1.0]:
+			m.putki([c, c + Vector3(s * 0.045, 0.016, 0.004), c + Vector3(s * 0.05, -0.012, 0.002), c], 0.004, nauha, 5, 3)
+			m.putki([c, c + Vector3(s * 0.02, -0.04, 0.004), c + Vector3(s * 0.03, -0.09, 0.0)], 0.004, nauha, 5, 3)
+	# Huipun suojus ja keskisalon pää.
+	m.sorvi(Vector3(0, H, 0), Vector3.UP, [Vector2(0.27, -0.205), Vector2(0.272, -0.185), Vector2(0.1, -0.05), Vector2(0.055, 0.0), Vector2(0.03, 0.012), Vector2(0.0, 0.014)], Varusteet.nahka(Color(0.2, 0.15, 0.09)), 24)
+	var puu := _aine(SALKO, 0.7)
+	m.tanko(Vector3(0, H, 0), Vector3(0, H + 0.09, 0), 0.026, puu, 0.022, 14)
+	# Hormi: teräsrengas lappeella, limitetyt putkenpätkät, mutkaton pystyputki ja kipinähattu jaloillaan.
+	var y0 := katto_y(piippu.x, piippu.y)
+	var kohta := Vector3(piippu.x, y0 + 0.02, piippu.y)
+	var nrm := (Vector3(piippu.x, 0, piippu.y).normalized() * (H - SEINA) + Vector3(0, APO, 0)).normalized()
+	var musta := K.rosteri(Color(0.12, 0.11, 0.105))
+	m.sorvi(kohta, nrm, [Vector2(0.066, -0.01), Vector2(0.066, 0.014), Vector2(0.074, 0.018), Vector2(0.112, 0.014), Vector2(0.116, 0.0), Vector2(0.112, -0.01)], K.rosteri(Color(0.46, 0.46, 0.45)), 32)
+	var ylin := H + 0.72
+	m.tanko(Vector3(piippu.x, y0 - 0.1, piippu.y), Vector3(piippu.x, ylin, piippu.y), 0.057, musta, -1.0, 24)
+	for y: float in [y0 + 0.42, y0 + 0.86]:
+		m.sorvi(Vector3(piippu.x, y, piippu.y), Vector3.UP, [Vector2(0.057, -0.05), Vector2(0.0615, -0.048), Vector2(0.0615, 0.0), Vector2(0.065, 0.004), Vector2(0.0615, 0.01), Vector2(0.057, 0.012)], musta, 24)
+	for k in 3:
+		var a := TAU * k / 3.0
+		var d := Vector3(sin(a), 0, cos(a)) * 0.056
+		m.tanko(Vector3(piippu.x, ylin - 0.02, piippu.y) + d, Vector3(piippu.x, ylin + 0.09, piippu.y) + d, 0.004, musta, -1.0, 6)
+	m.sorvi(Vector3(piippu.x, ylin + 0.075, piippu.y), Vector3.UP, [Vector2(0.115, 0.0), Vector2(0.12, 0.004), Vector2(0.02, 0.07), Vector2(0.0, 0.075)], musta, 24)
+	# Harusnarut: seinäsalon nokasta kiristimen kautta vinoon lyötyyn vaarnaan.
+	var naru := _aine(NARU, 0.8)
+	for i in N:
+		var d := kulma(i)
+		var nokka := d * R + Vector3(0, SEINA, 0)
+		m.tanko(nokka + Vector3(0, -0.02, 0), nokka + Vector3(0, 0.055, 0), 0.011, puu, 0.008, 10)
+		var vp := d * (R + 1.4)
+		vp.y = maa.call(vp.x, vp.z)
+		var ylh := vp + d * 0.05 + Vector3(0, 0.13, 0)
+		m.tanko(vp - d * 0.06 + Vector3(0, -0.2, 0), ylh, 0.014, puu, 0.02, 10)
+		var kiinni := vp + d * 0.03 + Vector3(0, 0.085, 0)
+		var alku := nokka + Vector3(0, 0.02, 0)
+		var kiri := alku.lerp(kiinni, 0.72) - Vector3(0, 0.012, 0)
+		var sivu2 := d.cross(Vector3.UP) * 0.012
+		m.putki([alku, alku.lerp(kiinni, 0.4) - Vector3(0, 0.016, 0), kiri], 0.0045, naru, 6, 4)
+		for s: float in [-1.0, 1.0]:
+			m.putki([kiri + sivu2 * s * 0.6, kiri.lerp(kiinni, 0.5) + sivu2 * s, kiinni + sivu2 * s * 1.5], 0.0045, naru, 6, 3)
+		m.tanko(kiri - d.cross(Vector3.UP) * 0.035, kiri + d.cross(Vector3.UP) * 0.035, 0.009, puu, -1.0, 8)
+	m.solmu(t, "Teltan varusteet")
 
 
 ## Paikka katossa (c = keskikohta (x, z), koko, kierto): kangas seuraa katon pintaa irti-etäisyydellä sisäpuolella.

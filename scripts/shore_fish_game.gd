@@ -18,6 +18,9 @@ const T := preload("res://scripts/terrain.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const PerhoMalli := preload("res://scripts/perho_malli.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Vapa := preload("res://scripts/vapa.gd")
 
 const ONKI_CAST := Vector2(2.0, 8.0)
 const VIRVELI_CAST := Vector2(6.0, 24.0)
@@ -29,6 +32,12 @@ const RETRIEVE := 1.6  # uistimen kelausnopeus (m/s)
 const POWER := {"särki": 0.25, "ahven": 0.4, "lahna": 0.6, "made": 0.65, "hauki": 1.0}
 const UKKO := {"nom": "ukko", "name": "Tekojärven Ukon", "kg": 18.4, "power": 1.5}
 const JUNK_CHANCE := 0.07
+
+## Vavan ote: oikean käden paikka seisojasta (eteen, oikealle, ylös), sormien suunnat ja kyynärpäiden vihje. Haettu testillä
+## rantaonki_kuvat.tscn --hae: molemmat kädet yltävät nivelten rajoissa koko hengitysliikkeen ajan.
+var _paikka := Vector3(0.44, 0.10, 1.20)
+var _sormet := {"_r": Vector3(1.0, 0.1, 0.2), "_l": Vector3(0.7, 0.4, 0.7), "siima": Vector3(0.87, 0.5, 0.25)}
+var _kyynar := Vector3(0.6, 0.0, 0.9)
 
 var gear := "onki"        # onki | virveli | perho
 var lure := ""            # "" | "ukko" (Ukon kuparilusikka)
@@ -73,6 +82,7 @@ var _shown_t := 0.0
 
 var _body: Node3D
 var _rod: Node3D
+var _vapa := {}  # vavan pituus ja otekohdat (vapa.gd)
 var _float: Node3D
 var _line: MeshInstance3D
 var _line_mesh: ImmediateMesh
@@ -96,9 +106,9 @@ func _ready() -> void:
 	_body.position = spot
 	_body.rotation.y = B.yaw_to(dir)
 	_body.play("Idle", 0.0)
-	_rod = _build_rod(gear == "onki")
+	_rod = _build_rod()
 	add_child(_rod)  # paikka ja suunta joka ruudulla (_update_rod): kädet tarttuvat vapaan IK:lla
-	_float = _build_bobber() if gear == "onki" else (_build_fly() if gear == "perho" else _build_lure(lure == "ukko"))
+	_float = Pikku.heittokoho() if gear == "onki" else (_build_fly() if gear == "perho" else Pikku.lusikkauistin(lure == "ukko"))
 	add_child(_float)
 	_float.visible = false
 	if gear == "perho":
@@ -139,34 +149,19 @@ func _ready() -> void:
 
 # --- Rakennus -------------------------------------------------------------------------------
 
-## Vapa käteen: onki on kolmeen osaan liitetty bambu, virvelissä tumma vapa, kela ja kahva. Kärki +Y:ssä.
-func _build_rod(bamboo: bool) -> Node3D:
+## Vapa käteen (vapa.gd): onki, virveli tai perhovapa. Kärki +Y:ssä, alapuoli -Z.
+func _build_rod() -> Node3D:
 	var r := Node3D.new()
-	var len := 3.2 if bamboo else 2.3
-	if bamboo:
-		var cane := Color(0.82, 0.72, 0.45)
-		for i in 3:
-			var h := len / 3.0
-			B.mesh(r, B.cyl(0.016 - i * 0.004, 0.02 - i * 0.004, h, 6), Vector3(0, h * (i + 0.5), 0), cane.darkened(i * 0.06))
-			B.mesh(r, B.cyl(0.023 - i * 0.004, 0.023 - i * 0.004, 0.03, 6), Vector3(0, h * i + 0.02, 0), cane.darkened(0.35))  # nivel
-	else:
-		B.mesh(r, B.cyl(0.006, 0.018, len, 6), Vector3(0, len / 2.0, 0), Color(0.15, 0.17, 0.2))
-		B.mesh(r, B.cyl(0.024, 0.024, 0.32, 8), Vector3(0, 0.12, 0), Color(0.35, 0.22, 0.12))  # korkkikahva
-		B.mesh(r, B.cyl(0.045, 0.045, 0.05, 12), Vector3(0.05, 0.36, 0), Color(0.75, 0.76, 0.8), Vector3(0, 0, 90))  # kela
-		B.mesh(r, B.cyl(0.006, 0.006, 0.08, 4), Vector3(0.1, 0.36, 0), Color(0.2, 0.2, 0.22), Vector3(0, 0, 90))  # kampi
-		for i in 3:
-			B.mesh(r, B.cyl(0.012, 0.012, 0.01, 8), Vector3(0, 0.7 + i * 0.5, 0.02), Color(0.8, 0.8, 0.82))  # renkaat
-	r.set_meta("len", len)
+	match gear:
+		"onki":
+			Vapa.onki(r)
+		"perho":
+			Vapa.perho(r)
+		_:
+			Vapa.virveli(r)
+	_vapa = {"onki": Vapa.ONKI, "perho": Vapa.PERHO}.get(gear, {"pituus": Vapa.PITUUS, "oikea": Vapa.OIKEA, "vasen": Vapa.VASEN})
+	r.set_meta("len", float(_vapa.pituus))
 	return r
-
-
-## Koho: punavalkoinen pallo ja keltainen tikku.
-func _build_bobber() -> Node3D:
-	var n := Node3D.new()
-	B.mesh(n, B.sphere(0.06, 10), Vector3(0, 0.02, 0), Color(0.95, 0.15, 0.1))
-	B.mesh(n, B.sphere(0.045, 10), Vector3(0, 0.08, 0), Color(0.96, 0.96, 0.96))
-	B.mesh(n, B.cyl(0.007, 0.007, 0.12, 4), Vector3(0, 0.16, 0), Color(0.95, 0.88, 0.15))
-	return n
 
 
 ## Perho siiman päässä: sama perho, joka pöydän ääressä sidottiin (perho_malli.gd), silmä siimaan (-Z) päin. Noin 11 cm eli
@@ -178,22 +173,6 @@ func _build_fly() -> Node3D:
 	var iso := 0.08 / pit
 	p.transform = Transform3D(Basis(Vector3.UP, PI / 2.0).scaled(Vector3.ONE * iso), Vector3(0, 0.008, 0.04))
 	n.add_child(p)
-	return n
-
-
-## Lusikkauistin: kupera lehti, kiiltävä pinta ja kolmihaarakoukku. Ukon lusikka on vanhaa kuparia.
-func _build_lure(copper: bool) -> Node3D:
-	var n := Node3D.new()
-	var col := Color(0.85, 0.48, 0.25) if copper else Color(0.85, 0.86, 0.9)
-	var spoon := B.mesh(n, B.sphere(0.05, 10), Vector3(0, 0.03, 0), col)
-	spoon.scale = Vector3(0.6, 0.18, 1.3)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.metallic = 0.9
-	mat.roughness = 0.25
-	spoon.material_override = mat
-	B.mesh(n, B.sphere(0.012, 6), Vector3(0, 0.05, -0.05), Color(0.9, 0.15, 0.1))  # punainen silmä
-	B.mesh(n, B.cyl(0.004, 0.004, 0.06, 4), Vector3(0, 0.03, 0.08), Color(0.3, 0.3, 0.32), Vector3(90, 0, 0))  # koukku
 	return n
 
 
@@ -634,17 +613,31 @@ func _update_rod() -> void:
 	var axis := (dir * cos(_tilt) + Vector3.UP * sin(_tilt)).normalized()
 	if _state == "charge":
 		axis = (dir * cos(_tilt) + Vector3.UP * sin(_tilt)).normalized()
-	var grip := spot + dir * 0.42 + side * 0.12 + Vector3(0, 1.0, 0)
+	var grip := spot + dir * _paikka.x + side * _paikka.y + Vector3(0, _paikka.z, 0)  # oikea käsi: käsivarren ulottuvilla
 	var x := side
 	var z := x.cross(axis).normalized()
-	_rod.global_transform = Transform3D(Basis(x, axis, z), grip - axis * 0.25)
+	_rod.transform = Transform3D(Basis(x, axis, z), grip - axis * float(_vapa.oikea.x))
 	if _shown != null and _shown.get_meta("ukko", false):
 		return
-	var inv := _body.global_transform.affine_inverse()
-	var hr := grip + axis * 0.1  # kelan kohta
-	var hl := grip + axis * 0.55
-	_body.set_ik("arm_r", "upperarm_r", "lowerarm_r", "hand_r", inv * hr, inv * (spot + side * 0.6 + Vector3(0, 0.9, 0)))
-	_body.set_ik("arm_l", "upperarm_l", "lowerarm_l", "hand_l", inv * hl, inv * (spot - side * 0.6 + Vector3(0, 0.9, 0)))
+	# Kädet vavan ympärille (ote.gd tartu, hahmon avaruudessa): oikea kelan tai kahvan kohdalla, vasen _vapa.vasen. Perhovavassa
+	# vasen käsi pitää siimaa kelan ja ensimmäisen lenkin välissä.
+	var inv := _body.transform.affine_inverse()
+	for o: Array in [["_r", 1.0, _vapa.oikea], ["_l", -1.0, _vapa.vasen]]:
+		var s: float = o[1]
+		var p := _rod.transform * Vector3(0, o[2].x, 0)
+		var ak := axis
+		if gear == "perho" and s < 0.0:
+			p = _siimakasi()
+			ak = (_rod.transform * Vector3(0, Vapa.PERHO_LENKKI, -0.01) - p).normalized()
+		var so: Vector3 = _sormet[o[0] if gear != "perho" or s > 0.0 else "siima"]  # sormien suunta: eteen, vartalon keskelle, ylös
+		var sormet := (dir * so.x - side * so.y * s + Vector3(0, so.z, 0)).normalized()
+		Ote.tartu(_body, o[0], o[2].y, inv * p, inv.basis * ak, inv.basis * (ak.cross(sormet) * s), inv.basis * sormet,
+			inv * (spot + side * _kyynar.x * s + dir * _kyynar.y + Vector3(0, _kyynar.z, 0)))
+
+
+## Perho: siimaa pitävän vasemman käden paikka.
+func _siimakasi() -> Vector3:
+	return spot + dir * 0.38 - dir.cross(Vector3.UP).normalized() * 0.10 + Vector3(0, 1.10 + 0.012 * sin(_t * 1.3), 0)
 
 
 ## Siima vavan kärjestä kohoon tai uistimeen (löysä roikkuu, kireä suoristuu).
@@ -663,6 +656,11 @@ func _update_line() -> void:
 		_line_mesh.surface_add_vertex(prev)
 		_line_mesh.surface_add_vertex(q)
 		prev = q
+	if gear == "perho":  # kela, vasen käsi ja ensimmäinen lenkki
+		var k := _siimakasi()
+		for q: Vector3 in [_rod.transform * Vector3(0, 0.08, -0.05), _rod.transform * Vector3(0, Vapa.PERHO_LENKKI, -0.01)]:
+			_line_mesh.surface_add_vertex(q)
+			_line_mesh.surface_add_vertex(k)
 	_line_mesh.surface_end()
 
 

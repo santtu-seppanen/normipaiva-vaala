@@ -1,17 +1,17 @@
 extends Node3D
-## Pihapingis Santtua vastaan mökin nurmella sivulta kuvattuna. Ei pöytää: isoilla puumailoilla lyödään palloa ilmassa
+## Pihapingis Santtua vastaan mökin pihakentällä (pingiskentta.gd) sivulta kuvattuna. Ei pöytää: isoilla puumailoilla lyödään palloa ilmassa
 ## pelaajalta toiselle, ja se, jonka puolelle pallo putoaa maahan, häviää erän (ROUND). Kaksi erävoittoa voittaa ottelun.
 ## Pallo nopeutuu rallin pidetessä. Liikkeet laskee pingis_pelaaja.gd pallon oikeasta radasta (docs/pihapingis.md): lyönti
 ## valitaan pallon paikan mukaan (kämmen, rysty, kauhaisu matalalta, lyönti pään yltä), ja maila osuu palloon oikeasti.
 ## A/D liiku, W hyppy, J lyönti, K smash (kova, vain korkeasta pallosta), eteen/taakse lyödessä pitkä/lyhyt pallo.
 ## Ohi vastustajan ulottuvilta (ULOS!) lyönyt häviää erän itse.
-## main.gd luo solmun kaukana kartan ulkopuolella ja kuuntelee finished(won, me, santtu); kutsuja poistaa solmun.
+## main.gd luo solmun keskirajan köyden kohdalle, antaa maan korkeuden (maa) ja kuuntelee finished(won, me, santtu); kutsuja poistaa
+## solmun ja piilottaa ottelun ajaksi pihan Santun, kävelijän ja kannolla olevat mailat. Piha viettää: pallo, jalat ja kamera seuraavat maata.
 ## Esc lopettaa kesken (V-345): luovutti = true ja finished(false, ...), tila palautuu kutsujan käsittelijässä.
 
 signal finished(won: bool, my_rounds: int, santtu_rounds: int)
 
 const B := preload("res://scripts/build.gd")
-const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Pelaaja := preload("res://scripts/pingis_pelaaja.gd")
@@ -28,9 +28,13 @@ const X_MAX := 5.6  # ja enintään
 const KUPLA_LEV := 0.165  # puhekuplan leveyden puolikas ja vara (osuus kameran etäisyydestä, build.gd BUBBLE_WIDTH)
 const X_ULOS := 6.2  # tätä kauemmas maahan lyöty pallo on ulkona
 const X_ALKU := 2.7
+const KATSE_Y := 1.42  # kameran katseen korkeus maasta
 const ROUNDS_TO_WIN := 2
+const MAA_VALI := 0.25  # maaruudukko (_mittaa_maa)
+const MAA_NX := 73  # ±9 m
+const MAA_NZ := 33  # ±4 m
 const HIT_WORDS := ["PLOK!", "PONK!", "TÖK!", "PLÄK!", "KLONK!"]
-const SANTTU_INTRO := ["Pihapingis on mun laji. Vuokraisäntä voittaa aina!", "Tällä nurmella ei oo vielä kukaan voittanu.",
+const SANTTU_INTRO := ["Pihapingis on mun laji. Vuokraisäntä voittaa aina!", "Tällä pihalla ei oo vielä kukaan voittanu.",
 	"Katotaan, mitä kaupunkilainen osaa.", "Häviäjä lämmittää saunan!"]
 const SANTTU_ROUND_WIN := ["Heh, kotikenttäetu!", "Se kuulu vuokraan!", "Viides vuosi vuokraisäntänä, eikä pihapeleissä hävitä.",
 	"Mitäs nyt?"]
@@ -38,13 +42,15 @@ const SANTTU_ROUND_LOSE := ["Perkele!", "Tuuripallo.", "No huh.", "Aurinko paist
 const SANTTU_WIN := ["Pihapingismestari Neittävältä!", "Tuu uuestaan, harjottelet vähän."]
 const SANTTU_LOSE := ["Hyvä peli. Sää saat kahvit.", "Ensi kerralla mää voitan, oikeesti."]
 
-## Vastustaja ja paikka (Santtu mökin pihalla; #143:n koulun piha jäi poistetusta kylästä, venue = "koulu" ei käytössä).
+var maa := Callable()  # maan korkeus (x, z) -> y kentän keskeltä; tyhjä = testikohtausten tasainen nurmi. Solmu on maan pinnalla keskellä
+var _maaruudut := PackedFloat32Array()
+var _maa_max := 0.0
+## Vastustaja (Santtu mökin pihalla).
 var opp_name := "SANTTU"
 var opp_title := "pihapingismestari"
 var opp_look := {}  # tyhjä = Mokki.SANTTU_LOOK
 var opp_skill := 1.0  # 1 = Santtu; pienempi = hitaampi ja virheherkempi
 var opp_lines := {}  # intro / round_win / round_lose / win / lose -> repliikkilista (tyhjä = Santun omat)
-var venue := "mokki"  # "mokki" | "koulu"
 var _phase := "intro"  # intro | serve | syotto | rally | point | over | done
 var luovutti := false  # Esc kesken ottelun (main.gd ei anna tuloksen tiloja)
 var _t := 0.0
@@ -88,12 +94,15 @@ var _shake := 0.0
 func _ready() -> void:
 	add_to_group("esc_lopettaa")  # menu.gd: Esc lopettaa pelin eikä avaa taukovalikkoa
 	Touch.set_extra([[KEY_J, "Lyönti"], [KEY_K, "Smash"]])
-	_build_stage()
+	if maa.is_valid():
+		_mittaa_maa()
+	else:
+		_build_stage()
 	_pl.append(_make_player(Looks.player(), -X_ALKU, 1.0, true))
 	_pl.append(_make_player(Mokki.SANTTU_LOOK if opp_look.is_empty() else opp_look, X_ALKU, -1.0, false))
 	_ball_node = MeshInstance3D.new()
 	_ball_node.mesh = B.sphere(R, 12)
-	_ball_node.material_override = B.unshaded(Color(1.0, 0.40, 0.06))  # oranssi erottuu taivaasta, ikkunoista, nurmesta ja kummankin paidasta
+	_ball_node.material_override = B.unshaded(Pelaaja.PALLO_VARI)  # oranssi erottuu metsästä, hiekasta ja kummankin paidasta
 	add_child(_ball_node)
 	_shadow = MeshInstance3D.new()
 	_shadow.mesh = B.cyl(R * 1.3, R * 1.3, 0.002, 12)
@@ -110,8 +119,8 @@ func _ready() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 40.0
 	add_child(_cam)
-	_cam.position = Vector3(0, 1.7, 7.4)
-	_cam.look_at(global_position + Vector3(0, 1.3, 0), Vector3.UP)
+	_cam.position = Vector3(0, 1.75, 7.4)
+	_cam.look_at(to_global(Vector3(0, KATSE_Y, 0)), Vector3.UP)
 	_cam.current = true
 	_build_hud()
 	_start_round_intro()
@@ -122,12 +131,12 @@ func _make_player(look: Dictionary, x: float, facing: float, cap: bool) -> Dicti
 	var body := Looks.make(self, look)
 	if cap:
 		Looks.add_cap(body)
-	var pel: RefCounted = Pelaaja.new(body, x, facing, Color(0.85, 0.72, 0.5) if facing > 0.0 else Color(0.2, 0.45, 0.75))
+	var pel: RefCounted = Pelaaja.new(body, x, facing, Pelaaja.LAPA_PELAAJA if facing > 0.0 else Pelaaja.LAPA_SANTTU, _maa_y)
 	pel.x_raja = Vector2(-X_MAX, -X_MIN) if facing > 0.0 else Vector2(X_MIN, X_MAX)
 	pel.askel_cb = func(kovuus: float) -> void:
-		Sfx.play("askel_nurmi", lerpf(-24.0, -9.0, clampf(kovuus, 0.0, 1.0)), randf_range(0.95, 1.08))
+		Sfx.play("askel_sora" if maa.is_valid() else "askel_nurmi", lerpf(-24.0, -9.0, clampf(kovuus, 0.0, 1.0)), randf_range(0.95, 1.08))
 	# Kapea kuvakulma (fov 40) suurentaa vakiokokoista kuplaa: pienennetään samaan kokoon kuin muualla pelissä.
-	var bubble := B.bubble(self, Vector3(x, 2.2, 0), Color.WHITE, 0.5)
+	var bubble := B.bubble(self, Vector3(x, 2.2 + _maa_y(x, 0.0), 0), Color.WHITE, 0.5)
 	return {"pel": pel, "body": body, "bubble": bubble, "say_t": 0.0}
 
 
@@ -171,7 +180,7 @@ func _process(delta: float) -> void:
 	if _held:
 		_ball = _pl[_server].pel.pallon_paikka()
 	_ball_node.position = _ball
-	_shadow.position = Vector3(_ball.x, 0.006, _ball.z)
+	_shadow.position = Vector3(_ball.x, _maa_y(_ball.x, _ball.z) + 0.010, _ball.z)
 	_update_trail()
 	_update_effects(delta)
 	_update_camera(delta)
@@ -243,7 +252,7 @@ func _end_game() -> void:
 	_phase = "over"
 	_t = 0.0
 	var won: bool = _rounds[0] > _rounds[1]
-	_announce.text = "SÄÄ VOITTI!" if won else "%s VOITTI!" % opp_name
+	_announce.text = "SÄÄ VOITIT!" if won else "%s VOITTI!" % opp_name
 	_say(1, _line("lose" if won else "win", SANTTU_LOSE if won else SANTTU_WIN))
 	_pl[0 if won else 1].pel.vaihda_tila("voitto")
 	_pl[1 if won else 0].pel.vaihda_tila("suru")
@@ -318,7 +327,7 @@ func _paata(i: int) -> void:
 	var taito := opp_skill if i == 1 else 1.0
 	var huippu := 0.0
 	for k in range(0, _rata.size(), 8):
-		huippu = maxf(huippu, _rata[k].y)
+		huippu = maxf(huippu, _rata[k].y - _maa_y(_rata[k].x, _rata[k].z))
 	var tapa := "normal"
 	var x: float = _land_x(HIT_Y) - p.suunta * 0.48
 	if huippu > 2.0 and randf() < 0.4 * taito:
@@ -333,10 +342,10 @@ func _paata(i: int) -> void:
 	_ai[i] = {"x": x, "tapa": tapa, "huti": huti and not (botti and i == 0), "reaktio": randf_range(0.10, 0.18), "hetki": randf_range(0.24, 0.30)}
 
 
-## Pallon x, kun se laskeutuu korkeudelle h (laskevalla kaarella).
+## Pallon x, kun se laskeutuu korkeudelle h maasta (laskevalla kaarella).
 func _land_x(h: float) -> float:
 	for k in range(int(_rata_t * HZ) + 1, _rata.size()):
-		if _rata[k].y <= h and _rata[k].y < _rata[k - 1].y:
+		if _rata[k].y < _rata[k - 1].y and _rata[k].y <= h + _maa_y(_rata[k].x, _rata[k].z):
 			return _rata[k].x
 	return _ball.x
 
@@ -392,6 +401,7 @@ func _tahtaa(i: int, mista: Vector3, dist: float, lento: float, h: float, err: f
 	var vast: RefCounted = _pl[1 - i].pel
 	var sivu := randf_range(0.28, 0.5) if randf() < 0.6 else randf_range(-0.42, -0.24)
 	var kohde := Vector3(dir * (dist + randf_range(-1.0, 1.0) * err * 2.5), h, vast.suunta * sivu)
+	kohde.y += _maa_y(kohde.x, kohde.z)
 	var v := (kohde - mista) / lento + Vector3(0, G * lento / 2.0, 0)
 	for k in 4:  # ilmanvastus: haarukoidaan
 		var r := _lenna(mista, v, lento)
@@ -407,7 +417,7 @@ func _lenna(p: Vector3, v0: Vector3, kesto := 4.0) -> PackedVector3Array:
 		v0 += (Vector3(0, -G, 0) - v0 * v0.length() * VASTUS) * dt
 		p += v0 * dt
 		out.append(p)
-		if kesto > 3.0 and p.y <= R:
+		if kesto > 3.0 and p.y <= _maa_max + R and p.y <= _maa_y(p.x, p.z) + R:
 			break
 	return out
 
@@ -465,7 +475,7 @@ func _osuma(i: int, yli: float) -> void:
 		_shake = 0.25
 		_ilme(i, "vihainen", 0.7)
 	elif randf() < 0.35:
-		_effect(HIT_WORDS.pick_random(), Vector3(_ball.x, maxf(_ball.y + 0.35, 2.15), 0.2), Color(1, 0.9, 0.3), 0.7)
+		_effect(HIT_WORDS.pick_random(), Vector3(_ball.x, maxf(_ball.y + 0.35, p.juuri.y + 2.15), 0.2), Color(1, 0.9, 0.3), 0.7)
 	p.ei_odota()
 	_pl[1 - i].pel.havahdu()
 	_paata(1 - i)
@@ -485,7 +495,7 @@ func _update_player(i: int, delta: float) -> void:
 		_osuma(i, yli)
 	# Kupla puhujan yllä, mutta niin, ettei se rajaudu ruudun reunaan.
 	var reuna := _cam.position.z * (tan(deg_to_rad(_cam.fov / 2.0)) * get_viewport().get_visible_rect().size.aspect() - KUPLA_LEV)
-	(p.bubble as Label3D).position = Vector3(clampf(pel.juuri.x, _cam.position.x - reuna, _cam.position.x + reuna), 2.2 + pel.y, 0)
+	(p.bubble as Label3D).position = Vector3(clampf(pel.juuri.x, _cam.position.x - reuna, _cam.position.x + reuna), 2.2 + pel.juuri.y + pel.y, 0)
 	if p.say_t > 0.0:
 		p.say_t -= delta
 		if p.say_t <= 0.0:
@@ -507,10 +517,11 @@ func _step_ball(delta: float) -> void:
 	else:
 		_vel.y -= G * delta
 		_ball += _vel * delta
-	if _ball.y - R > 0.0:
+	var maassa := _maa_y(_ball.x, _ball.z) + R
+	if _ball.y > maassa:
 		return
-	# Nurmelle: vaimea pomppu ja vieritys.
-	_ball.y = R
+	# Hiekalle: vaimea pomppu ja vieritys.
+	_ball.y = maassa
 	var isku := absf(_vel.y)
 	_vel.y = -_vel.y * 0.42 if isku > 0.5 else 0.0
 	var kitka := 0.6 if isku > 0.5 else exp(-2.2 * delta)
@@ -538,7 +549,7 @@ func _round_over(winner: int, why: String) -> void:
 	_t = 0.0
 	_server = 1 - winner
 	_stars[winner].text = "★".repeat(_rounds[winner])
-	_announce.text = "%s  %s VOITTAA ERÄN" % [why, "SÄÄ" if winner == 0 else opp_name]
+	_announce.text = "%s  %s ERÄN" % [why, "SÄÄ VOITIT" if winner == 0 else "%s VOITTI" % opp_name]
 	Sfx.play("punch_heavy", -4.0, 0.8)
 	Sfx.palaute("onnistuminen" if winner == 0 else "virhe")
 	_pl[winner].pel.vaihda_tila("ilo")
@@ -604,74 +615,44 @@ func _update_camera(delta: float) -> void:
 	var koko := get_viewport().get_visible_rect().size
 	var puoli := (b - a) / 2.0 + 1.55
 	var z := clampf(puoli / (tan(deg_to_rad(_cam.fov / 2.0)) * koko.x / maxf(koko.y, 1.0)), 5.6, 11.0)
-	var target := Vector3((a + b) / 2.0, 1.75, z)
+	var maata: float = (_pl[0].pel.juuri.y + _pl[1].pel.juuri.y) / 2.0
+	var target := Vector3((a + b) / 2.0, 1.75 + maata, z)
 	_cam.position = _cam.position.lerp(target, 1.0 - exp(-4.0 * delta))
 	_shake = maxf(0.0, _shake - delta)
 	var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.12
 	_cam.position += off
-	_cam.look_at(global_position + Vector3(_cam.position.x, 1.42, 0) + off, Vector3.UP)
+	_cam.look_at(to_global(Vector3(_cam.position.x, _cam.position.y - 1.75 + KATSE_Y, 0) + off), Vector3.UP)
 
 
 # --- Näyttämö ja HUD ------------------------------------------------------------------------
 
-## Mökin nurmi iltapäivällä: keskiraja köytenä maassa, mäntyjä, tumma pystylautamökki ja järvi taustalla.
+## Pelkkä nurmi ja keskiraja testikohtauksiin (maa puuttuu). Pelissä kenttä, köysi ja tausta ovat mökin pihalla (pingiskentta.gd).
 func _build_stage() -> void:
-	var grass := B.shader_mat("res://shaders/ground.gdshader", {
-		"color_a": Color(0.3, 0.42, 0.18), "color_b": Color(0.45, 0.52, 0.26)})
-	var lawn := B.box(self, Vector3(120, 0.2, 120), Vector3(0, -0.1, -30), Color.WHITE, false) as MeshInstance3D
-	lawn.material_override = grass
-	# Keskiraja: valkoinen köysi maassa ja reunatapit.
+	var lawn := B.box(self, Vector3(60, 0.2, 60), Vector3(0, -0.1, 0), Color.WHITE, false) as MeshInstance3D
+	lawn.material_override = B.shader_mat("res://shaders/ground.gdshader", {"color_a": Color(0.3, 0.42, 0.18), "color_b": Color(0.45, 0.52, 0.26)})
 	B.box(self, Vector3(0.04, 0.02, 3.0), Vector3(0, 0.01, 0), Color(0.95, 0.95, 0.9), false)
-	for sx in [-X_ULOS, X_ULOS]:
-		B.mesh(self, B.cyl(0.03, 0.03, 0.35, 6), Vector3(sx, 0.17, -0.8), Color(0.9, 0.5, 0.1))
-	if venue == "koulu":
-		_build_school_backdrop()
-		return
-	# Mökki taustalla: tumma pystylauta, peltikatto ja ikkunat.
-	var wall := Color(0.24, 0.15, 0.09)
-	B.box(self, Vector3(9.4, 2.6, 5.0), Vector3(-3.0, 1.3, -12.0), wall, false)
-	for i in 20:
-		B.box(self, Vector3(0.03, 2.6, 0.02), Vector3(-7.5 + i * 0.47, 1.3, -9.49), wall.lightened(0.14), false)
-	var roof := PrismMesh.new()
-	roof.size = Vector3(6.0, 1.2, 10.4)
-	B.mesh(self, roof, Vector3(-3.0, 3.2, -12.0), Color(0.2, 0.2, 0.22), Vector3(0, 90, 0))
-	for wx in [-5.5, -2.0, 0.8]:
-		B.box(self, Vector3(1.2, 1.0, 0.05), Vector3(wx, 1.5, -9.47), Color(0.75, 0.82, 0.85), false)
-		B.box(self, Vector3(1.3, 1.1, 0.04), Vector3(wx, 1.5, -9.48), Color(0.94, 0.94, 0.9), false)
-	# Järvi ja vastaranta.
-	B.box(self, Vector3(120, 0.05, 30), Vector3(0, 0.02, -40), Color(0.25, 0.38, 0.45), false)
-	for i in 30:
-		var x := -40.0 + i * 2.8 + randf_range(-0.8, 0.8)
-		var s := randf_range(0.8, 1.3)
-		B.mesh(self, B.cyl(0.05, 0.12, 3.0 * s, 6), Vector3(x, 1.5 * s, -56), Color(0.35, 0.25, 0.16))
-		B.mesh(self, B.cyl(0.02, 1.1 * s, 3.4 * s, 7), Vector3(x, 4.2 * s, -56), Color(0.14, 0.25, 0.13))
-	# Männyt pihan reunoilla.
-	for tp in [Vector2(-9.5, -5.0), Vector2(8.5, -6.0), Vector2(11.0, -2.5), Vector2(-12.0, -1.5), Vector2(4.5, -14.0)]:
-		B.mesh(self, B.cyl(0.18, 0.28, 7.0, 8), Vector3(tp.x, 3.5, tp.y), Color(0.4, 0.27, 0.16))
-		for k in 3:
-			B.mesh(self, B.cyl(0.03, 1.4 - k * 0.3, 2.0, 8), Vector3(tp.x, 5.2 + k * 1.2, tp.y), Color(0.15, 0.27, 0.14))
 
 
-## Koulun piha (#143): tiilinen koulurakennus taustalla, verkkoaita ja jalkapallomaali, ei järveä.
-func _build_school_backdrop() -> void:
-	var brick := Color(0.62, 0.3, 0.2)
-	B.box(self, Vector3(22.0, 4.6, 5.0), Vector3(-2.0, 2.3, -13.0), brick, false)
-	for i in 28:
-		B.box(self, Vector3(0.03, 4.6, 0.02), Vector3(-12.5 + i * 0.8, 2.3, -10.49), brick.darkened(0.12), false)
-	B.box(self, Vector3(22.4, 0.3, 5.4), Vector3(-2.0, 4.75, -13.0), Color(0.2, 0.2, 0.22), false)
-	for wx in range(-11, 8, 3):
-		B.box(self, Vector3(1.6, 1.5, 0.05), Vector3(float(wx), 2.6, -10.47), Color(0.94, 0.94, 0.9), false)
-		B.box(self, Vector3(1.4, 1.3, 0.06), Vector3(float(wx), 2.6, -10.48), Color(0.4, 0.55, 0.65), false)
-	B.box(self, Vector3(2.4, 2.4, 0.08), Vector3(5.5, 1.3, -10.46), Color(0.3, 0.2, 0.12), false)  # ovi
-	var sign := B.sign_plate(self, "VAALAN KOULU", Color(0.96, 0.94, 0.88), Color(0.15, 0.2, 0.4), 0.4, 48, Color(0.15, 0.2, 0.4), "funkis", {"laji": Kyltit.EMALI})
-	sign.position = Vector3(-2.0, 3.9, -10.44)
-	# Verkkoaita tuolla puolen pihaa ja jalkapallomaali.
-	for i in 20:
-		B.mesh(self, B.cyl(0.03, 0.03, 1.8, 6), Vector3(-14.0 + i * 1.5, 0.9, -7.5), Color(0.45, 0.47, 0.5))
-	B.box(self, Vector3(30.0, 1.6, 0.02), Vector3(0.0, 0.9, -7.5), Color(0.6, 0.62, 0.65, 0.35), false)
-	for gx in [-9.0, -5.0]:
-		B.mesh(self, B.cyl(0.06, 0.06, 2.0, 8), Vector3(gx, 1.0, -6.0), Color.WHITE)
-	B.box(self, Vector3(4.0, 0.08, 0.08), Vector3(-7.0, 2.0, -6.0), Color.WHITE, false)
+## Maan korkeus kentän ympärillä ruudukkoon: pallon rata ja jalat kysyvät sitä satoja kertoja ruudussa.
+func _mittaa_maa() -> void:
+	_maaruudut.clear()
+	var keski: float = maa.call(0.0, 0.0)
+	for j in MAA_NZ:
+		for i in MAA_NX:
+			_maaruudut.append(maa.call((i - (MAA_NX - 1) / 2) * MAA_VALI, (j - (MAA_NZ - 1) / 2) * MAA_VALI) - keski)
+	_maa_max = Array(_maaruudut).max()
+
+
+## Maan korkeus kohdassa (x, z), pelin solmun avaruus.
+func _maa_y(x: float, z: float) -> float:
+	if _maaruudut.is_empty():
+		return 0.0
+	var u := clampf(x / MAA_VALI + (MAA_NX - 1) / 2, 0.0, MAA_NX - 1.001)
+	var w := clampf(z / MAA_VALI + (MAA_NZ - 1) / 2, 0.0, MAA_NZ - 1.001)
+	var i := int(u)
+	var j := int(w)
+	var k := j * MAA_NX + i
+	return lerpf(lerpf(_maaruudut[k], _maaruudut[k + 1], u - i), lerpf(_maaruudut[k + MAA_NX], _maaruudut[k + MAA_NX + 1], u - i), w - j)
 
 
 func _build_hud() -> void:

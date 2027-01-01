@@ -8,6 +8,7 @@ extends "res://scripts/kota_minigame.gd"
 signal split(halot: int)
 
 const Puupinta := preload("res://scripts/puupinta.gd")
+const Tk := preload("res://scripts/pihatyokalut.gd")
 const BLOCK_TOP := 0.52
 const BLOCK_R := 0.29
 const LOG_R := 0.14
@@ -221,15 +222,10 @@ func _refresh_pile() -> void:
 func _build_axe() -> void:
 	_axe_vm = Node3D.new()
 	_cam.add_child(_axe_vm)
-	# Halkaisukirves: 0,8 m varsi, joka levenee päästään (kädet varressa: _kirveskadet), ja kiilamainen terä.
-	var handle := Color(0.72, 0.55, 0.32)
-	B.mesh(_axe_vm, B.cyl(0.0165, 0.0185, 0.8, 14), Vector3(0, 0.4, 0), handle)
-	B.mesh(_axe_vm, B.cyl(0.0185, 0.024, 0.05, 14), Vector3(0, 0.0, 0), handle.darkened(0.15))
-	var head := Color(0.25, 0.26, 0.28)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.042, 0.1, 0.075)), Vector3(0, 0.76, 0.005), head)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.028, 0.115, 0.09)), Vector3(0, 0.76, -0.07), head)
-	B.mesh(_axe_vm, B.boxm(Vector3(0.012, 0.15, 0.022)), Vector3(0, 0.76, -0.125), Color(0.78, 0.8, 0.83))
-	B.mesh(_axe_vm, B.boxm(Vector3(0.02, 0.004, 0.05)), Vector3(0, 0.812, 0.0), handle.lightened(0.1))  # varren pää silmässä
+	# Sama halkaisukirves kuin Santulla ja halkopinolla (pihatyokalut.gd): terä +X -> -Z, ja varsi venytetään 0,8 metriin.
+	var kirves := Tk.kirves()
+	kirves.transform = Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(1.0, 0.76 / 0.70, 1.0)), Vector3.ZERO)
+	_axe_vm.add_child(kirves)
 	for mi in _axe_vm.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_axe_vm.visible = false

@@ -1,12 +1,12 @@
 extends Node3D
-## Lavatanssit Oulujärven lavalla (vaala.gd _build_lava): 90-luvun lauantai-illan tanssit. Pohjoispäässä on
-## tanssipuoli, jossa humppabändi soittaa lavalla ja seinän vieressä on baari; eteläpää väliseinän takana on
-## diskopuoli, jossa nuorempi porukka hyppii DJ:n ja peilipallon alla. Pelaaja hakee parin jommallakummalla puolella
-## ja tanssii: A ja D vuorotellen tahdissa (sykkivä tahtimerkki; diskossa tahti on nopeampi). Osumat tahtiin pitävät
-## tanssin kauniina, hutit ja räpellys horjuttavat. Baarista saa tuopin (bar, main.gd hoitaa rahat). Kappaleen
-## jälkeen danced(score, mode) ja takaisin saliin (uusi tanssi tai baaritiski); Q:lla lavalta ulos, jolloin
-## finished(illan paras tanssi 0..1, -1 = ei tanssittu); kutsuja antaa moraalit ja poistaa solmun. Solmu sijoitetaan lavan lattian keskelle
-## (+z = etelään, lava 34 x 44 m, esiintymislava pohjoispäädyssä, ovi door_side-puolen kyljessä).
+## Lavatanssit Oulujärven lavalla (rakennus: oulujarven_lava.gd, paikka kartalla: vaala.gd _build_lava): 90-luvun
+## lauantai-illan tanssit. Harjan länsipuolella on tanssipuoli, jossa humppabändi soittaa lavalla ja seinän vieressä on baari;
+## itäpuolella järvihuoneessa väliseinän takana on diskopuoli, jossa nuorempi porukka hyppii DJ:n ja peilipallon alla. Pelaaja
+## hakee parin jommallakummalla puolella ja tanssii: A ja D vuorotellen tahdissa (sykkivä tahtimerkki; diskossa tahti on
+## nopeampi). Osumat tahtiin pitävät tanssin kauniina, hutit ja räpellys horjuttavat. Baarista saa tuopin (bar, main.gd hoitaa
+## rahat). Kappaleen jälkeen danced(score, mode) ja takaisin saliin (uusi tanssi tai baaritiski); Q:lla lavalta ulos, jolloin
+## finished(illan paras tanssi 0..1, -1 = ei tanssittu); kutsuja antaa moraalit ja poistaa solmun. Solmu sijoitetaan
+## rakennuksen kehykseen (vaala.lava_kehys()), ja paikat ovat oulujarven_lava.gd:n vakioissa.
 ## Toiveet: bändiltä voi toivoa iskelmän (humppa_band.gd repertoire, iskelmat.gd) ja DJ:ltä diskobiisin
 ## (headphones.gd disco_tracks); DJ:n toive alkaa heti diskotanssina.
 
@@ -25,6 +25,10 @@ const Juomat := preload("res://scripts/juomat.gd")
 const Headphones := preload("res://scripts/headphones.gd")
 const Band := preload("res://scripts/humppa_band.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Talo := preload("res://scripts/oulujarven_lava.gd")
+const TvRyhma := preload("res://scripts/tv_ryhma.gd")
+const Forest := preload("res://scripts/forest.gd")
+const Ravintola := preload("res://scripts/ravintola.gd")
 
 const BPM := 104.0
 const DISCO_BPM := 126.0
@@ -44,25 +48,19 @@ const JUHANNUS_BAND := "VAALAN TÄHTIORKESTERI"
 var juhannus := false
 ## TV-kuvaus: kameraryhmä tanssilattian laidalla, ja tanssista otetaan kuva lähetykseen (tv_shot).
 var tv := false
-var _tv_cam_pos := Vector3(7.5, 1.7, 7.0)
+var _tv_cam_pos := Talo.TANSSI + Vector3(5.4, TvRyhma.LINSSI_Y, 5.4)
 var _tv_taken := false
 const SONGS := ["Humppa Oulujärven rannalla", "Letkajenkka", "Vaalan humppa", "Säkkijärven polkka humpaten",
 	"Kesäillan valssi"]
 const DISCO_SONGS := ["90-luvun eurodance-mix", "Teknohumppa (DJ-remix)", "Bilebiisi Oulusta", "Lavan disko-medley"]
 const PARTNER_LINES := ["Tanssitaanko?", "Hyvin vie!", "Ootko käyny ennenki lavalla?", "Ihana ilta!", "Varo varpaita!"]
 const DISCO_LINES := ["Tuu tanssiin!", "Ihan sika hyvä biisi!", "Ootko sää Vaalasta?", "Hyppää!", "Kova meininki!"]
-const DISCO_Z := 8.0     # väliseinä: pohjoisessa tanssipuoli, etelässä disko
-## Lavan mitat (main.gd asettaa vaala.gd:n datasta ennen add_childia: tie.json lava.w ja lava.l).
-var W := 28.0
-var L := 36.0
-
 var courage := 0.0  # pontikkahuikka ennen lavaa (main.gd): leveämpi tahti-ikkuna, mutta kompastelee
 ## Seuralainen (Santtu tuli mopon takana): tanssii vieressä omalla parillaan. Tyhjä = yksin.
 var buddy := {}
 ## Oma pari (luku 5: Helena tuli mopon takana, main.gd _lava_start): tanssii pelaajan kanssa vieraan naisen sijaan.
 var partner_look := {}
 var _buddy: Node3D
-var door_side := 1.0  # ovi itä- (1) vai länsikyljessä (-1); baari vastakkaiselle seinälle
 ## Baarin tilaus (main.gd): palauttaa [repliikki, tieto], rahat ja humala hoidetaan kutsujan puolella.
 var bar := Callable()
 var _mode := "humppa"  # humppa | disco
@@ -147,80 +145,43 @@ func _intro_text(extra := "") -> void:
 		Settings.cap("bell")])
 
 
-## Tanssipuolen baari, väliseinä ja diskopuolen DJ-koppi, peilipallo ja värivalot (lava itse: vaala.gd _build_lava).
+## Bändin banderolli, pullot baarin hyllyille, juhannuskoristeet, TV-ryhmä ja diskon valolattia, peilipallo ja värivalot. Tiski,
+## väliseinä, DJ-koppi ja penkit kuuluvat rakennukseen (oulujarven_lava.gd).
 func _build_props() -> void:
-	var dark := Color(0.12, 0.1, 0.12)
-	var wood := Color(0.42, 0.26, 0.16)
-	# Bändin banderolli lavan takaseinään (kangas, ei irtotekstiä).
+	# Bändin banderolli esiintymislavan otsapalkissa (kangas, ei irtotekstiä).
 	var banner := B.sign_plate(self, band, Color(0.55, 0.06, 0.08), Color(1.0, 0.86, 0.35), 0.45,
 			64, Color(0.3, 0.03, 0.04), "cooper", {"laji": Kyltit.KANGAS, "ruuvit": 0.0})
-	banner.position = Vector3(0, 3.95, -L / 2.0 + 0.75)
-	# Baari: tiski vastapäätä ovea tanssipuolen keskivaiheilla, hyllyt pulloineen seinällä.
-	var bx := -door_side * (W / 2.0 - 1.6)
-	B.mesh(self, B.boxm(Vector3(0.8, 1.1, 8.0)), Vector3(bx, 0.55, -4.0), wood)
-	B.mesh(self, B.boxm(Vector3(1.0, 0.06, 8.2)), Vector3(bx, 1.13, -4.0), Color(0.25, 0.15, 0.1))
-	var shelf_x := -door_side * (W / 2.0 - 0.35)
+	banner.position = Vector3(Talo.LAVA_ST.x, 3.46, -17.18)
 	for k in 2:
-		B.mesh(self, B.boxm(Vector3(0.35, 0.05, 6.0)), Vector3(shelf_x, 1.5 + k * 0.55, -4.0), wood)
 		# Keskiolutta ja limsaa alahyllyllä, väkevät ylhäällä.
-		Juomat.baaririvi(self, Vector3(shelf_x, 1.525 + k * 0.55, -6.9), Vector3(shelf_x, 1.525 + k * 0.55, -1.1), door_side * PI / 2.0, 31 + k,
+		Juomat.baaririvi(self, Vector3(-22.70, 1.525 + k * 0.48, Talo.BAARI.z - 2.95), Vector3(-22.70, 1.525 + k * 0.48, Talo.BAARI.z + 2.95), PI / 2.0, 31 + k,
 			["pullo:lapin_kuuma", "pullo:koffi", "limu:jaffis", "pullo:kontio", "limu:kolaa", "pullo:olvo"] if k == 0 else Juomat.BAARI, 0.12)
-	var bar_sign := B.sign_plate(self, "BAARI", Color(0.25, 0.12, 0.06), Color(1.0, 0.92, 0.7), 0.45, 56, Color(0.12, 0.06, 0.03), "cooper", {"laji": Kyltit.PUU})
-	bar_sign.position = Vector3(shelf_x + door_side * 0.12, 2.75, -4.0)
-	bar_sign.rotation.y = door_side * PI / 2.0
-	for k in 4:
-		B.mesh(self, B.cyl(0.2, 0.2, 0.06, 12), Vector3(bx + door_side * 0.75, 0.75, -6.8 + k * 1.8), Color(0.6, 0.1, 0.1))
-		B.mesh(self, B.cyl(0.04, 0.04, 0.72, 6), Vector3(bx + door_side * 0.75, 0.36, -6.8 + k * 1.8), Color(0.6, 0.6, 0.62))
 	if juhannus:
-		# Koivunoksat esiintymislavan kulmiin ja oven pieliin, juhannusbanderolli.
-		for q in [Vector3(-6.5, 1.0, -L / 2.0 + 4.6), Vector3(6.5, 1.0, -L / 2.0 + 4.6), Vector3(door_side * (W / 2.0 - 0.8), 0.0, -1.5),
-				Vector3(door_side * (W / 2.0 - 0.8), 0.0, 1.5)]:
-			B.mesh(self, B.cyl(0.05, 0.08, 2.6, 6), q + Vector3(0, 1.3, 0), Color(0.92, 0.92, 0.88))
-			for k in 6:
-				B.mesh(self, B.sphere(0.45, 6), q + Vector3(sin(k * 1.7) * 0.3, 1.9 + k * 0.18, cos(k * 1.7) * 0.3),
-					Color(0.35, 0.6, 0.2).lightened(0.05 * k))
+		# Juhannuskoivut esiintymislavan kulmiin ja oven pieliin (metsän koivu kavennettuna) ja juhannusbanderolli.
+		for q: Vector3 in [Vector3(-15.0, 1.0, -18.1), Vector3(-2.3, 1.0, -18.1), Vector3(Talo.OVI.x - 2.1, Talo.LATTIA_Y, -16.6), Vector3(Talo.OVI.x + 2.1, Talo.LATTIA_Y, -16.6)]:
+			var koivu := Forest.new()
+			koivu.position = q
+			koivu.scale = Vector3(0.45, 0.62, 0.45)
+			add_child(koivu)
+			koivu.load_list([{"pos": Vector3.ZERO, "h": 3.4, "sp": Forest.BIRCH}], 3 + int(absf(q.x)))
 		var jb := B.sign_plate(self, "HYVÄÄ JUHANNUSTA!", Color(0.95, 0.95, 0.9), Color(0.15, 0.45, 0.2), 0.4,
 				56, Color(0.2, 0.5, 0.25), "sivellin", {"laji": Kyltit.KANGAS, "ruuvit": 0.0})
-		jb.position = Vector3(0, 4.55, -L / 2.0 + 0.8)
+		jb.position = Vector3(Talo.LAVA_ST.x, 3.98, -17.18)
 	if tv:
 		_build_tv_crew()
-	# Väliseinä, oviaukko keskellä ja neonkyltti.
-	for sx in [-1.0, 1.0]:
-		B.mesh(self, B.boxm(Vector3(W / 2.0 - 1.6, 3.0, 0.15)), Vector3(sx * (W / 4.0 + 0.8), 1.5, DISCO_Z), dark)
-	B.mesh(self, B.boxm(Vector3(3.2, 0.6, 0.15)), Vector3(0, 2.75, DISCO_Z), dark)
-	var neon := B.sign_plate(self, "DISKO", Color(0.08, 0.04, 0.1), Color(1.0, 0.3, 0.9), 0.5, 72, Color(1.0, 0.2, 0.8), "neon", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 1})
-	neon.position = Vector3(0, 2.75, DISCO_Z - 0.1)
-	neon.rotation.y = PI  # luetaan tanssipuolelta
-	# Diskon lattia tummaksi, DJ-koppi eteläpäätyyn.
-	B.mesh(self, B.boxm(Vector3(W - 0.6, 0.02, L / 2.0 - DISCO_Z - 0.4)), Vector3(0, 0.075, (DISCO_Z + L / 2.0) / 2.0), Color(0.16, 0.14, 0.2))
-	var dj := Vector3(0, 0, L / 2.0 - 1.6)
-	B.mesh(self, B.boxm(Vector3(4.0, 1.1, 1.2)), dj + Vector3(0, 0.55, 0), Color(0.1, 0.1, 0.12))
-	for x in [-0.8, 0.8]:
-		B.mesh(self, B.cyl(0.3, 0.3, 0.04, 16), dj + Vector3(x, 1.13, 0), Color(0.05, 0.05, 0.05))
-	for x in [-2.6, 2.6]:
-		B.mesh(self, B.boxm(Vector3(1.0, 1.8, 0.8)), dj + Vector3(x, 0.9, 0.1), Color(0.08, 0.08, 0.09))
-	var dj_sign := B.sign_plate(self, "DJ", Color(0.04, 0.06, 0.1), Color(0.3, 1.0, 1.0), 0.75, 140, Color(0.2, 0.9, 1.0), "lihava", {"laji": Kyltit.AKRYYLI, "ruuvit": 0.0, "hehku": 1})
-	dj_sign.position = dj + Vector3(0, 0.58, -0.61)
-	dj_sign.rotation.y = PI  # luetaan tanssilattialta
 	_build_disco_floor()
-	# Peilipallo ja pyörivät värivalot.
+	# Peilipallo katosta ja pyörivät värivalot.
 	_ball = Node3D.new()
-	_ball.position = Vector3(0, 3.4, (DISCO_Z + L / 2.0) / 2.0)
+	_ball.position = Talo.DISKO + Vector3(0, 3.55, 0)
 	add_child(_ball)
-	var bm := StandardMaterial3D.new()
-	bm.albedo_color = Color(0.85, 0.85, 0.9)
-	bm.metallic = 1.0
-	bm.roughness = 0.15
-	var sphere := MeshInstance3D.new()
-	sphere.mesh = B.sphere(0.45, 10)
-	sphere.material_override = bm
-	_ball.add_child(sphere)
+	B.mesh(_ball, B.cyl(0.012, 0.012, 1.0, 6), Vector3(0, 0.9, 0), Color(0.5, 0.5, 0.52))
+	_ball.add_child(Ravintola.peilipallo(0.45))
 	for k in 4:
 		var li := OmniLight3D.new()
 		li.light_color = [Color(1, 0.1, 0.6), Color(0.2, 0.4, 1), Color(0.1, 1, 0.4), Color(1, 0.8, 0.1)][k]
 		li.light_energy = 2.5
-		li.omni_range = 9.0
-		li.position = Vector3(-9.0 + k * 6.0, 3.0, (DISCO_Z + L / 2.0) / 2.0)
+		li.omni_range = 7.5  # ei väliseinän läpi tanssipuolelle
+		li.position = Talo.DISKO + Vector3(-2.0 + k * 3.0, 2.9, 0)
 		add_child(li)
 		_lights.append(li)
 
@@ -235,15 +196,13 @@ func _build_disco_floor() -> void:
 		m.emission = c
 		m.emission_energy_multiplier = 0.6
 		_floor_mats.append(m)
-	var z0 := DISCO_Z + 0.4
-	var depth := L / 2.0 - DISCO_Z - 0.8
 	var tile := 1.2
-	var nx := int((W - 1.0) / tile)
-	var nz := int(depth / tile)
+	var nx := 13
+	var nz := 11
 	for ix in nx:
 		for iz in nz:
-			var t := B.mesh(self, B.boxm(Vector3(tile - 0.06, 0.02, tile - 0.06)), Vector3(-nx * tile / 2.0 + (ix + 0.5) * tile, 0.09,
-				z0 + (iz + 0.5) * tile), Color.BLACK)
+			var t := B.mesh(self, B.boxm(Vector3(tile - 0.06, 0.02, tile - 0.06)), Vector3(Talo.DISKO.x + (ix + 0.5 - nx / 2.0) * tile, 0.07,
+				Talo.DISKO.z + (iz + 0.5 - nz / 2.0) * tile), Color.BLACK)
 			t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			t.material_override = _floor_mats[4]
 			_floor_tiles.append(t)
@@ -253,7 +212,7 @@ func _build_disco_floor() -> void:
 		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		var sp := B.mesh(self, B.cyl(0.9, 0.9, 0.01, 20), Vector3(0, 0.11, (DISCO_Z + L / 2.0) / 2.0), Color.WHITE)
+		var sp := B.mesh(self, B.cyl(0.9, 0.9, 0.01, 20), Talo.DISKO + Vector3(0, 0.01, 0), Color.WHITE)
 		sp.material_override = sm
 		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_spots.append(sp)
@@ -267,49 +226,23 @@ func _update_disco_floor() -> void:
 		for i in _floor_tiles.size():
 			var lit := (i * 7 + beat * 3) % 5 < 2
 			_floor_tiles[i].material_override = _floor_mats[(i + beat) % 4] if lit else _floor_mats[4]
-	var mid := Vector3(0, 0.11, (DISCO_Z + L / 2.0) / 2.0)
+	var mid := Talo.DISKO + Vector3(0, 0.01, 0)
 	for k in _spots.size():
 		var a := _t * (0.5 + k * 0.08) + k * TAU / _spots.size()
-		_spots[k].position = mid + Vector3(cos(a) * (5.0 + k * 1.3), 0, sin(a * 1.3) * 3.2)
+		_spots[k].position = mid + Vector3(cos(a) * (3.2 + k * 0.8), 0, sin(a * 1.3) * 4.4)
 
 
-## TV-ryhmä tanssilattian laidalla: kamera jalustalla, kuvaaja, äänimies puomimikin kanssa, valo ja kyltti.
+## TV-ryhmä tanssilattian laidalla (tv_ryhma.gd): kamera kuvaajineen, äänimies puomin kanssa kuvan ulkopuolella ja kuvausvalo.
 func _build_tv_crew() -> void:
-	var c := _tv_cam_pos
-	for k in 3:  # jalusta
-		var a := TAU * k / 3.0
-		B.mesh(self, B.cyl(0.02, 0.02, 1.4, 6), Vector3(c.x + cos(a) * 0.25, 0.65, c.z + sin(a) * 0.25), Color(0.15, 0.15, 0.15))
-	var cam := Node3D.new()
-	cam.position = c
-	add_child(cam)
-	B.mesh(cam, B.boxm(Vector3(0.3, 0.32, 0.7)), Vector3.ZERO, Color(0.12, 0.12, 0.13))
-	B.mesh(cam, B.cyl(0.1, 0.12, 0.3, 12), Vector3(0, 0, -0.45), Color(0.05, 0.05, 0.06)).rotation.x = PI / 2.0
-	B.mesh(cam, B.boxm(Vector3(0.05, 0.05, 0.05)), Vector3(0.1, 0.2, 0.25), Color(1, 0.1, 0.1))  # REC-valo
-	cam.look_at(to_global(Vector3(0, 1.2, 2.0)), Vector3.UP)
-	var looks := [{"shirt": Color(0.2, 0.2, 0.22), "pants": Color(0.3, 0.3, 0.35), "hair": "Hair_Buzzed", "hair_color": Color(0.3, 0.25, 0.2),
-		"height": 1.8, "shoe": "tyokenka"}, {"shirt": Color(0.85, 0.85, 0.8), "pants": Color(0.2, 0.2, 0.25), "hair": "Hair_SimpleParted",
-		"hair_color": Color(0.5, 0.4, 0.3), "height": 1.76, "shoe": "tyokenka"}]
-	var crew := Looks.make(self, looks[0])
-	crew.position = c + Vector3(0.6, -1.7, 0.6)
-	crew.look_at(to_global(Vector3(0, crew.position.y, 2.0)), Vector3.UP)
-	crew.play("Idle", 0.0)
-	var sound := Looks.make(self, looks[1])
-	sound.position = c + Vector3(-1.4, -1.7, -0.6)
-	sound.look_at(to_global(Vector3(0, sound.position.y, 2.0)), Vector3.UP)
-	sound.play("Idle", 0.0)
-	B.mesh(self, B.cyl(0.015, 0.015, 2.6, 6), c + Vector3(-2.0, 0.6, -1.2), Color(0.3, 0.3, 0.3)).rotation.z = 1.0  # puomi
-	B.mesh(self, B.cyl(0.03, 0.03, 2.6, 6), c + Vector3(1.6, -0.4, -1.0), Color(0.2, 0.2, 0.2))  # valojalka
-	var spot := SpotLight3D.new()
-	spot.position = c + Vector3(1.6, 1.0, -1.0)
-	spot.light_energy = 3.0
-	spot.spot_range = 16.0
-	spot.light_color = Color(1.0, 0.95, 0.85)
-	add_child(spot)
-	spot.look_at(to_global(Vector3(0, 0.5, 2.0)), Vector3.UP)
-	var tvs := B.sign_plate(self, "KESÄILLAN VALSSI · TV", Color(0.1, 0.15, 0.35), Color(1.0, 1.0, 0.7), 0.3, 40, Color(0.9, 0.9, 0.5), "lihava")
-	tvs.position = c + Vector3(0, 0.45, 0.0)
-	tvs.look_at(to_global(Vector3(0, tvs.position.y, 2.0)), Vector3.UP)
-	tvs.rotate_y(PI)
+	var n := Node3D.new()
+	n.name = "TvRyhma"
+	n.position = Vector3(_tv_cam_pos.x, Talo.LATTIA_Y, _tv_cam_pos.z)
+	add_child(n)
+	n.look_at(to_global(Talo.TANSSI), Vector3.UP)
+	var osat := TvRyhma.tee(n)
+	(osat.valo as SpotLight3D).look_at(to_global(Talo.TANSSI + Vector3(0, 0.44, 0)), Vector3.UP)
+	for q: Vector3 in [Vector3.ZERO, TvRyhma.KUVAAJA, TvRyhma.AANIMIES, TvRyhma.VALO]:  # yleisö ei tanssi ryhmän läpi
+		_varatut.append(n.transform * q)
 
 
 ## Tanssin keskellä TV-kameran kuva parista: oma näkymä samaan maailmaan (ilman käyttöliittymää) kuvaksi.
@@ -355,6 +288,8 @@ func _capture_tv() -> void:
 ## Tansseissa oikeita hiusvärejä: arvottu punainen ja vihreä kanava antoi vihreitä tukkia (V-651).
 const HIUKSET := [Color(0.1, 0.08, 0.06), Color(0.24, 0.16, 0.1), Color(0.4, 0.27, 0.15), Color(0.6, 0.45, 0.26), Color(0.8, 0.66, 0.4),
 	Color(0.5, 0.22, 0.1), Color(0.6, 0.58, 0.55)]
+## Naisten housut: farkkuja, mustaa, beigeä, valkoista ja viininpunaista (paidan kirkkaat värit antoivat vihreitä ja keltaisia pukuja).
+const HOUSUT := [Color(0.22, 0.32, 0.52), Color(0.12, 0.12, 0.14), Color(0.62, 0.55, 0.42), Color(0.86, 0.85, 0.80), Color(0.36, 0.12, 0.16), Color(0.30, 0.42, 0.60)]
 
 
 func _spawn_people() -> void:
@@ -366,15 +301,15 @@ func _spawn_people() -> void:
 	# Baarimikko tiskin takana.
 	_bartender = Looks.make(self, {"shirt": Color(0.95, 0.95, 0.95), "pants": Color(0.1, 0.1, 0.12), "hair": "Hair_Buzzed",
 		"hair_color": Color(0.2, 0.15, 0.1), "height": 1.78, "shoe": "nauhakenka"})
-	_bartender.position = Vector3(-door_side * (W / 2.0 - 1.0), 0.06, -4.0)
-	_bartender.rotation.y = door_side * PI / 2.0
+	_bartender.position = Vector3(Talo.BAARI.x - 0.95, Talo.LATTIA_Y, Talo.BAARI.z)
+	_bartender.rotation.y = -PI / 2.0  # kasvot saliin (+X)
 	_bartender.play("Idle", 0.0)
 	# Pari asiakasta tiskillä.
 	for k in 2:
 		var c := Looks.make(self, {"shirt": shirts[(k * 5 + 1) % shirts.size()], "pants": Color(0.2, 0.2, 0.3),
 			"hair": hairs[(k + 1) % hairs.size()], "hair_color": Color(0.35, 0.25, 0.12), "height": 1.78, "shoe": "lenkkari"})
-		c.position = Vector3(-door_side * (W / 2.0 - 2.6), 0.06, -6.0 + k * 3.2)
-		c.rotation.y = -door_side * PI / 2.0
+		c.position = Vector3(Talo.BAARI.x + 0.95, Talo.LATTIA_Y, Talo.BAARI.z - 2.4 + k * 3.2)  # jakkaroiden välissä
+		c.rotation.y = PI / 2.0  # kasvot tiskille
 		c.play("Idle_Talking", 0.0)
 	# Diskopuolen nuoret: kirkkaat värit, lippikset, hyppivät nopeammin.
 	var neon := [Color(1.0, 0.2, 0.6), Color(0.1, 0.9, 0.9), Color(0.6, 1.0, 0.1), Color(1.0, 0.6, 0.0), Color(0.5, 0.2, 1.0),
@@ -386,18 +321,16 @@ func _spawn_people() -> void:
 			"shoe": Shoes.random_type(rng, "nuori", k % 2 == 1)})
 		if k % 3 == 0:
 			Looks.add_cap(y)
-		y.position = Vector3(rng.randf_range(-13.0, 13.0), 0.08, rng.randf_range(DISCO_Z + 2.5, L / 2.0 - 3.5))
+		y.position = _vapaa_paikka(rng, true, 1.3)
 		y.rotation.y = rng.randf_range(-PI, PI)
 		y.play("Dance", 0.0, rng.randf_range(1.2, 1.5))
 		_youth.append(y)
 	# Parit tanssipuolella.
 	for k in (COUPLES * 2 if juhannus else COUPLES):
-		var at := Vector3(rng.randf_range(-11.0, 11.0), 0.06, rng.randf_range(-13.0, DISCO_Z - 2.0))
-		if at.length() < 4.0:
-			at += at.normalized() * 4.0
+		var at := _vapaa_paikka(rng, false, 2.0)
 		for s in 2:
 			var look := {"model": "female" if s == 1 else "male", "shirt": shirts[rng.randi() % shirts.size()],
-				"pants": Color(0.15, 0.15, 0.25) if s == 0 else shirts[rng.randi() % shirts.size()],
+				"pants": Color(0.15, 0.15, 0.25) if s == 0 else HOUSUT[rng.randi() % HOUSUT.size()],
 				"hair": hairs[rng.randi() % hairs.size()], "hair_color": HIUKSET[rng.randi() % HIUKSET.size()],
 				"height": 1.8 if s == 0 else 1.66, "shoe": Shoes.random_type(rng, "aikuinen", s == 1)}
 			var d := Looks.make(self, look)
@@ -407,7 +340,7 @@ func _spawn_people() -> void:
 			_dancers.append(d)
 	if not buddy.is_empty():
 		_buddy = Looks.make(self, buddy)
-		_buddy.position = Vector3(-2.5, 0.06, 2.6)
+		_buddy.position = Talo.TANSSI + Vector3(-2.5, 0, 0.6)
 		_buddy.play("Dance", 0.0, 0.95)
 		var bp := Looks.make(self, {"model": "female", "shirt": Color(0.95, 0.8, 0.3), "pants": Color(0.2, 0.2, 0.3),
 			"hair": "Hair_Long", "hair_color": Color(0.5, 0.3, 0.15), "height": 1.66, "shoe": "sandaali"})
@@ -416,14 +349,38 @@ func _spawn_people() -> void:
 		bp.play("Dance", 0.0, 0.95)
 		B.label(self, "Santtu", _buddy.position + Vector3(0, 2.2, 0), 24, Color(0.45, 0.75, 1.0), true).pixel_size = 0.005
 	_me = Looks.make(self, Looks.player())
-	_me.position = Vector3(0, 0.06, 2.0)
+	_me.position = Talo.TANSSI
 	_me.play("Idle", 0.0)
 	_partner = Looks.make(self, partner_look if not partner_look.is_empty() else {"model": "female", "shirt": Color(0.9, 0.25, 0.4),
 		"pants": Color(0.12, 0.12, 0.2), "hair": "Hair_Long", "hair_color": Color(0.8, 0.65, 0.35), "height": 1.66, "shoe": "sandaali"})
-	_partner.position = Vector3(1.6, 0.06, 0.6)
+	_partner.position = Talo.TANSSI + Vector3(1.6, 0, -1.4)
 	_partner.rotation.y = -0.8
 	_partner.play("Idle", 0.0)
-	_bubble = B.bubble(self, Vector3(1.6, 2.2, 0.6), Color(1, 1, 0.85))
+	_bubble = B.bubble(self, _partner.position + Vector3(0, 2.15, 0), Color(1, 1, 0.85))
+	# DJ kopissaan levysoittimien takana.
+	var dj := Looks.make(self, {"shirt": Color(0.95, 0.95, 0.2), "pants": Color(0.12, 0.12, 0.14), "hair": "Hair_SimpleParted",
+		"hair_color": Color(0.75, 0.62, 0.35), "height": 1.8, "shoe": "lenkkari"})
+	dj.position = Talo.DJ + Vector3(0, 0, 0.98)
+	dj.rotation.y = 0.0  # kasvot tanssilattialle (-Z)
+	dj.play("Interact", 0.0, 0.6)
+	var djv := OmniLight3D.new()  # kopin oma kohdevalo levyjen ja kasvojen päälle
+	djv.position = Talo.DJ + Vector3(0.3, 2.3, -0.5)
+	djv.light_color = Color(0.75, 0.85, 1.0)
+	djv.light_energy = 1.6
+	djv.omni_range = 4.5
+	add_child(djv)
+
+
+## Vapaa paikka lattialta vähintään vali metrin päässä jo sijoitetuista.
+var _varatut: Array[Vector3] = []
+func _vapaa_paikka(rng: RandomNumberGenerator, disko: bool, vali: float) -> Vector3:
+	var p := Vector3.ZERO
+	for k in 40:
+		p = Talo.tanssipaikka(rng, disko, 4.2 if not disko else 3.0)
+		if not _varatut.any(func(q: Vector3) -> bool: return q.distance_to(p) < vali):
+			break
+	_varatut.append(p)
+	return p
 
 
 func _process(delta: float) -> void:
@@ -432,13 +389,10 @@ func _process(delta: float) -> void:
 	var a := _t * 0.12
 	var focus := (_me.position + _partner.position) / 2.0 + Vector3(0, 1.2, 0)
 	var cp := focus + Vector3(sin(a) * 6.0, 2.2, cos(a) * 6.0)
-	# Kamera pysyy salin sisällä (diskopuolella kierros kävi päätyseinän takana).
-	cp.x = clampf(cp.x, -W / 2.0 + 1.0, W / 2.0 - 1.0)
-	# Väliseinän samalla puolella kuin pari (V-750: diskon lopussa kamera jäi seinän taakse).
-	if focus.z > DISCO_Z:
-		cp.z = clampf(cp.z, DISCO_Z + 0.7, L / 2.0 - 1.0)
-	else:
-		cp.z = clampf(cp.z, -L / 2.0 + 1.0, DISCO_Z - 0.7)
+	# Kamera pysyy salin sisällä ja väliseinän samalla puolella kuin pari (V-750: diskon lopussa kamera jäi seinän taakse).
+	var sali: Rect2 = (Talo.DISKOSALI if focus.x > 0.0 else Talo.SALI).grow(-0.8)
+	cp.x = clampf(cp.x, sali.position.x, sali.end.x)
+	cp.z = clampf(cp.z, sali.position.y, sali.end.y)
 	_shake = maxf(0.0, _shake - delta * 3.0)
 	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.12 * _shake
 	_cam.look_at_from_position(to_global(cp + sh), to_global(focus))
@@ -455,7 +409,7 @@ func _process(delta: float) -> void:
 	for k in _lights.size():
 		var li := _lights[k]
 		li.light_energy = 1.5 + 2.0 * absf(sin(_t * 4.2 + k * 1.3))
-		li.position.x = sin(_t * 0.8 + k * 1.6) * 11.0
+		li.position.x = Talo.DISKO.x + 2.4 + sin(_t * 0.8 + k * 1.6) * 4.8
 	match _phase:
 		"intro":
 			if _menu >= 0:
@@ -516,10 +470,10 @@ func _back_to_hall() -> void:
 		_band.request(next)
 	else:
 		_song = SONGS.pick_random()
-	_me.position = Vector3(-door_side * (W / 2.0 - 3.2), 0.06, -4.0)  # tiskin edessä
-	_me.rotation.y = -door_side * PI / 2.0 + PI
+	_me.position = Vector3(Talo.BAARI.x + 1.5, Talo.LATTIA_Y, Talo.BAARI.z + 0.8)  # tiskin edessä
+	_me.rotation.y = PI / 2.0
 	_me.play("Idle", 0.3)
-	_partner.position = Vector3(1.6, 0.06, 0.6)
+	_partner.position = Talo.TANSSI + Vector3(1.6, 0, -1.4)
 	_partner.play("Idle", 0.3)
 	_intro_text("Tanssi on tanssittu. Baaritiski on tuossa, ja bändi soittaa jo seuraavaa.\n")
 
@@ -534,7 +488,7 @@ func _start_dance(mode: String, track := "") -> void:
 	if mode == "disco":
 		_beat = 60.0 / DISCO_BPM
 		_song = DISCO_SONGS.pick_random()
-		_me.position = Vector3(0, 0.08, (DISCO_Z + L / 2.0) / 2.0)
+		_me.position = Talo.DISKO
 		if partner_look.is_empty():  # oma pari (Helena) tanssii diskossakin
 			_partner.queue_free()
 			_partner = Looks.make(self, {"model": "female", "shirt": Color(0.1, 0.9, 0.9), "pants": Color(0.15, 0.2, 0.45),
@@ -684,7 +638,7 @@ func _dance(_delta: float) -> void:
 		_capture_tv()
 	# Pari pyörii hitaasti lattialla.
 	var turn := _t * 0.35
-	var base := Vector3(0, 0.08, (DISCO_Z + L / 2.0) / 2.0) if _mode == "disco" else Vector3(0, 0.06, 2.0)
+	var base := Talo.DISKO if _mode == "disco" else Talo.TANSSI
 	_me.position = base + Vector3(sin(turn) * 1.2, 0, cos(turn) * 1.2)
 	_partner.position = _me.position + Vector3(0, 0, -pari_vali).rotated(Vector3.UP, _me.rotation.y)
 	_partner.rotation.y = _me.rotation.y + PI  # pari kasvokkain myös, kun pelaaja kääntyy

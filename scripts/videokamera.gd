@@ -186,7 +186,7 @@ static func asento(ch: Node3D) -> void:
 		Ote.tartu(ch, lr, OTE_R, c + g.p, Vector3(0, 0, 1), g.sisaan, g.sormet, olka + Vector3(sd * 0.22, -0.5, -0.05), g.opts)
 	if not ch.has_meta("kamerakasi"):
 		_sovita_oikea(ch, cam)
-		var v: Dictionary = ch.get_meta("tanko_ote_l_%d" % roundi(OTE_R * 10000.0), {})
+		var v: Dictionary = Ote.tartuttu(ch, "_l", OTE_R)
 		if not v.is_empty() and DisplayServer.get_name() != "headless":
 			_loysaa(ch, cam, "_l", v)
 
@@ -195,7 +195,7 @@ static func asento(ch: Node3D) -> void:
 ## menee mitatun kämmenselän yli.
 static func _sovita_oikea(ch: Node3D, cam: Node3D) -> void:
 	ch.set_meta("kamerakasi", true)
-	var g: Dictionary = ch.get_meta("tanko_ote_r_%d" % roundi(OTE_R * 10000.0), {})
+	var g: Dictionary = Ote.tartuttu(ch, "_r", OTE_R)
 	if g.is_empty() or DisplayServer.get_name() == "headless":
 		return
 	var sk: Skeleton3D = ch.skeleton
@@ -319,7 +319,7 @@ static func kohta(_ch: Node3D, lr: String) -> Dictionary:
 
 ## Ranteen etäisyys otteen tavoitteesta (m): yltääkö käsi kameraan (testit).
 static func ranteen_ero(ch: Node3D, lr: String) -> float:
-	var g: Dictionary = ch.get_meta("tanko_ote%s_%d" % [lr, roundi(OTE_R * 10000.0)], {})
+	var g: Dictionary = Ote.tartuttu(ch, lr, OTE_R)
 	var cam: Node3D = ch.get_meta("videokamera", null)
 	if g.is_empty() or cam == null:
 		return INF

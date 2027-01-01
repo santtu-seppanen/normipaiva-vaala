@@ -28,6 +28,7 @@ extends "res://scripts/rikos/osa.gd"
 ## torin mummot) ovat keksittyjä.
 
 const B := preload("res://scripts/build.gd")
+const Kartio := preload("res://scripts/liikennekartio.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Getaway := preload("res://scripts/rikos/getaway.gd")
@@ -347,8 +348,7 @@ func _totsat(root: Node3D, p: Vector3, x: Vector3) -> Node3D:
 	n.rotation.y = B.yaw_to(x.cross(Vector3.UP))
 	root.add_child(n)
 	for s in [-1.0, 1.0]:
-		B.mesh(n, B.cyl(0.03, 0.18, 0.5, 10), Vector3(s * 2.0, 0.25, 0), Color(1.0, 0.45, 0.05))
-		B.mesh(n, B.cyl(0.031, 0.17, 0.08, 10), Vector3(s * 2.0, 0.3, 0), Color(0.95, 0.95, 0.95))
+		Kartio.luo(n, 0.5).position.x = s * 2.0
 	n.visible = false
 	return n
 

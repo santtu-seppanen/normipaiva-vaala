@@ -3,6 +3,8 @@ extends Node3D
 ## mahtuu suoraan: traktorin mittainen laatikko koneen etusuuntaan TILA_M metriä ilman osumaa rakennukseen tai toiseen koneeseen.
 ## Ajo: tools/testit/aja.sh tscn tools/testit/kaisua_koneet.tscn
 
+const OnFoot := preload("res://scripts/on_foot.gd")
+const Kanto := preload("res://scripts/kanto.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Kaisua := preload("res://scripts/kaisua.gd")
 const Paikka := preload("res://scripts/maatila_paikka.gd")
@@ -68,8 +70,10 @@ func _maa(c: Vector2, r: float) -> void:
 func _aja() -> void:
 	for i in 10:
 		await get_tree().physics_frame
-	await _tila()
-	await _diesel()
+	if not "--vain=kanisteri" in OS.get_cmdline_user_args():
+		await _tila()
+		await _diesel()
+	await _kanisteri()
 	print("TESTI valmis, vikoja %d" % _vikoja)
 	get_tree().quit(1 if _vikoja > 0 else 0)
 
@@ -114,6 +118,56 @@ func _diesel() -> void:
 			_vika("traktori ei pysähtynyt tyhjällä tankilla (%.1f km/h)" % (t.speed * 3.6))
 		t.set_driven(false)
 		laatta.queue_free()
+
+
+## Dieselin haku jalan: kanisteri säiliön vieressä maassa, säiliöltä käteen, kädestä traktorin tankkiin ja takaisin säiliön viereen.
+func _kanisteri() -> void:
+	var w := OnFoot.new()
+	add_child(w)
+	w.set_physics_process(false)
+	var s: Node3D = k._diesel
+	var maassa: Node3D = k._kanisteri_maassa
+	var rako := [INF, -INF]  # pohjan reunat soran pinnasta (sora 3 cm maan yllä)
+	for q: Vector2 in [Vector2(-0.07, -0.15), Vector2(0.07, -0.15), Vector2(-0.07, 0.15), Vector2(0.07, 0.15)]:
+		var p: Vector3 = k.to_local(maassa.to_global(Vector3(q.x, -Kanto.KANISTERI_POHJA, q.y)))
+		var d: float = p.y - k._gy(p.x, p.z) - 0.03
+		rako = [minf(rako[0], d), maxf(rako[1], d)]
+	print("KANISTERI säiliön vieressä: pohja %.3f..%.3f m soran pinnasta" % rako)
+	if not maassa.is_visible_in_tree() or rako[0] < -0.02 or rako[1] > 0.005:
+		_vika("kanisteri ei ole säiliön vieressä maassa (%.3f..%.3f m)" % rako)
+	w.global_position = s.to_global(Vector3(0.5, 0, -1.7))
+	w.global_position.y = k.to_global(Vector3(0, k._gy(k.to_local(w.global_position).x, k.to_local(w.global_position).z), 0)).y + 0.03
+	w.rotation.y = s.global_rotation.y + PI * 0.8
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	add_child(cam)
+	cam.current = true
+	w.visible = false
+	await _kan_kuva(cam, "kanisteri_maassa", maassa.global_position + s.global_basis * Vector3(0.5, 0.5, -1.4), maassa.global_position - Vector3(0, 0.12, 0))
+	w.visible = true
+	k._diesel_walk_logic(w, k.to_local(w.global_position), true)
+	if w._kanister == null or maassa.visible:
+		_vika("kanisteri ei tullut käteen säiliöltä")
+	await _kan_kuva(cam, "kanisteri_kadessa", w.global_position + s.global_basis * Vector3(1.9, 1.3, -1.6), w.global_position + Vector3(0, 0.75, 0))
+	var t: CharacterBody3D = k.traktori
+	t.set_physics_process(false)
+	t.global_position = w.global_position + Vector3(2.0, 0, 0)
+	t.fuel = 0.0
+	k._diesel_walk_logic(w, k.to_local(w.global_position), true)
+	print("KANISTERI kaadettu: diesel %.2f, kädessä %s, säiliön vieressä %s" % [t.fuel, w._kanister != null, maassa.visible])
+	if absf(t.fuel - 0.35) > 0.001 or w._kanister != null or not maassa.visible:
+		_vika("kanisterin kaato tankkiin ei onnistunut")
+	w.queue_free()
+
+
+func _kan_kuva(cam: Camera3D, nimi: String, mista: Vector3, minne: Vector3) -> void:
+	cam.look_at_from_position(mista, minne, Vector3.UP)
+	for i in 4:
+		await get_tree().process_frame
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_out.path_join(nimi + ".png"))
 
 
 func _tila() -> void:

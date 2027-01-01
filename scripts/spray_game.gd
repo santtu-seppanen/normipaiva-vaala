@@ -13,6 +13,8 @@ signal finished(ok: bool, r: Dictionary)
 
 const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
+const Ote := preload("res://scripts/ote.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 const W := 480
 const H := 320
 const SIZE := Vector2(2.4, 1.6)  # m
@@ -83,9 +85,8 @@ func _ready() -> void:
 	_me = Looks.make(self, Looks.player())
 	Looks.add_cap(_me)  # sama päähine kuin ulkona (V-756)
 	_me.play.call_deferred("Idle", 0.0)
-	_can = Node3D.new()
-	MG_can(_can)
-	_me.attach("hand_r", _can, Vector3(0, -0.05, 0.03))
+	_can = Pikku.spraypurkki(COL)
+	Ote.hold(_me, "_r", _can, 0.032, Vector3(0, -0.01, 0), {"pysty": 1.0, "kyynarpaa": false})
 	_ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.035
@@ -121,15 +122,6 @@ func _ready() -> void:
 	_build_hud()
 	_say_line("Liidulla luonnos valmiina. %s Nyt tai ei koskaan." % ("Hilma kuorsaa penkillä." if hilma_on else "Penkki on tyhjä."), 3.5)
 	_update_me()
-
-
-## Spraypurkki (sama malli kuin rikos/spray.gd _purkki).
-static func MG_can(n: Node3D) -> void:
-	var B := preload("res://scripts/build.gd")
-	B.mesh(n, B.cyl(0.032, 0.032, 0.17, 12), Vector3.ZERO, Color(0.85, 0.86, 0.88))
-	B.mesh(n, B.cyl(0.033, 0.033, 0.09, 12), Vector3(0, -0.01, 0), COL)
-	B.mesh(n, B.cyl(0.02, 0.031, 0.03, 12), Vector3(0, 0.1, 0), Color(0.88, 0.88, 0.9))
-	B.mesh(n, B.cyl(0.009, 0.009, 0.02, 8), Vector3(0, 0.124, 0), Color(0.1, 0.1, 0.1))
 
 
 func _make_decal(tex: Texture2D, lift: float) -> Decal:

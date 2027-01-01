@@ -9,6 +9,7 @@ extends Node3D
 const B := preload("res://scripts/build.gd")
 const Forest := preload("res://scripts/forest.gd")
 const Ihme := preload("res://scripts/ralli_ihme.gd")
+const Kappeli := preload("res://scripts/ralli_kappeli.gd")
 
 const DIR := "res://assets/ralli/"
 enum { FOREST, FIELD, BOG, WATER, YARD, SHOULDER, ROAD, RAIL }
@@ -21,7 +22,7 @@ const TIE_YLOS := 0.06  # asfaltti pohjan päällä (keskellä)
 const PAL := {
 	FOREST: [Color(0.28, 0.32, 0.17), Color(0.5, 0.48, 0.32), 0.0], FIELD: [Color(0.45, 0.5, 0.25), Color(0.6, 0.62, 0.32), 0.0],
 	BOG: [Color(0.3, 0.33, 0.14), Color(0.48, 0.45, 0.21), 0.0], WATER: [Color(0.3, 0.3, 0.22), Color(0.42, 0.4, 0.3), 0.3],
-	YARD: [Color(0.3, 0.42, 0.18), Color(0.42, 0.52, 0.24), 0.2], SHOULDER: [Color(0.42, 0.42, 0.28), Color(0.55, 0.52, 0.38), 0.7],
+	YARD: [Color(0.27, 0.33, 0.16), Color(0.39, 0.44, 0.24), 0.2], SHOULDER: [Color(0.42, 0.42, 0.28), Color(0.55, 0.52, 0.38), 0.7],
 	ROAD: [Color(0.5, 0.46, 0.38), Color(0.62, 0.58, 0.48), 1.0], RAIL: [Color(0.35, 0.33, 0.3), Color(0.5, 0.47, 0.42), 1.0]}
 
 var vaala: Node3D  # Vaalan maailma (vaala.gd) samassa kehyksessä tai null
@@ -248,7 +249,7 @@ func pinta(p: Vector3, rk: Array) -> Array:
 ## Vaiheet: [nimi, funktio]; kutsuja ajaa ne latausruudun takana.
 func vaiheet() -> Array:
 	return [["Maasto", _maasto_laske], ["Maasto", _maasto], ["Kaukomaasto", _kaukomaasto], ["Valtatie 22", _tie], ["Sivutiet", _sivutiet],
-		["Talot", _rakenna_talot], ["Metsä", _metsa], ["Tienvarsi", _tienvarsi], ["Jaalangan Ihme", _ihme]]
+		["Talot", _rakenna_talot], ["Metsä", _metsa], ["Tienvarsi", _tienvarsi], ["Jaalangan Ihme", _ihme], ["Hautausmaa", _kappeli]]
 
 
 func _maasto_laske() -> void:
@@ -309,7 +310,7 @@ func _lohko(n: int, lin: Dictionary) -> void:
 
 
 func _maasto() -> void:
-	var mat := B.shader_mat("res://shaders/ground_blend.gdshader")
+	var mat := B.maa_mat("res://shaders/ground_blend.gdshader")
 	for t: Variant in _tulos:
 		if t == null:
 			continue
@@ -367,13 +368,14 @@ func _kaukomaasto() -> void:
 			for o: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
 				var q := (j + o.y) * _fnx + i + o.x
 				var c: int = _fcodes[q]
-				st.set_color(Color(0.13, 0.2, 0.11).srgb_to_linear() if c == FOREST else ((PAL[c][0] as Color).srgb_to_linear()))
+				st.set_color(Color(0.13, 0.2, 0.11) if c == FOREST else (PAL[c][0] as Color))
 				st.add_vertex(Vector3(x + o.x * _fc, ys[q], z + o.y * _fc))
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true  # värit sRGB:nä: sama sävy työpöydällä ja selaimessa (OpenGL)
 	m.roughness = 1.0
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -557,6 +559,8 @@ func _rakenna_talot() -> void:
 		talot.append(o)
 		if c.distance_to(ihme + Vector2(15, -6)) < 14.0:
 			continue  # ravintola: ralli_ihme.gd
+		if Kappeli.kohdalla(c):
+			continue  # hautausmaan kappeli ja sen siipi: ralli_kappeli.gd
 		rng.seed = hash(Vector2i(c * 10.0))
 		_talo(bt, o, float(t.h), t.laji, rng)
 	if bt.is_empty():
@@ -736,6 +740,10 @@ func kyltti(i: int, sg: float, teksti: String, bg: Color, fg: Color, kork: float
 	for x: float in [-0.5, 0.5]:
 		B.mesh(n, B.cyl(0.04, 0.04, korkeus + 0.4, 8), Vector3(x, (korkeus + 0.4) / 2.0 - 0.2, 0), Color(0.6, 0.61, 0.63))
 	return n
+
+
+func _kappeli() -> void:
+	Kappeli.rakenna(self, _oma_h, vaala._surf_mat("gravel") if vaala != null else B.mat(Color(0.58, 0.52, 0.41)))
 
 
 func _ihme() -> void:

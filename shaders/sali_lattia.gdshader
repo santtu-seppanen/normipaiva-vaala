@@ -10,6 +10,7 @@ uniform vec3 v2 : source_color = vec3(0.7, 0.49, 0.26);
 uniform float koko = 0.16;       // ruudun sivu (m)
 uniform float lamelleja = 5.0;
 uniform vec3 ofs = vec3(0.0);
+uniform float tayte = 0.0;        // 1 = sali lamppujen valossa: taivaan sininen täytevalo pois, lämmin tilalle (Oulujärven lava)
 varying vec3 lp;
 
 float h21(vec2 p) {
@@ -66,5 +67,7 @@ void fragment() {
 	float kulu = vn(lp.xz * 0.45 + 3.0);
 	col *= 0.96 + 0.07 * vn(lp.xz * 0.8 + 11.0);
 	ALBEDO = col;
+	AO = 1.0 - 0.7 * tayte;
+	EMISSION = col * vec3(0.50, 0.38, 0.25) * tayte;
 	ROUGHNESS = 0.34 + 0.14 * smoothstep(0.35, 0.8, kulu);
 }

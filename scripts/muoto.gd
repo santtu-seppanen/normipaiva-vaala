@@ -193,6 +193,9 @@ func avoin(g: Array, mat: Material, ulos: Vector3, taite := TAITE) -> void:
 				_kolmio(o, a[j], b[j + 1], b[j], n[0], n[2], n[3])
 
 
+static var avoimia := 0  # auki jääneet päädyt (testi mallikuvat laskee nämä vioiksi)
+
+
 ## Umpinainen pääty: rengas kolmioidaan omassa tasossaan (kelpaa myös kovera muoto). ulos = normaalin suunta.
 func kansi(rengas: PackedVector3Array, ulos: Vector3, mat: Material) -> void:
 	var n := (tf.basis * ulos).normalized()
@@ -204,6 +207,7 @@ func kansi(rengas: PackedVector3Array, ulos: Vector3, mat: Material) -> void:
 		tasossa.append(Vector2(p.dot(x), p.dot(y)))
 	var idx := Geometry2D.triangulate_polygon(tasossa)
 	if idx.is_empty():
+		avoimia += 1
 		push_error("Muoto.kansi: reuna leikkaa itsensä, pääty jää auki (%d pistettä)" % rengas.size())
 	var o := _pinta(mat)
 	for k in range(0, idx.size(), 3):
@@ -324,7 +328,8 @@ func putket(pts: Array, r: Variant, mat: Material, seg := 8, sub := 5) -> void:
 ## Kierrejousi a:sta b:hen.
 func jousi(a: Vector3, b: Vector3, sade: float, lanka: float, kierroksia: float, mat: Material) -> void:
 	var ak := (b - a).normalized()
-	var x := ak.cross(Vector3.RIGHT).normalized()
+	# X-akselin suuntaisella jousella ristitulo RIGHT-vektorin kanssa on nolla ja kierteet litistyisivät viivaksi.
+	var x := ak.cross(Vector3.UP if absf(ak.x) > 0.95 else Vector3.RIGHT).normalized()
 	var y := ak.cross(x)
 	var pts := []
 	var n := int(kierroksia * 9.0)

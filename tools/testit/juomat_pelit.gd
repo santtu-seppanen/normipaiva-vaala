@@ -36,6 +36,7 @@ func _vaanto(j: Node3D) -> void:
 
 func _lava(j: Node3D) -> void:
 	var s := _huone(j, "res://scripts/lava_game.gd")
+	load("res://scripts/oulujarven_lava.gd").rakenna(s, func(_x: float, _z: float) -> float: return -0.35)  # hylly kuuluu rakennukseen
 	var hylly := s.find_child("Juomahylly", true, false) as Node3D
 	var c := Vector3(0, 1.8, -4.0)
 	if hylly != null:

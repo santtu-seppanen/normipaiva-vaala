@@ -33,6 +33,10 @@
   - "90s Racer Techno" ja "Acid Action" – Bogart VGM, OpenGameArt (CC BY 4.0)
   - "I´m Free", "It´s Love" ja "Dance and Jump" – Snabisch, OpenGameArt (CC BY 3.0)
   - "Bitten by the Rave Spider" – Woolly Jammoth, OpenGameArt (CC BY 4.0)
+- Walkmanin omat kasettibiisit (`assets/music/kasetit/`, `docs/kasettibiisit.md`): sanat on kirjoitettu tätä peliä varten,
+  sävellys, soitto ja laulu on tehty tekoälymallilla ACE Music v1 Flash ([ACE Music](https://acemusic.ai), ACE Music v1 Flash
+  Community License). Lisenssin mukaan mallin tekijä ei vaadi oikeuksia tuloksiin, mutta biiseillä ei saa opettaa muita
+  tekoälymalleja. Malli itse ei ole pelissä eikä repossa. Esittäjät ovat keksittyjä, eikä oikeita artisteja ole jäljitelty.
 - Taustabiisi (`assets/music/slow_stride.ogg`): Titty Twisterin kabinetti (`kabinetti_show.gd`) ja kuulokkeiden varasoittolista:
   "Slow Stride" – isaiah658, [OpenGameArt](https://opengameart.org/content/slow-stride) (CC0; maininta ei pakollinen).
 - Oulujärven biisit (`assets/music/oulujarvi/`, Kajaanin yökerhot ja karaoke): "Seppo on kova mies (2026)" ja "Kajaanin
@@ -78,6 +82,12 @@
   R4333F4; Funetin ja Kapsin peilistä) ja kattojen värit ("rc"; `tools/vaala_katot_varit.py`) MML:n ortokuvasta
   (värikuva 0,5 m 2010, lehdet R4334E ja R4333F, Neittävä (`assets/vaala/neittava/tie.json`) R4333D, CC BY 4.0;
   Kapsin peilistä).
+- Puiden oksat ja kaarnat (`assets/puut/oksat.png`, `kaarna_*.jpg`, niistä kuvattu `kaukopuut.png`) ja maan pinnat (`assets/luonto/maa_*`) on
+  koottu **CC0**-tekstuureista (`tools/luonto/oksat.py`, `tools/luonto/maa.py`; maininta ei pakollinen): Poly Haven `pine_tree_01`, `fir_tree_01`,
+  `pine_bark`, `bark_brown_02` ja `forrest_ground_01`; ambientCG `LeafSet024` ja `Ground079S`. Koivun tuohi on piirretty itse.
+- Rakennettujen pintojen yksityiskohdat (`assets/luonto/pinnat.png`, `tools/luonto/pinnat.py`) ja metsän aluskasvit (`assets/luonto/varvut.webp`,
+  `tools/luonto/varvut.py`) on koottu Poly Havenin **CC0**-aineistosta: `rough_wood`, `white_stucco_02`, `granular_concrete`, `asphalt_04`,
+  `worn_asphalt`, `fine_grained_wood`, `shrub_01`, `grass_medium_01` ja `fern_02`.
 - Vaalan vanha kunnantalo (`scripts/vaala_kunnantalo.gd`): pohja © OpenStreetMap-tekijät (ODbL, way 225699563),
   korkeudet Maanmittauslaitoksen laserkeilauksesta (CC BY 4.0, Terratec Vaala kesä 2022, harvennettu, ruutu R4334E3;
   Kapsin peilistä; repossa vain mitat koodissa). Ulkoasu mallinnettu Ylen kuvan (yle.fi/a/3-7440522, 2014) ja
@@ -87,7 +97,13 @@
   (CC BY 4.0, ruutu R4334E3). Ulkoasu mallinnettu kuvien mukaan: Commons Vaala_municipality.JPG (SeppVei 2008, PD),
   Vaalantie_3/4/19 ja Kolehmaisentie_1 (2019), Vaala_engine_shed_20210421_01–05.jpg, Vaala_railway_station.jpg, Vaala_railway_station_20190730.jpg, Vaalan_rautatieasema.jpg, Vaala_church.JPG; Muhoksen seurakunnan
   kirkkosivu; Ylen kuvat (2012, 2014); käyttäjän toimittamat kuvat (matkustajakoti, urheilutalo, koulut,
-  terveyskeskus). Kuvia ei ole repossa.
+  terveyskeskus). Terveyskeskuksen nykyinen ulkoasu: valokuva Vaalan keskustan asemakaavan muutoksen selostuksessa (Vaalan kunta / Sweco
+  21.10.2020, vain katsottu), pohja OSM way 508411673 ja maastokartta 1996 (MML, CC BY 4.0). Kuvia ei ole repossa.
+- Siitarin kesäterassi (`scripts/terassi.gd`) on tehty itse; muovituolin esikuvana Commons A_plastic_chair.jpg (Africommunity, CC BY-SA 4.0,
+  vain katsottu, ei repossa).
+- Vaalan hautausmaan kappeli (`scripts/ralli_kappeli.gd`) on tehty itse; esikuvana Commons Vaala_cemetery_chapel.JPG (SeppVei 2011,
+  CC0, ei repossa). Pohja OSM way 178199668 (ODbL), korkeudet MML:n laserkeilauksesta 2022 (R4334G1) ja hautarivit, piha ja parkkipaikka
+  MML:n ortokuvasta 2010 (R4334G), CC BY 4.0.
 - S-marketin julkisivu (`scripts/vaala_liikkeet.gd`) on tehty itse; esikuvana Commons Kolehmaisentie_1_Vaala_0972-1-2.jpg (2019).
   Linja-auton matkustamo (`scripts/linja_auto.gd`) on tehty itse; esikuvina Commons MAN_Lion's_Coach_(old_generation)_interior.jpg,
   Inside_Netti-Nysse_bus.JPG ja Savonlinjat_Volvo_B10M.jpg. Kuvia ei ole repossa.
@@ -97,6 +113,12 @@
   rakennetun ympäristön tietojärjestelmä Ryhti, avoimet rakennukset, Suomen ympäristökeskus (CC BY 4.0, haettu 25.12.2026).
   Lisättyjen talojen mitat ja kattojen värit MML:n laserkeilauksesta 2011 ja ortokuvasta 2010 (CC BY 4.0).
   `docs/kuvat/lava_ilmakuva_2010.jpg` on rajaus samasta ortokuvasta (Maanmittauslaitos, R4334E, 2010, CC BY 4.0), päällä pelin lava ja aita.
+- Oulujärven lavan rakennus (`scripts/oulujarven_lava.gd`): pohja ja pihan kopit ortokuvasta 2010 (Maanmittauslaitos, R4334E, CC BY 4.0);
+  ulkoasu, sisätilat ja kyltit mallinnettu itse, esikuvina Kalevan kuvagalleria 12.8.2009 (kaleva.fi/galleriat/oulujarven-lava-rapistuu/2493168)
+  ja Ylen uutiskuvat 2010 (yle.fi/a/3-5608162, 3-5609798, 3-5617210); vuodet suomenkielisestä Wikipediasta. Kuvia ei ole repossa.
+- Lavatanssien TV-ryhmä (`scripts/tv_ryhma.gd`: kamera, jalusta, mikkipuomi, mikseri, kuvausvalo) on mallinnettu itse; esikuvina katsottu Wikimedia
+  Commonsin kuvia (ei käytetty pelissä, ei merkkejä): `Sony_BVW-300AP_20040307.jpg`, `Betacam_SP_camera.jpg`, `Sony_BVW-D600P_Betacam_SP_2.jpg`,
+  `Sony_Betacam_SP_with_Fujinon_lense_20080830.jpg` ja `Video_production_on_Carlsbad_beach.jpg`.
 - 90-luvun tilan tarkistus: MML:n vanhat painetut kartat (CC BY 4.0; maastokartta 1996 ja peruskartta 1980, lehti 342310,
   peruskartta 2012, lehti r4334; puretut talot V-105 myös laserkeilaus 2011 R4334E3 ja ortokuva 2010 R4334E, CC BY 4.0;
   Paitulin aineisto Funetin peilistä, haku vanhatkartat.fi:n kautta); repossa vain niistä luetut mitat koodin kommenteissa.
@@ -155,6 +177,11 @@
   2006, Suomi24 2009 ja 2016 sekä Sluurpy 2025 (vain annosnimet ja kuvaukset, ei tekstiä sellaisenaan).
 
 - **Hoikankankaan varuskunnan talojen korkeudet, kattomuodot ja puut:** Maanmittauslaitoksen laserkeilausaineisto 2020 (Swissphoto Kajaani, harvennettu, ruutu Q5214D4), CC BY 4.0, Kapsin peili `kartat.kapsi.fi/files/laser/`. Työkalut `tools/kartta/varuskunta_laser.py` ja `varuskunta_puut.py`.
+- **Hoikankankaan paloaseman muoto** (`scripts/paloasema.gd`): korkeudet Maanmittauslaitoksen laserkeilauksesta 2020 (CC BY 4.0, ruutu Q5214D4), pohja OSM:stä (ODbL); tasakatto ja
+  alapihan rajat katsottu Kajaanin kaupungin ilmakuvista 1974, 1987 ja 2021 (WMS, kuvat eivät ole pelissä eivätkä repossa). Julkisivu on tehty itse ilman esikuvaa.
+- **Hoikankankaan kasarmien ja esikunnan julkisivut** (`scripts/retki_varuskunta.gd`) on tehty itse; esikuvina katsottu Senaatin julkaisemien selvitysten kuvia
+  (ei pelissä eikä repossa): Manninen 2023 "Suomen puolustusvoimien varuskunnat" (SA-kuva 1968 kasarmeista, kansi ja s. 330), Puurunen 2017 "Hoikankankaan
+  varuskuntakerho" ja Arkkitehtitoimisto Arto Mattila Oy 2024 "Esikuntarakennus Säkylä ja Kajaani" (Osmo Lappo 1969, s. 7, 84 ja 92–94).
 
 ## Mopot
 
@@ -330,3 +357,69 @@ Kylttien fontit (`assets/fontit`, `scripts/kyltit.gd`): Arimo, Archivo Black, Jo
 Text, Saira Stencil One, Patrick Hand ja VT323 (**SIL Open Font License 1.1**) sekä Yellowtail ja Permanent Marker (**Apache License 2.0**).
 Tekijät ja lisenssien tekstit ovat tiedostossa `assets/fontit/LISENSSIT.txt`. Kylttien levyt, pinnat ja liikennemerkit piirretään koodilla;
 liikennemerkkien kuviot ovat Suomen tieliikenneasetuksen virallisia merkkejä (mallina Wikimedia Commonsin piirrokset).
+
+Santun ruohonleikkuri (`scripts/leikkuri_malli.gd`, `shaders/leikkuri.gdshader`) on mallinnettu koodissa. Esikuvina olivat Auctionetin
+myynti-ilmoitusten valokuvat vuoden 1987 Klipposta (`auctionet.com/fi/1318310-ruohonleikku-klippo-1987`) ja Klippo Triumphista
+(`auctionet.com/fi/3146696-ruohonleikkurit-klippo-triumph-briggs-stratton`); kuvia ei ole kopioitu peliin eikä repoon. Klippo on
+valmistajansa tavaramerkki: pelissä nimi on pelkkänä tekstinä pelin omalla fontilla, eikä logoa ole käytetty.
+
+Mökin rannan pumppu (`scripts/pumppu_malli.gd`) on mallinnettu koodissa. Esikuvana oli Ace Toolin verkkokaupan tuotekuva Honda WB20X -pumpusta
+(`acetool.com`); kuvaa ei ole kopioitu peliin eikä repoon. Honda on valmistajansa tavaramerkki: pelissä nimi on pelkkänä tekstinä pelin
+omalla fontilla, eikä logoa ole käytetty.
+
+Mökin pihan työkalut ja pölkyt (`scripts/pihatyokalut.gd`, `shaders/tuohi.gdshader`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia
+Commonsin kuvia (ei käytetty pelissä): `Scie_a_buches.jpg` (kaarisaha), `Blue_pitchfork.jpg` ja `Garden_fork.JPG` (talikko),
+`2023_Klucz_nastawny.jpg` (jakoavain), `Špalek_na_štípání.jpg` ja `Curvy_birch_and_chopping_block_at_Fjällastugan.jpg` (pölkyt).
+
+Tutkapistooli (`scripts/tutkapistooli.gd`), lintubongauksen linnut (`scripts/lintumallit.gd`) ja torikojujen tavarat
+(`scripts/kojun_tavarat.gd`) on mallinnettu koodissa ilman tuotemerkkejä: tutkan, elokuvien, levyjen ja orkesterien nimet ovat keksittyjä.
+Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä): `Kustom_HR-12.jpg` (tutka);
+`Flickr_-_Rainbirder_-_Black-throated_Diver_(Gavia_arctica)_swimming.jpg` ja `Black-throated_Diver,_Oulu,_Finland_02_(15195370798).jpg`
+(kuikka), `Common_Goldeneye_(Bucephala_clangula).jpg` (telkkä), `Möwe_(Laridae)_01.jpg` ja
+`Fiskmås,_Common_gull,_Larus_canus_EM1B0630_(42149508232).jpg` (kalalokki), `Osprey_(8358123607).jpg` (sääksi);
+`Flea_market_at_Loviisa_Market_Square_in_August_2024.jpg`, `Flea_market_in_Loviisa_on_a_sunny_morning_in_August_2024.jpg` ja
+`Flea_market_port_of_Lahti.jpg` (kirppispöydät), `VHS-C_01.JPG`, `JVC-VHS_Cassette001.JPG` ja
+`VHS-C_camera,_adapter_VHS-C_to_VHS,_VHS-C_tape.jpg` (kasetit) sekä `Siirtolantie_10_Oulu_20121209.JPG` (julistepylväs,
+`scripts/julistepylvas.gd`). Kalatiira, autoradiot, viiksikortti, huppari, kaukosäädin, kahvikuppi ja peltitynnyri on tehty
+yleistiedon varassa ilman kuvaa.
+
+Pontikkavehkeet (`scripts/pontikkavehkeet.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`Salapolttimo_Suomen_sydänmailla.jpg`, `Puskari_ajamine_Alam-Lindas_1920ndatel.jpg`, `Samogon.JPG` ja `Vilho_Lampi_-_Moonshiners.jpg` (keitin),
+`Milk_Can_40L.jpg`, `Milchkannen_2011.JPG` ja `Aluminium_milk_churn_stamped_with_level_markers_from_4_to_10_gallons.jpg` (maitotonkka).
+Sokerisäkin painokuva (`assets/mokki/sokerisakki.png`) on oma työ (`tools/sokerisakki_painatus.py`, pelin omat fontit), eikä siinä ole oikeaa merkkiä.
+
+Käsiesineet, laitteet ja torien tavarat ([esinemallit.md](esinemallit.md)) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin
+kuvia (ei käytetty pelissä): haulikko `Ugartechea_Model_2000.jpg` ja `TOZ-66_Shotgun.jpg`; soittimet `1945_Martin_Committee_Trumpet.jpg`,
+`Posaune.jpg`, `Trombone.jpg`, `Euphonium_Boosey_and_hawkes.jpg`, `Althorn,_Baryton_och_Euphonium.jpg`, `Accordion_Flli_Alessandrini.jpg` ja
+`Accordeon_01.jpg`; mankat `Crown_SZ-K220.JPG`, `Ghettoblaster.jpg`, `Audiokassetnik.JPG` ja `Ordinärer_Radio.jpg`; matkapuhelin luokat
+Category:Nokia_2110 ja Category:Nokia_1610; kiikari `2020_Lornetka_Baigish_8x30.jpg` ja `HALINA_binoculars_7x50_03.jpg`; postilaatikko ja puomi
+`Mail_boxes_in_Finland.jpg`, `Talvituvan_postilaatikko.JPG`, `Mailboxes,_Tevaniemi,_Finland.jpg`, `Automatic_Rising_Arm_Barrier.jpg` ja `BL33.jpg`;
+puimuri `Sampo_30_combine_harvester.jpg` ja `Sampo_20_combine.JPG`; paalain `Balen_pers_Welger.jpg`, `Hesston_5670_round_baler.jpg`,
+`Claas_Rundballenpresse.jpg` ja `Javorník,_Jánský_vrch,_balíkovač_01.jpg`; karhotin `Claas_Liner_350_S_-_IMG_4713.jpg`,
+`Landmaschinen_in_Asendorf_006.JPG` ja `_007.JPG`, `Krone-Einkreiselschwader_Swadro_395.jpg`, `Fella_TS4000_1.JPG`,
+`DeutzFahr_Mittelschwader_SwatMaster_6341.JPG` ja `Heuschwader_Claas.jpg` (väritys ja nimi KARHU 620 omia); niittokone `JF_CM190.jpg`,
+`JF_Mähwerk.JPG`, `John_Deere_4040_and_Taarup_mower.jpg` ja `Kreiselmäher.jpg`; kääntöaura `Kverneland_AB_85_plough_1.jpg`, `_2.jpg` ja `_3.jpg`,
+`Kverneland_plough_1.jpg` ja `_3.jpg`, `Kverneland_LD85_reversible_plough_-_geograph.org.uk_-_845537.jpg` ja `Arado_reversible_Kuhn_01.jpg`; äes
+`Kverneland_harrow.jpg`, `HE-VA_Euro-Dan_spring-tooth_harrow.jpg`, `Federzinkenegge.jpg` ja `Federzinkenegge_Details.jpg`; kylvökone
+`Sowing_machine_Nordsten.jpg`, `Drillmaschine_Stegsted.JPG` ja `John_Deere,_Sämaschine,_seitlich.jpg`; viljakärry
+`Fendt_tractor_with_trailer,_Fårösund.jpg`, `Grain_Trailers_Await_-_geograph.org.uk_-_838323.jpg` ja `Agroliner.JPG` (nimet KARHU ja TOUKO omia).
+
+Santun RC-helikopteri (`scripts/kopterimalli.gd`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`RC_helicopter_30class.jpg`, `Rcheli.jpg` ja `Heli_modell.jpg` sekä myynti- ja harrastussivujen kuvia Kyoshon 30-luokan koptereista
+(Concept 30, Nexus 30). Väritys on oma, eikä mallissa ole merkkiä tai logoa.
+
+Kajaanin patsaat ja muistomerkit (`tools/patsaat`, `assets/kajaani/patsaat`, `scripts/kajaani_patsaat.gd`) on veistetty koodissa pelin omista
+hahmoista. Esikuvina katsottu Visit Kajaanin sivun "Patsaat ja muistomerkit" valokuvia ja Wikimedia Commonsin kuvia (ei käytetty pelissä):
+`Eino_Leino_1878_-_1926_Statue_in_Kajaani.jpg`, `The_statue_of_Per_Brahe_in_Kajaani.JPG`, `Jääkärimuistomerkki_Kajaani_by_Ensio_Seppänen.JPG`
+ja `Louis_Sparren_muistokivi_Kajaani.jpg`. Teokset ovat tekijöidensä: pelin versiot ovat yksinkertaistettuja mukaelmia osana kaupunkikuvaa.
+
+Rynnäkkökivääri RK 62 (`scripts/sotilas.gd rk62`) on mallinnettu koodissa. Esikuvina katsottu Wikimedia Commonsin kuvia (ei käytetty
+pelissä): `RK62.jpg`, `Rk62_disassembled.jpg`, `RK_62_76.jpg` ja `RK_62.JPG`. Mallissa ei ole valmistajan leimoja.
+
+Autotallin kalusteet, avainnippu, uintikilpailun sekuntikello, rallin olkipaali, ampumaradan taustavalli ja Ahmalan kivijalka
+(`scripts/autotalli.gd`, `avainnippu.gd`, `sekuntikello.gd`, `ralli_game.gd`, `ampumarata.gd`, `vaala_ahmala.gd`) ovat omia malleja ilman
+tuotemerkkejä.
+
+Rallin ohjaamot (`scripts/ralli_ohjaamo.gd`, `assets/ralli/mittarit.png`) on mallinnettu ja piirretty itse, ilman merkkejä ja logoja. Esikuvina
+katsottu (ei käytetty pelissä) Wikimedia Commonsin kuvia `1993 Volvo 240 Classic dashboard (US).jpg`, `1982 Volvo 240 interior - Flickr - dave_7.jpg`,
+`SAAB 900 GL 1984a 03.jpg` ja `1987 Saab 900 interior.jpg` sekä VAZ-2105:n korjausoppaan mittaristokuvaa (vazbook.ru).

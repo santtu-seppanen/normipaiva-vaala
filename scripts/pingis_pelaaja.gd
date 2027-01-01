@@ -4,7 +4,7 @@ extends RefCounted
 ## Esikuva on rantamailapeli (matkot, frescobol): polvet joustavat, kylki kääntyy palloon, lyönti lähtee jaloista ja
 ## lantiosta, ja lapa saattaa pallon lentosuuntaan (docs/pihapingis.md).
 ##
-## Avaruudet: maailma = pelin solmu (nurmi y 0). Juuri = pelaajan seisomapaikka maassa, katse -Z, oikea +X. Rinta = olkapäiden
+## Avaruudet: maailma = pelin solmu (kentän keskellä maa y 0, muualla maa(x, z)). Juuri = pelaajan seisomapaikka maassa, katse -Z, oikea +X. Rinta = olkapäiden
 ## keskipiste juuren avaruudessa, kierto vain hartioiden kierto h: mailan ja vasemman käden paikat ovat rinnan avaruudessa,
 ## joten ne kulkevat vartalon mukana. Osumassa mailan paikka korjataan tarkasti palloon.
 ##
@@ -16,6 +16,9 @@ const Ote := preload("res://scripts/ote.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Contact := preload("res://scripts/contact.gd")
 
+const LAPA_PELAAJA := Color(0.62, 0.08, 0.06)  # punainen erottuu pelaajan sinisestä verkkapuvusta
+const LAPA_SANTTU := Color(0.10, 0.22, 0.42)
+const PALLO_VARI := Color(1.0, 0.45, 0.10)
 const LAPA_R := 0.185
 const LAPA_KESKI := 0.25  # otteen keskeltä lavan keskelle
 const LAPA_PAKSUUS := 0.014
@@ -80,7 +83,8 @@ var ch: Node3D
 var maila: Node3D
 var yaw := 0.0
 var suunta := 1.0  # +1 = katsoo +X
-var juuri := Vector3.ZERO  # seisomapaikka maassa (y = 0)
+var juuri := Vector3.ZERO  # seisomapaikka maassa
+var maa := Callable()  # maan korkeus (x, z) -> y; tyhjä = tasainen kenttä y 0
 var y := 0.0  # hyppy
 var v := Vector3.ZERO  # vaakanopeus
 var kohde_v := 0.0  # haluttu nopeus X-suunnassa (m/s)
@@ -123,11 +127,12 @@ var _vauhti := 0.0  # juoksun osuus viiveellä (askelpituus)
 var _pallokasi := {}
 
 
-func _init(hahmo: Node3D, x: float, katsoo: float, lapavari: Color) -> void:
+func _init(hahmo: Node3D, x: float, katsoo: float, lapavari: Color, maasto := Callable()) -> void:
 	ch = hahmo
+	maa = maasto
 	suunta = katsoo
 	yaw = B.yaw_to(Vector3(katsoo, 0, 0))
-	juuri = Vector3(x, 0, 0)
+	juuri = _maassa(Vector3(x, 0, 0))
 	ch.play("Idle", 0.0)
 	ch.anim.speed_scale = 0.0  # pohja-asento paikallaan: hengityskin kääntäisi rintaa 3° ja veisi mailan ohi pallosta
 	ch.rotation = Vector3(0, yaw, 0)
@@ -212,7 +217,7 @@ func aseta(x: float) -> void:
 	_nv = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
 	for lr: String in ["_l", "_r"]:
 		var k: Vector3 = JALAT.valmis[0 if lr == "_l" else 1]
-		_jalka[lr] = {"p": _maailmaan(Vector3(k.x, 0, k.y) * koko), "yaw": k.z, "askel": false, "t": 0.0, "kesto": 0.2,
+		_jalka[lr] = {"p": _maassa(_maailmaan(Vector3(k.x, 0, k.y) * koko)), "yaw": k.z, "askel": false, "t": 0.0, "kesto": 0.2,
 			"p0": Vector3.ZERO, "p1": Vector3.ZERO, "yaw0": 0.0, "nosto": 0.04, "kanta": 0.0, "kanta0": 0.0, "y": 0.0,
 			"v": Vector3.ZERO, "lisa": 0.0}
 	paivita(0.0)
@@ -224,6 +229,11 @@ func vaihda_tila(uusi: String) -> void:
 
 
 # --- Avaruudet ja mitat --------------------------------------------------------------------------
+
+## Piste maan pinnalla samassa kohdassa.
+func _maassa(p: Vector3) -> Vector3:
+	return Vector3(p.x, maa.call(p.x, p.z) if maa.is_valid() else 0.0, p.z)
+
 
 func _maailmaan(p: Vector3) -> Vector3:
 	return juuri + Basis(Vector3.UP, yaw) * p
@@ -477,8 +487,8 @@ func _sovita() -> Array:
 	var pallo: Vector3 = _l.piste
 	var b := Basis(Vector3.UP, yaw)
 	var kohde := pallo - b * Vector3(ih.x, 0, ih.z)
-	kohde.y = 0.0
-	var siirto := kohde - juuri
+	kohde.y = juuri.y
+	var siirto := kohde - juuri  # vaakataso; maan korkeus osumapaikassa _maassa(juuri + siirto)
 	var vara := _vara(float(_l.aika)) if y <= 0.0 and _hyppy_t < 0.0 else 0.25
 	siirto = siirto.limit_length(vara)
 	var n: Vector3 = b.inverse() * (_l.n as Vector3)
@@ -498,7 +508,7 @@ func _sovita() -> Array:
 		ch.refresh_pose()
 		var ylhaalla := Vector3(0, float(_l.hyppy) - a[D], 0)
 		var olka: Vector3 = ch.bone_position("upperarm_r") + ylhaalla
-		var lapa := b.inverse() * (pallo - juuri - siirto) - n * (PALLO_R + LAPA_PAKSUUS / 2.0)
+		var lapa := b.inverse() * (pallo - _maassa(juuri + siirto)) - n * (PALLO_R + LAPA_PAKSUUS / 2.0)
 		var ka := _kasi(Transform3D(kb, lapa - kb.y * LAPA_KESKI))
 		var ero := ka.origin - olka
 		var yli := ero.length() - _kasipituus * 0.97
@@ -511,7 +521,7 @@ func _sovita() -> Array:
 			siirto -= b * Vector3(ero.x * 0.5, 0, -1).normalized() * (0.30 * koko - ero.length())
 	siirto = siirto.limit_length(vara + 0.3)
 	siirto.x = clampf(juuri.x + siirto.x, x_raja.x - 0.5, x_raja.y + 0.5) - juuri.x
-	_l["x1"] = juuri + siirto
+	_l["x1"] = _maassa(juuri + siirto)
 	return a
 
 
@@ -664,7 +674,8 @@ func _liike(delta: float) -> void:
 		juuri.x = move_toward(juuri.x, alueella, NOPEUS * maxf(delta, 0.0)) if absf(juuri.x - alueella) > 0.03 else alueella
 		if (alueella - juuri.x) * v.x < 0.0 or (juuri.x == alueella and v.x != 0.0 and (alueella == x_raja.x and v.x < 0.0 or alueella == x_raja.y and v.x > 0.0)):
 			v.x = 0.0
-	juuri.y = 0.0
+	juuri = _maassa(juuri)
+	v.y = 0.0
 	if delta > 0.0:
 		_kiihtyvyys = lerpf(_kiihtyvyys, clampf((v.x - v0.x) / delta * suunta, -25.0, 25.0), 1.0 - exp(-14.0 * delta))
 	# Hyppy: jousto, ponnistus ja alastulo polvilla.
@@ -869,7 +880,7 @@ func _askeleet(delta: float) -> void:
 			for s in n if float(j.y) > 0.004 else 0:  # maassa oleva jalka pysyy, kunnes irtoaa
 				j.v = (j.v as Vector3) + ((kohta - (j.p as Vector3)) * 100.0 + (v - (j.v as Vector3)) * 20.0) * delta / n
 				j.p = (j.p as Vector3) + (j.v as Vector3) * delta / n
-			(j.p as Vector3).y = 0.0
+			j.p = _maassa(j.p)
 			j.yaw = lerp_angle(j.yaw, k.z * 0.5, w)
 			var koukku := (0.05 if lr == "_l" else 0.16) * smoothstep(0.02, 0.25, y)
 			var korkeus := maxf(0.0, y - 0.05 + koukku)
@@ -890,7 +901,7 @@ func _askeleet(delta: float) -> void:
 		if u < 0.75:
 			j.p1 = (j.p1 as Vector3).lerp(_laskupaikka(lr, float(j.kesto) - j.t), 1.0 - exp(-14.0 * delta))
 		var s := u * u * (3.0 - 2.0 * u)
-		var uusi := (j.p0 as Vector3).lerp(j.p1, s)
+		var uusi := _maassa((j.p0 as Vector3).lerp(j.p1, s))
 		if delta > 0.0:
 			j.v = (uusi - (j.p as Vector3)) / delta
 		j.p = uusi
@@ -944,7 +955,7 @@ func _lantio(delta: float) -> void:
 			var j: Dictionary = _jalka[lr]
 			var lonkka: Vector3 = ch.bone_position("thigh" + lr)
 			var nilkka := _juureen(j.p)
-			nilkka.y = float(j.y) + pohja
+			nilkka.y += float(j.y) + pohja
 			var nousu := sin(clampf(j.kanta, 0.0, 1.2)) * 0.15
 			nilkka += Basis(Vector3.UP, j.yaw) * Vector3(0, nousu, -nousu * 0.35)
 			var vaaka := Vector2(lonkka.x - nilkka.x, lonkka.z - nilkka.z).length()
@@ -971,7 +982,7 @@ func _jalat(delta: float) -> void:
 			j.kanta = lerpf(j.kanta, kanta_k, 1.0 - exp(-18.0 * delta)) if delta > 0.0 else kanta_k
 		var pohja := _pohja()
 		var asento := Basis(Vector3.UP, j.yaw)
-		var kohta := Vector3(jp.x, float(j.y) + _hop_y * 0.8 + pohja, jp.z)
+		var kohta := Vector3(jp.x, jp.y + float(j.y) + _hop_y * 0.8 + pohja, jp.z)
 		var kierto := Basis(Vector3.RIGHT, -float(j.kanta))
 		if float(j.kanta) > 0.0:
 			var pakia := Vector3(0, -pohja, -0.16)
@@ -1127,5 +1138,5 @@ func syottopiste_l() -> Vector3:
 func syota(normaali: Vector3) -> void:
 	var p := syottopiste()
 	# Taka-asento on heittoasento: vasen käsi ylhäällä. Se saavutetaan heiton jälkeen.
-	lyo({"osuu": true, "aika": SYOTTO_T, "piste": p, "laji": "kammen", "h": p.y, "laatu": 0.0, "taka": avaimet.heitto,
+	lyo({"osuu": true, "aika": SYOTTO_T, "piste": p, "laji": "kammen", "h": _juureen(p).y, "laatu": 0.0, "taka": avaimet.heitto,
 		"tb": SYOTTO_T - ETEEN - 0.06}, normaali, 0.1)

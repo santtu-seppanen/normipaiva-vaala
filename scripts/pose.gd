@@ -326,9 +326,27 @@ const HIP_OVER_SEAT := 0.1
 const FOOT_H := 0.08  # nilkkaluun korkeus jalkapohjasta (paljas jalka; kengän pohja lisätään: Character.shoe_sole)
 
 
+## Kartat rakennetaan taustalla irti kohtauksesta (taustarakennus.gd), eikä Godotin animaatio asetu luurangolle siellä: istunta
+## laskettiin seisovan asennon mukaan, ja istuja vajosi puoli metriä penkin läpi (perhokalastajien Reijo).
+## Asettelu tehdään siksi vasta, kun hahmo on kohtauksessa (kutsujärjestyksessä). Tosi = siirrettiin.
+static func _odota_puuta(ch: Node3D, teko: Callable) -> bool:
+	if ch.is_inside_tree():
+		return false
+	var tee := func() -> void:
+		ch.refresh_pose()  # animaatio ja aiemmin asetettu IK voimaan ennen mittausta
+		teko.call()
+	if ch.is_node_ready():
+		ch.tree_entered.connect(func() -> void: tee.call_deferred(), CONNECT_ONE_SHOT)
+	else:
+		ch.ready.connect(tee, CONNECT_ONE_SHOT)
+	return true
+
+
 ## Istuttaa hahmon: kasvot (paikallinen -Z) vaakasuuntaan front ja lantion pohja istuimen pisteeseen seat_pt
 ## (hahmon vanhemman avaruudessa, istuimen yläpinta). Hahmon sijainti vanhemmassa muuttuu, kalusteen ei.
 static func seat(ch: Node3D, front: Vector3, seat_pt: Vector3) -> void:
+	if _odota_puuta(ch, seat.bind(ch, front, seat_pt)):
+		return
 	ch.rotation.y = atan2(-front.x, -front.z)  # = B.yaw_to
 	ch.anim.advance(0.01)
 	var pel: Vector3 = ch.basis * ch.bone_position("pelvis")
@@ -356,9 +374,70 @@ static func pakarat_pintaan(ch: Node3D, space: Node3D, pinta: float) -> void:
 	ch.refresh_pose()
 
 
+## Istuja epätasaiselle istuimelle (kivi, tukki, kanto): pakarat ja reidet sovitetaan esineen verkon pintaan pisteittäin, kengät
+## maahan ja kädet reisille. esine = istuimen solmu (kaikki sen verkot), kohta = lantion paikka (x, z) ja maa = kenkien korkeus
+## hahmon vanhemman avaruudessa. Istuma-animaatiossa lantio on jo penkin korkeudella, joten korkeutta ei saa arvata: kiinteä 0,42 m
+## jätti lavan pihan Minnan puoli metriä kiven yläpuolelle ilmaan.
+const PAINUMA := 0.008  # pakara painuu kovaa pintaa vasten tämän verran
+static func istu_pinnalle(ch: Node3D, esine: Node3D, kohta: Vector2, front: Vector3, maa: float) -> void:
+	if _odota_puuta(ch, istu_pinnalle.bind(ch, esine, kohta, front, maa)):
+		return
+	var isa := ch.get_parent() as Node3D
+	var kolmiot := PackedVector3Array()
+	for n in ([esine] + esine.find_children("*", "MeshInstance3D", true, false)):
+		if n is MeshInstance3D and n.mesh != null:
+			kolmiot.append_array(isa.global_transform.affine_inverse() * (n as Node3D).global_transform * (n.mesh as Mesh).get_faces())
+	var y := pinta_y(kolmiot, kohta.x, kohta.y)
+	if y == -INF:
+		push_warning("istu_pinnalle: kohdassa ei ole istuinta (%s)" % esine.name)
+		return
+	seat(ch, front, Vector3(kohta.x, y, kohta.y))
+	feet_to_floor(ch, maa, front)
+	var puu := ch.get_tree()
+	while is_instance_valid(ch) and Engine.get_process_frames() < int(ch.born_frame) + 4:
+		await puu.process_frame  # verkkoa ei voi paistaa ennen tätä
+	if not is_instance_valid(ch) or not ch.is_inside_tree() or not is_instance_valid(isa):
+		return
+	for k in 2:
+		var rako := INF
+		for q in limb_points(ch, isa, ["pelvis", "thigh_l", "thigh_r"]):
+			var py := pinta_y(kolmiot, q.x, q.z)
+			if py > -INF and q.y > py - 0.3:
+				rako = minf(rako, q.y - py)
+		if rako == INF:
+			return
+		ch.position.y -= rako + PAINUMA
+		ch.refresh_pose()
+		feet_to_floor(ch, maa, front)
+		ch.refresh_pose()
+	hands_on_thighs(ch, isa)
+	ch.set_meta("istuin", [esine, maa])  # testi: tools/testit/lava_istujat.gd mittaa raon
+
+
+## Kolmioiden (kolme pistettä kerrallaan) korkein pinta kohdassa (x, z), -INF = ei pintaa.
+static func pinta_y(kolmiot: PackedVector3Array, x: float, z: float) -> float:
+	var ylin := -INF
+	for i in range(0, kolmiot.size(), 3):
+		var a := kolmiot[i]
+		var b := kolmiot[i + 1]
+		var c := kolmiot[i + 2]
+		if x < minf(a.x, minf(b.x, c.x)) or x > maxf(a.x, maxf(b.x, c.x)) or z < minf(a.z, minf(b.z, c.z)) or z > maxf(a.z, maxf(b.z, c.z)):
+			continue
+		var d := (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z)
+		if absf(d) < 1e-9:
+			continue
+		var u := ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d
+		var v := ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d
+		if u >= -0.0001 and v >= -0.0001 and u + v <= 1.0001:
+			ylin = maxf(ylin, u * a.y + v * b.y + (1.0 - u - v) * c.y)
+	return ylin
+
+
 ## Jalat lattialle (floor_y vanhemman avaruudessa) kummankin lonkan kohdalle: sääri suoraan alas, polvi eteen
 ## suuntaan front. Kutsu seat:n jälkeen. Jalat eivät mene ristiin, koska kohde on oman lonkan sivulla.
 static func feet_to_floor(ch: Node3D, floor_y: float, front: Vector3) -> void:
+	if _odota_puuta(ch, feet_to_floor.bind(ch, floor_y, front)):
+		return
 	front = Vector3(front.x, 0, front.z).normalized()
 	var inv := ch.transform.affine_inverse()
 	var foot_h: float = FOOT_H + float(ch.get("shoe_sole") if ch.get("shoe_sole") != null else 0.0)
@@ -382,14 +461,18 @@ static func feet_to_floor(ch: Node3D, floor_y: float, front: Vector3) -> void:
 ## paistaa nykyasennon). space = solmu, jonka avaruudessa pinta luetaan. Headless: varalla reisiluu.
 ## polvilla = kädet polvien päällä ja käsivarret melkein suorina: kyynärpäät eivät leviä vierustoveriin (nojaa_eteen ensin).
 static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false, polvilla := false) -> void:
+	if _odota_puuta(ch, hands_on_thighs.bind(ch, space, lap, polvilla)):
+		return
 	var pts := limb_points(ch, space, ["thigh_l", "thigh_r"])
-	var inv := ch.global_transform.affine_inverse()
+	var t := rel_xf(ch, space)
+	var inv := t.affine_inverse()
+	var alas := ch.global_transform.basis.inverse() * Vector3.DOWN
 	for lr: String in ["_l", "_r"]:
-		var hip: Vector3 = space.to_local(ch.to_global(ch.bone_position("thigh" + lr)))
-		var knee: Vector3 = space.to_local(ch.to_global(ch.bone_position("calf" + lr)))
-		var sh: Vector3 = space.to_local(ch.to_global(ch.bone_position("upperarm" + lr)))
-		var arm_len: float = sh.distance_to(space.to_local(ch.to_global(ch.bone_position("lowerarm" + lr)))) \
-			+ space.to_local(ch.to_global(ch.bone_position("lowerarm" + lr))).distance_to(space.to_local(ch.to_global(ch.bone_position("hand" + lr))))
+		var hip: Vector3 = t * ch.bone_position("thigh" + lr)
+		var knee: Vector3 = t * ch.bone_position("calf" + lr)
+		var sh: Vector3 = t * ch.bone_position("upperarm" + lr)
+		var arm_len: float = sh.distance_to(t * ch.bone_position("lowerarm" + lr)) \
+			+ (t * ch.bone_position("lowerarm" + lr)).distance_to(t * ch.bone_position("hand" + lr))
 		var fwd0 := Vector3(knee.x - hip.x, 0, knee.z - hip.z).normalized()
 		var p := hip.lerp(knee, 0.6)
 		# Kohde on aina pinnalla, jonne käsi luontevasti laskeutuu (reisi, sylissä reisien yläpinta); jos käsi ei yllä (polvi korkealla,
@@ -398,7 +481,7 @@ static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false, polvilla :=
 		for fr in ([1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2] if high or polvilla else [0.6, 0.5, 0.4, 0.3, 0.2]):
 			p = hip.lerp(knee, fr)
 			if lap:  # sylissä: reisien yläpinnalla lähellä keskilinjaa, kädet vierekkäin
-				var hip_o: Vector3 = space.to_local(ch.to_global(ch.bone_position("thigh" + ("_r" if lr == "_l" else "_l"))))
+				var hip_o: Vector3 = t * ch.bone_position("thigh" + ("_r" if lr == "_l" else "_l"))
 				var mid := (hip + hip_o) / 2.0
 				var side := (hip - hip_o)
 				side.y = 0
@@ -419,10 +502,8 @@ static func hands_on_thighs(ch: Node3D, space: Node3D, lap := false, polvilla :=
 			elbow = (sh + p) / 2.0 + out_dir * 0.1 + fwd * 0.05 + Vector3(0, -0.05, 0)
 		var fingers := (knee - hip)
 		fingers.y = clampf(fingers.y, -0.15 * fingers.length(), 0.2 * fingers.length())  # kämmen alas, sormet reiden suuntaan (ei ylös)
-		var gb := ch.global_transform.basis.inverse()
-		var sp := space.global_transform
-		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, inv * (sp * p), inv * (sp * elbow))
-		ch.set_ik_orient("arm" + lr, palm_on(gb * (sp.basis * fingers), gb * Vector3.DOWN, lr == "_l"), 1.0)
+		ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, inv * p, inv * elbow)
+		ch.set_ik_orient("arm" + lr, palm_on(inv.basis * fingers, alas, lr == "_l"), 1.0)
 
 
 

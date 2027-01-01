@@ -22,6 +22,7 @@ const Pose := preload("res://scripts/pose.gd")
 const Malli := preload("res://scripts/uinti_malli.gd")
 const Krooli := preload("res://scripts/krooli.gd")
 const Ponkkari := preload("res://scripts/ponkkari.gd")
+const Sekuntikello := preload("res://scripts/sekuntikello.gd")
 
 const RATA := Ponkkari.RATA
 const NIMET := ["SÄÄ", "Jere", "Mikko"]
@@ -321,14 +322,8 @@ func _hahmot() -> void:
 
 
 func _tee_sekuntikello() -> void:
-	var k := Node3D.new()
-	var levy := B.cyl(0.028, 0.028, 0.014, 20)
-	B.mesh(k, levy, Vector3.ZERO, Color(0.72, 0.74, 0.77), Vector3(90, 0, 0))
-	B.mesh(k, B.cyl(0.023, 0.023, 0.0155, 20), Vector3.ZERO, Color(0.97, 0.97, 0.94), Vector3(90, 0, 0))
-	B.mesh(k, B.boxm(Vector3(0.002, 0.018, 0.017)), Vector3(0, 0.008, 0), Color(0.8, 0.1, 0.1))
-	B.mesh(k, B.cyl(0.006, 0.006, 0.014, 8), Vector3(0, 0.034, 0), Color(0.72, 0.74, 0.77))
-	_sekuntikello = k
-	add_child(k)
+	_sekuntikello = Sekuntikello.tee()
+	add_child(_sekuntikello)
 
 
 ## Juoksijan reitti törmän laella: x -> paikka, joka väistää runkoja.
@@ -835,6 +830,7 @@ func _vakijoukko() -> void:
 	var ote: Vector3 = _kello.bone_position("hand_r")
 	var sormet: Vector3 = _kello.bone_position("middle_01_r")
 	_sekuntikello.visible = uimassa
+	Sekuntikello.aseta_aika(_sekuntikello, malli.u[0].aika)
 	_sekuntikello.transform = _kello.transform * Transform3D(Basis(Vector3.RIGHT, -0.35), ote.lerp(sormet, 0.95) + Vector3(-0.01, 0.035, 0.03))
 
 

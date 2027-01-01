@@ -105,6 +105,14 @@ jobs:
       - name: Kääntyykö ilman editoria
         run: tools/testit/kaantyyko.sh ~/godot/godot
 
+      # Pelaa sivun kerran latauksen loppuun ja kirjaa sen kääntämät varjostimet, jotta selain kääntää ne ennakkoon taustalla
+      # (docs/kehitys.md "Varjostimet ennakkoon"). Seuraava vaihe tarkistaa, että peli saa ne valmiina.
+      - name: Varjostimet ennakkoon
+        timeout-minutes: 10
+        run: |
+          python3 tools/web/varjostimet_sivulle.py build/web/peli
+          test -s build/web/peli/varjostimet.bin
+
       # Vienti ja työpöytäajo eivät huomaa selaimen omia jumeja (ei säikeitä): lataus jäi 8.–25.12.2026 kesken jokaisella
       # pelaajalla. Tämä avaa viedyn sivun päättömässä Chromessa ja odottaa, että maailma on ladattu (V-800).
       - name: Latautuuko peli selaimessa

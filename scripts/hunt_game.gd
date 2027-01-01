@@ -12,6 +12,8 @@ const Roiskeet := preload("res://scripts/roiskeet.gd")
 const B := preload("res://scripts/build.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Riista := preload("res://scripts/riista.gd")
+const Omat := preload("res://scripts/omat_tyokalut.gd")
+const OmaKadet := preload("res://scripts/oma_kadet.gd")
 
 const SENS := 0.0028
 const TIME := 90.0
@@ -34,6 +36,14 @@ const SPECIES := {
 }
 const HIT_LINES := ["Osui!", "Nappiin!", "Siinä se.", "Pekka ois ylpeä.", "Neljätoista kyyhkyä, sano Pekka. No, tässä yks."]
 const MISS_LINES := ["Ohi.", "Hauleja metsään.", "Karkas.", "Liian kaukana.", "Vain oksat putosi."]
+
+# Kädet haulikossa (oma_kadet.gd ote): kierto varren ympäri ja kyynärpään suunta, haettu haulikko_kuvat.tscn --hae.
+const OTE_KAHVA := [6.021, Vector3(1.0, 0.6, 0.1)]
+const OTE_ETU := [0.262, Vector3(0.6, -0.8, 0.2)]
+const OTE_PATRUUNAT := [0.0, Vector3(1.0, 0.1, 0.1)]
+const PATRUUNAT_R := 0.0150  # kaksi patruunaa vierekkäin nyrkissä
+const PATRUUNAT_ETAISYYS := 0.052  # nyrkin keskeltä patruunoiden kantaan (eteenpäin), kun niitä viedään pesään
+const TASKU := Vector3(-0.20, -0.52, -0.16)  # vasen käsi hakee patruunat takin taskusta (kameran kehys)
 
 var bag: Array = []
 var _moose := false
@@ -58,6 +68,24 @@ var _saved_cam := []
 
 var _cam: Camera3D
 var _gun: Node3D
+var _piiput: Node3D
+var _vipu: Node3D
+var _pesat: Array = []  # patruunat piipuissa [vasen, oikea]
+var _kourassa: Array = []  # vasemmassa kädessä tuotavat patruunat
+var _hylsyt: Array = []  # lentävät tyhjät hylsyt [solmu, nopeus, pyöriminen, aika]
+var _heitetty := true  # tyhjät jo ulkona tästä latauksesta
+var _omat: OmaKadet
+var _ote_kahva := {}
+var _ote_etu := {}
+var _ote_patr := {}
+# oma_kadet.gd:n tarvitsemat (kuten kota_minigame.gd): silmä, katseen keskisuunta ja paikallaan istuminen.
+var eye: Vector3:
+	get:
+		return _eye
+var yaw_center: float:
+	get:
+		return _yaw_center
+var walk_ring := Vector2.ZERO
 var _flash: Node3D
 var _ambience: AudioStreamPlayer3D
 var _layer: CanvasLayer
@@ -152,6 +180,7 @@ func _process(delta: float) -> void:
 	_spawn(delta)
 	_update_animals(delta)
 	_update_camera(delta)
+	_lenna_hylsyt(delta)
 	_update_hud(delta)
 
 
@@ -176,6 +205,7 @@ func _shoot() -> void:
 	Sfx.play("haulikko", 1.0, randf_range(0.97, 1.03))
 	_shake = 1.0
 	_recoil = 1.0
+	_flash.position.x = 0.011 if _loaded == 1 else -0.011  # ensin oikea piippu, sitten vasen
 	_flash.visible = true
 	get_tree().create_timer(0.06).timeout.connect(func() -> void:
 		if is_instance_valid(_flash):
@@ -386,20 +416,105 @@ func _update_camera(delta: float) -> void:
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	_cam.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), _eye)
 	_cam.fov = lerpf(Settings.get_v("fov") * 0.8, 24.0, _zoom)  # haulikon jyvän yli katsotaan vähän kapeammin
-	_gun.position = Vector3(lerpf(0.16, 0.0, _zoom), lerpf(-0.2, -0.13, _zoom), -0.45 + _recoil * 0.08)
-	_gun.rotation.x = _recoil * 0.12
+	_ase_asento()
+
+
+## Haulikon asento kamerassa ja kädet siinä. Tähdätessä kisko on silmän linjalla ja jyvä juuri tähtäyspisteen alla. Ladatessa piiput
+## taittuvat saranasta, tyhjät hylsyt lentävät ulos ja vasen käsi hakee uudet taskusta.
+func _ase_asento() -> void:
+	var t := RELOAD - _reload_t if _reload_t > 0.0 else 0.0
+	var auki := smoothstep(0.30, 0.52, t) - smoothstep(1.36, 1.50, t)
+	var lataus := smoothstep(0.20, 0.50, t) - smoothstep(1.42, 1.60, t)
+	var z := _zoom * (1.0 - lataus)
+	var paikka := Vector3(lerpf(0.115, 0.0, z), lerpf(-0.150, -0.046, z), lerpf(-0.40, -0.30, z)).lerp(Vector3(0.05, -0.165, -0.42), lataus)
+	var kulma := Vector3(lerpf(0.03, 0.021, z), lerpf(0.10, 0.0, z), lerpf(0.04, 0.0, z)).lerp(Vector3(0.20, 0.30, -0.22), lataus)
+	_gun.position = paikka + Vector3(0, 0, _recoil * 0.05)
+	_gun.rotation = kulma + Vector3(_recoil * 0.10, 0, 0)
+	_piiput.rotation.x = Omat.AUKI * auki
+	_vipu.rotation.y = -0.55 * clampf(smoothstep(0.24, 0.34, t) - smoothstep(1.44, 1.52, t), 0.0, 1.0)
+	var uusia := mini(2, _shells)
+	var sisalla := t > 1.14
+	for i in 2:
+		(_pesat[i] as Node3D).visible = t < 0.44 or (sisalla and i < uusia)
+	if t > 0.44 and t < 0.9 and not _heitetty:
+		_heitetty = true
+		_heita_hylsyt()
+	elif t <= 0.0:
+		_heitetty = false
+	# Vasen käsi: etutukista taskuun, patruunat pesiin ja takaisin etutukkiin.
+	var cam := _cam.transform
+	var ase := cam * _gun.transform
+	var sis := ase * Transform3D(Basis.IDENTITY, _piiput.position) * Transform3D(_piiput.basis, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -Omat.SARANA)
+	var etu := sis * _varsi(Omat.ETU_OTE, Vector3.FORWARD)
+	var tasku := cam * _varsi(TASKU, Vector3(0.25, 0.55, -0.8))
+	var pesalla := sis * _varsi(Vector3(0, 0.004, PATRUUNAT_ETAISYYS + 0.075 * (1.0 - smoothstep(1.02, 1.13, t))), Vector3.FORWARD)
+	var vasen := etu
+	var ote := _ote_etu
+	if t > 0.50 and t < 1.36:
+		if t < 0.75:
+			vasen = etu.interpolate_with(tasku, smoothstep(0.50, 0.72, t))
+		elif t < 1.14:
+			vasen = tasku.interpolate_with(pesalla, smoothstep(0.78, 1.02, t))
+			ote = _ote_patr
+		else:
+			vasen = pesalla.interpolate_with(etu, smoothstep(1.14, 1.34, t))
+			ote = _ote_patr if t < 1.22 else _ote_etu
+	for i in 2:
+		var p: Node3D = _kourassa[i]
+		p.visible = t > 0.75 and not sisalla and i < uusia
+		if p.visible:
+			p.transform = cam.affine_inverse() * vasen * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, PATRUUNAT_ETAISYYS, 0)) * Transform3D(Basis.IDENTITY, Vector3((i * 2 - 1) * Omat.PATRUUNA_X * 0.76, 0, 0))
+	_omat.paivita(0.1, {"_r": [_ote_kahva, ase * _varsi(Omat.TUKKI_OTE, Omat.TUKKI_SUUNTA)], "_l": [ote, vasen]})
+
+
+## Otteen kehys: akseli (peukalon puoli) on +Y.
+static func _varsi(kohta: Vector3, suunta: Vector3) -> Transform3D:
+	var y := suunta.normalized()
+	var x := Vector3.RIGHT
+	var zz := x.cross(y).normalized()
+	return Transform3D(Basis(y.cross(zz).normalized(), y, zz), kohta)
+
+
+## Ulosheittäjä viskaa kaksi tyhjää hylsyä olan yli.
+func _heita_hylsyt() -> void:
+	var x := _cam.transform * _gun.transform * _piiput.transform
+	for i in 2:
+		var h := Omat.patruuna(true)
+		add_child(h)
+		h.transform = x * Transform3D(Basis.IDENTITY, -Omat.SARANA + Vector3((i * 2 - 1) * Omat.PATRUUNA_X, 0, 0.03))
+		var v := _cam.transform.basis * Vector3(randf_range(0.25, 0.5) + 0.25 * i, randf_range(1.3, 1.6), randf_range(0.7, 1.0))
+		_hylsyt.append([h, v, Vector3(randf_range(-14, -8), randf_range(-3, 3), randf_range(-3, 3)), 0.0])
+
+
+func _lenna_hylsyt(delta: float) -> void:
+	for h: Array in _hylsyt.duplicate():
+		var n: Node3D = h[0]
+		h[1] = (h[1] as Vector3) + Vector3(0, -9.8 * delta, 0)
+		h[3] = float(h[3]) + delta
+		n.position += (h[1] as Vector3) * delta
+		n.rotate_object_local(Vector3.RIGHT, (h[2] as Vector3).x * delta)
+		n.rotate_object_local(Vector3.UP, (h[2] as Vector3).y * delta)
+		if float(h[3]) > 1.6:
+			n.queue_free()
+			_hylsyt.erase(h)
 
 
 func _build_gun() -> void:
-	_gun = Node3D.new()
+	_gun = Omat.haulikko()
 	_cam.add_child(_gun)
-	var steel := Color(0.12, 0.12, 0.13)
-	for s in [-0.018, 0.018]:
-		B.mesh(_gun, B.cyl(0.013, 0.013, 0.7, 10), Vector3(s, 0, -0.35), steel, Vector3(90, 0, 0))
-	B.mesh(_gun, B.boxm(Vector3(0.06, 0.05, 0.14)), Vector3(0, -0.01, 0.02), steel.lightened(0.1))
-	B.mesh(_gun, B.boxm(Vector3(0.05, 0.08, 0.34)), Vector3(0, -0.05, 0.24), Color(0.4, 0.24, 0.12), Vector3(-8, 0, 0))
-	B.mesh(_gun, B.boxm(Vector3(0.05, 0.03, 0.3)), Vector3(0, -0.03, -0.2), Color(0.42, 0.26, 0.13))
-	B.mesh(_gun, B.sphere(0.006, 6), Vector3(0, 0.017, -0.69), Color(0.9, 0.9, 0.85))  # jyvä
+	_piiput = _gun.get_node("piiput")
+	_vipu = _gun.get_node("vipu")
+	_pesat = _gun.get_meta("patruunat")
+	for i in 2:
+		var p := Omat.patruuna()
+		p.visible = false
+		_cam.add_child(p)
+		_kourassa.append(p)
+	_omat = OmaKadet.new(self)
+	_omat.kaanto = 1.0  # istuja kääntyy aseen mukana
+	_ote_kahva = _omat.ote("_r", Omat.TUKKI_R, Vector3.ZERO, OTE_KAHVA[0], OTE_KAHVA[1])
+	_ote_etu = _omat.ote("_l", Omat.ETU_R, Vector3.ZERO, OTE_ETU[0], OTE_ETU[1])
+	_ote_patr = _omat.ote("_l", PATRUUNAT_R, Vector3.ZERO, OTE_PATRUUNAT[0], OTE_PATRUUNAT[1])
 	_flash = Node3D.new()
 	_flash.position = Vector3(0, 0, -0.75)
 	_flash.visible = false

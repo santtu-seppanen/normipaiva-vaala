@@ -183,6 +183,8 @@ static func metsikko(alue: Rect2, n: int, h: Vector2, osuudet: Vector3, siemen: 
 static func talot(r: Node3D, lista: Array, valaistut := 0.0, siemen := 8) -> void:
 	var runko := B.Batch.new()
 	var pienet := B.Batch.new()
+	var lasit: Array = []  # ikkunoiden lasit [koko, paikka] (rakennukset.gd _window)
+	runko.set_meta("lasit", lasit)
 	for t: Array in lista:
 		var p: Dictionary = {"seed": siemen + int(absf(t[1].x)), "drop": 0.3}
 		p.merge(t[3], true)
@@ -190,10 +192,12 @@ static func talot(r: Node3D, lista: Array, valaistut := 0.0, siemen := 8) -> voi
 	var rng := RandomNumberGenerator.new()
 	rng.seed = siemen
 	var nayteikkunoita := 0
-	for op: Array in runko._ops:
-		if op[2] != Rakennukset.GLASS:
-			continue
-		var koko := (op[0] as Mesh).get_aabb().size
+	for op: Array in runko._ops:  # hallien ja kauppojen lasit ovat laatikoita ilman kiertoa: ulospäin on -Z
+		if op[2] == Rakennukset.GLASS:
+			lasit.append([(op[0] as Mesh).get_aabb().size, (op[1] as Transform3D) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)])
+	for lasi: Array in lasit:
+		var koko: Vector3 = lasi[0]
+		var paikka: Transform3D = lasi[1]
 		if koko.x > 2.0 and koko.y > 2.0:
 			var nm := StandardMaterial3D.new()
 			nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -204,7 +208,7 @@ static func talot(r: Node3D, lista: Array, valaistut := 0.0, siemen := 8) -> voi
 			qm.size = Vector2(koko.x - 0.1, koko.y - 0.08)
 			q.mesh = qm
 			q.material_override = nm
-			q.transform = op[1] * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -koko.z / 2.0 - 0.012))
+			q.transform = paikka * Transform3D(Basis(), Vector3(0, 0, koko.z / 2.0 + 0.012))
 			r.add_child(q)
 			for x: float in [-koko.x / 6.0, koko.x / 6.0]:  # välipuitteet
 				var pu := B.mesh(q, B.boxm(Vector3(0.06, koko.y, 0.05)), Vector3(x, 0, 0.01), Color(0.88, 0.88, 0.86))
@@ -213,9 +217,8 @@ static func talot(r: Node3D, lista: Array, valaistut := 0.0, siemen := 8) -> voi
 		if rng.randf() >= valaistut:
 			continue
 		var g := MeshInstance3D.new()
-		g.mesh = op[0]
-		g.transform = op[1]
-		g.scale = Vector3(1, 1, 1.25)
+		g.mesh = B.boxm(koko)
+		g.transform = paikka
 		g.material_override = B.unshaded(Color(1.0, 0.74, 0.4).lerp(Color(1.0, 0.86, 0.62), rng.randf()).darkened(rng.randf() * 0.25))
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		r.add_child(g)
@@ -224,7 +227,7 @@ static func talot(r: Node3D, lista: Array, valaistut := 0.0, siemen := 8) -> voi
 			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = bt.commit()
-		mi.material_override = B.vcol_srgb_mat()
+		mi.material_override = B.talo_mat()
 		r.add_child(mi)
 
 

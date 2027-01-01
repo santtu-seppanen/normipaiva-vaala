@@ -114,7 +114,7 @@ Toimintojen vaikutukset tiloihin:
 | Mökki: Santun häätö | moraali −−, stressi −− |
 | Mökin sisällä olo | stressi +, vireys + (hitaasti), nälkä − |
 | Mökin sisällä (kerran päivässä): suodatinkahvi / takka / TV | vireys ++, stressi + / stressi + / stressi +, kokemus − |
-| Mökin sisällä (kerran päivässä): suihku / sisäsauna | vireys +, kipu + / stressi ++, väsymys ++, kipu + |
+| Mökin sisällä (kerran päivässä): suihku (minipeli) / sisäsauna | vireys + pestyjen kohtien mukaan, stressi +; kuuma vesi kipu +, pallit pesemättä moraali − / stressi ++, väsymys ++, kipu + |
 | Nukkuminen mökillä | väsymys +++ (ennen päivän tulosta), aamulla stressi − (Santtu on mökillä) |
 | Iltakahvit Santulle (ensimmäinen ilta) | moraali + (kuten kahvihomma) |
 | Pekan kyyti mökille (ensimmäinen kerta) | kokemus + |

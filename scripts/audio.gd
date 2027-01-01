@@ -341,7 +341,7 @@ func music_play(fade := 1.5, from := 0.0, file := "", stream: AudioStream = null
 		elif file != "":
 			st = null
 			if ResourceLoader.exists(file):
-				st = load(file)
+				st = preload("res://scripts/tuonti.gd").aani(file)
 				_set_loop(st)
 		if st != null:
 			_music = AudioStreamPlayer.new()

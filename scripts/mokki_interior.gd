@@ -130,6 +130,7 @@ const TV_ISTUIN := Vector3(-3.5, 0.54, 3.12)  # vuodesohvan reuna telkkaria vast
 ## PA: päällä (onnistunut kytkentä), minipeli käynnissä (busy), kaiuttimien soittimet ja päällä näkyvät osat.
 var pa_on := false
 var busy := false
+var suihku_node: Node3D  # suihkun hana (_suihku, paikallinen +Z hanasta poispäin): suihkupeli (suihku_game.gd) lisätään tämän lapseksi
 var wc_node: Node3D  # pesuhuoneen pönttö (pontto.gd): vessapeli (wc_game.gd) lisätään tämän lapseksi
 ## Leivontapaikka (ronttonen_game.gd): työtason pinta ikkunan alla, leivinlaudan keskikohta. Peli lisätään tähän kohtaan.
 const LEIVONTA := Vector3(-1.98, 0.92, -4.34)
@@ -276,6 +277,7 @@ func leave() -> void:
 ## Ulkoseinät, joiden ikkunoista sisään katsotaan: oma näkyvyyskerros kullekin, ettei seinä peitä näkymää sen
 ## omasta ikkunasta (ikkunan kamera jättää kerroksen pois; pelin muut kamerat näkevät seinän normaalisti).
 const PORTAL_LAYERS := {"etu": 1 << 14, "pesu": 1 << 14, "taka": 1 << 15, "lovi": 1 << 16}
+const ALUSTA_KERROS := 1 << 17  # huoneen tumma alusta: ikkunoiden kamerat jättävät sen pois
 ## Viitepisteet: ulkoseinän kohta tässä kehyksessä (lattia y 0), joka vastaa mökin rungon ikkunaseinän kohtaa
 ## (mokki.gd PORTAL_REFS). etu = keittiön ikkunat kuistin seinällä, pesu = pesuhuoneen ovi ja ikkunat, taka =
 ## makuuhuoneen ikkuna, lovi = lasiovi.
@@ -874,7 +876,10 @@ func _paneeli(c: Color, likaa := 0.06) -> ShaderMaterial:
 
 func _build_room() -> void:
 	# Harmaaksi maalattu, kulunut lautalattia (laudat pituussuunnassa).
-	B.mesh(self, B.boxm(Vector3(80, 0.2, 80)), Vector3(0, -0.2, 0), Color(0.12, 0.12, 0.14))
+	# Tumma alusta huoneen ympärillä: vain sisäkameralle. Ikkunan kamera on rinteen alta katsottaessa lattiaa alempana, ja alusta
+	# peittäisi siltä koko näkymän (mustat ikkunat).
+	var alusta := B.mesh(self, B.boxm(Vector3(80, 0.2, 80)), Vector3(0, -0.2, 0), Color(0.12, 0.12, 0.14))
+	alusta.layers = ALUSTA_KERROS
 	var depth := HALF.y - BACK
 	var mid_z := (HALF.y + BACK) / 2.0
 	_pinta(_box(Vector3(HALF.x * 2.0, 0.1, depth), Vector3(0, -0.05, mid_z), Color.WHITE),
@@ -983,7 +988,7 @@ func _build_kitchen() -> void:
 	_build_stove(zw, zf, (stove.x + stove.y) / 2.0)
 	_puu(Vector3(0.36, 0.28, 0.02), Vector3(x0 + 0.3, 1.06, zw + 0.05), Color(0.75, 0.58, 0.36), Vector3(-12, 0, 0))  # leikkuulauta
 	_dish_pile = Node3D.new()
-	_dish_pile.position = Vector3(sink_x + 0.45, 0.937, BACK + 0.5)
+	_dish_pile.position = Vector3(sink_x - 0.46, 0.937, BACK + 0.5)  # altaan vasemmalla kuten tiskipelissä
 	add_child(_dish_pile)
 	for k in 6:
 		var lautanen := B.mesh(_dish_pile, Koti.lautasverkko(0.13), Vector3(randf_range(-0.02, 0.02), k * 0.021, randf_range(-0.02, 0.02)),
@@ -1438,7 +1443,7 @@ func _build_bath_sauna() -> void:
 	# oikealla lasinen suihkuseinä. Laattasokkeli ja kulmalistat: _pesuhuoneen_listat.
 	var sx := HALF.x - 0.12
 	var sz := (BACK + SHOWER_Z) / 2.0
-	_aseta(_suihku(), Vector3(HALF.x - 0.105, 0, sz), Vector3(-1, 0, 0))
+	suihku_node = _aseta(_suihku(), Vector3(HALF.x - 0.105, 0, sz), Vector3(-1, 0, 0))
 	Saunahuone.lattiakaivo(self, Vector3(HALF.x - 0.6, 0.031, sz))
 	_pesuhuoneen_listat(floor_tile)
 	_osa(B.boxm(Vector3(0.12, 0.012, 0.36)), Vector3(sx - 0.06, 1.15, sz - 0.38), K.kromi())

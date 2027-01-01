@@ -11,6 +11,9 @@ extends Node3D
 signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
+const Kiikari := preload("res://scripts/kiikari.gd")
+const OmaKadet := preload("res://scripts/oma_kadet.gd")
+const Linnut := preload("res://scripts/lintumallit.gd")
 
 ## Lajit: nimi, ääni (tekstitys), tuntomerkki (väärän valinnan jälkeen), koko (siipiväli tai pituus m).
 const LAJIT := {
@@ -27,6 +30,8 @@ const LAJIT := {
 }
 const TAVALLISET := ["kuikka", "lokki", "tiira", "telkka"]
 const LINTUJA := 6
+## Etäisyys rannasta (m): pienin lintu on kiikarissa vähintään noin 45 px pitkä (0,45 m 50 metrissä, kuva 720 px).
+const MATKA := {"kuikka": Vector2(28, 50), "telkka": Vector2(28, 48), "tiira": Vector2(32, 58), "lokki": Vector2(35, 70), "saaksi": Vector2(45, 75)}
 const ELINAIKA := 42.0        # s: lintu on näkyvillä enintään näin kauan
 const VALI := Vector2(3.0, 6.0)  # s: seuraavan linnun ääni edellisen jälkeen
 const FOV_NORMAALI := 62.0
@@ -34,6 +39,21 @@ const FOV_KIIKARI := 7.5      # 8x kiikari
 const TARKENNUS := 1.2        # s keskellä kiikaria
 const KESKI_RAJA := 0.9       # astetta: linnun keskipisteen etäisyys näkymän keskeltä (+ linnun kulmakoko / 2)
 const SENS := 0.0028
+const MUSTA := 0.6            # noston vaihe, jossa kiikari on silmillä ja kuva hetken musta (kuten kuvakirkko_game.gd)
+## Kiikari rinnalla kahdessa kädessä: [paikka katseen kehyksessä, kulma], oikean käden ote ja kumarrus. Haettu testillä
+## (tools/testit/kiikari_kuvat.tscn --hae): kädet yltävät putkille nivelten rajoissa. Vasen on oikean peilikuva.
+var alhaalla := [Vector3(0.0, -0.165, -0.38), Vector3(-0.45, 0, 0)]
+var ote_kulma := 20.0 * TAU / 24.0
+var ote_kyynar := Vector3(0.9, -0.4, 0.2)
+
+
+## Silmän kehys omille käsille (oma_kadet.gd lukee nämä): vartalo kääntyy katseen mukana.
+class Silma extends Node3D:
+	var _cam: Camera3D
+	var _yaw := 0.0
+	var yaw_center := 0.0
+	var walk_ring := Vector2(0.0, 100.0)
+	var eye := Vector3.ZERO
 
 var vaala: Object
 var spot := Vector3.ZERO      # seisomapaikka rannalla (Vaalan kehys, maan pinta)
@@ -44,7 +64,11 @@ var bot := false              # testi: ei näppäimiä; katse aim_at()/aseta_kat
 
 var kiikari_bot := false
 var _cam: Camera3D
-var _kiikari: Node3D          # 3D-kiikari kameran edessä
+var _kiikari: Node3D          # kiikari käsissä (kiikari.gd)
+var _hihna: MeshInstance3D
+var _silma: Silma
+var _omat: RefCounted
+var _otteet := {}
 var _yaw := 0.0
 var _pitch := 0.0
 var _yaw0 := 0.0
@@ -54,6 +78,7 @@ var _state := "katse"         # katse | kirja | loppu | end
 var _jono: Array = []         # tulevat lajit
 var _lintu: Dictionary = {}   # nykyinen: {laji, node, parts, t, pos, tila, ...}
 var _odota := 2.0
+var _parskeet: Array = []     # [solmu, rengas, pisarat, materiaali, aika, koko]
 var _tark := 0.0
 var _valinnat: Array = []
 var _valittu := 0
@@ -136,6 +161,7 @@ func _katso(dy: float, dp: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_parskeet_tick(delta)
 	_t += delta
 	_msg_t -= delta
 	_sub_t -= delta
@@ -178,10 +204,37 @@ func _update_cam(_delta: float) -> void:
 	var sway := Vector2(sin(_t * 1.3) * 0.004, sin(_t * 0.9 + 1.0) * 0.003) * (1.0 + drunk * 6.0) * lerpf(1.0, 0.35, _zoom)
 	_cam.position = eye
 	_cam.rotation = Vector3(_pitch + sway.y, _yaw + sway.x, 0)
-	_cam.fov = lerpf(FOV_NORMAALI, FOV_KIIKARI, ease(_zoom, 2.4))
-	_kiikari.position = Vector3(lerpf(0.06, 0.0, _zoom), lerpf(-0.17, -0.02, _zoom), lerpf(-0.36, -0.07, _zoom))
-	_kiikari.rotation = Vector3(lerpf(-0.3, 0.0, _zoom), lerpf(0.15, 0.0, _zoom), 0)
-	_kiikari.visible = _zoom < 0.92
+	_cam.fov = lerpf(FOV_NORMAALI, FOV_KIIKARI, smoothstep(MUSTA, 1.0, _zoom))
+	_paivita_kiikari()
+
+
+## Kiikari käsiin: rinnalta silmille, ja mustan hetken jälkeen näkymä kiikarin läpi (_piirra_kiikari).
+func _paivita_kiikari() -> void:
+	_silma.eye = _cam.position
+	_silma._yaw = _yaw - PI  # oma_kadet.gd:n katse on +Z, kameran -Z
+	var nakyy := _zoom < MUSTA
+	_kiikari.visible = nakyy
+	_hihna.visible = nakyy
+	if not nakyy:
+		_omat.paivita(0.0, {})
+		return
+	var runko := Transform3D(Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, _pitch * 0.35), _cam.position)
+	var alas := runko * Transform3D(Basis.from_euler(alhaalla[1]), alhaalla[0])
+	var silmille := _cam.transform * Transform3D(Basis(), Vector3(0, -0.035, -0.19))
+	var u := smoothstep(0.0, 1.0, _zoom / MUSTA)
+	var tf := Transform3D(Basis(alas.basis.get_rotation_quaternion().slerp(silmille.basis.get_rotation_quaternion(), u)), alas.origin.lerp(silmille.origin, u))
+	if _otteet.is_empty():
+		for lr: String in ["_r", "_l"]:
+			_otteet[lr] = _omat.ote(lr, Kiikari.PUTKI_R, Vector3.ZERO, ote_kulma * (1.0 if lr == "_r" else -1.0), ote_kyynar, 0.0)
+	var kadet := {}
+	for lr: String in _otteet:
+		var putki := Kiikari.PUTKI
+		putki.origin.x *= 1.0 if lr == "_r" else -1.0
+		kadet[lr] = [_otteet[lr], tf * putki]
+	_omat.paivita(lerpf(0.0, -0.45, clampf(_pitch / 0.9, 0.0, 1.0)), kadet)  # ylös katsoessa selkä taipuu taakse
+	_kiikari.transform = tf
+	var k := Basis(Vector3.UP, _yaw)
+	Kiikari.paivita_hihna(_hihna, tf, [_cam.position + k * Vector3(-0.075, -0.17, 0.05), _cam.position + k * Vector3(0.075, -0.17, 0.05)])
 
 
 # ---------- Linnut ----------
@@ -216,10 +269,10 @@ func _lintu_tick(delta: float) -> void:
 ## Uusi lintu järvelle: paikka avoveden päältä katsesektorista, ääni ja tekstitys.
 func _tuo(laji: String) -> void:
 	_r.nahdyt += 1
-	var keski := _vesipaikka(35.0, 95.0)
+	var keski := _vesipaikka(MATKA[laji].x, MATKA[laji].y)
 	var node := Node3D.new()
 	add_child(node)
-	var parts := _rakenna(node, laji)
+	var parts := Linnut.luo(node, laji)
 	var L := {"laji": laji, "node": node, "parts": parts, "t": 0.0, "keski": keski, "pos": keski, "tunnistettu": false,
 		"vaihe": _rng.randf() * TAU, "suunta": 1.0 if _rng.randf() < 0.5 else -1.0, "sukellus": 0.0, "pinnalla": true,
 		"syoksy": -1.0, "seuraava": _rng.randf_range(8.0, 14.0), "lahtee": false, "lahto_t": 0.0, "r": 10.0, "korkeus": 0.0,
@@ -240,7 +293,7 @@ func _tuo(laji: String) -> void:
 			L.pos = L.alku
 		"saaksi":
 			L.r = 34.0
-			L.korkeus = _rng.randf_range(26.0, 32.0)
+			L.korkeus = _rng.randf_range(22.0, 27.0)
 	_lintu = L
 	_liiku(L, 0.0)
 	_aani = Sfx.play_on(node, "lintu_" + laji, -2.0 if laji != "telkka" else -6.0, _rng.randf_range(0.95, 1.05))
@@ -294,7 +347,10 @@ func _liiku(L: Dictionary, delta: float) -> void:
 	var n: Node3D = L.node
 	var p: Vector3 = L.pos
 	var fwd := Vector3(0, 0, 1)
-	var flap := 0.0     # siipien kulma (rad)
+	var flap := 0.0     # olan kulma (rad, + = ylös)
+	var ranne := -0.12  # ranteen kulma: ylöslyönnissä kärki roikkuu perässä
+	var taakse := 0.0   # siivet vedettynä taakse (syöksy)
+	var nousu := 0.0    # vartalon nokka ylös (rad)
 	var bank := 0.0
 	var lahtee: bool = L.get("lahtee", false)
 	match L.laji:
@@ -309,7 +365,7 @@ func _liiku(L: Dictionary, delta: float) -> void:
 				else:
 					L.suunta = -L.suunta
 				fwd = dir
-				p.y = _wy(p) - 0.05 + sin(L.t * 1.7) * 0.012
+				p.y = _wy(p) + sin(L.t * 1.7) * 0.01
 				if L.seuraava <= 0.0 or lahtee:
 					L.pinnalla = false
 					L.sukellus = 0.0
@@ -335,7 +391,8 @@ func _liiku(L: Dictionary, delta: float) -> void:
 			p.y = _wy(c) + L.korkeus + sin(L.t * 0.5) * 1.5 + (L.lahto_t * 6.0 if lahtee else 0.0)
 			fwd = Vector3(-sin(L.vaihe), 0, cos(L.vaihe)) * L.suunta
 			var lyo := fmod(L.t, 5.0) < 1.2
-			flap = sin(L.t * 9.0) * 0.55 if lyo else 0.08
+			flap = sin(L.t * 9.0) * 0.55 if lyo else 0.16
+			ranne = -0.15 - cos(L.t * 9.0) * 0.4 if lyo else -0.3
 			bank = -0.35 * L.suunta
 		"tiira":
 			# Lentää edestakaisin, lepattaa paikallaan ja syöksyy veteen.
@@ -346,7 +403,12 @@ func _liiku(L: Dictionary, delta: float) -> void:
 				var k: float = L.syoksy
 				var yy: float = L.korkeus * (1.0 - smoothstep(0.0, 0.5, k)) if k < 0.7 else L.korkeus * smoothstep(0.9, 2.2, k)
 				p.y = _wy(p) + maxf(yy, 0.05)
-				flap = 0.1 if k < 0.6 else sin(L.t * 22.0) * 0.7
+				flap = 0.5 if k < 0.6 else sin(L.t * 22.0) * 0.7
+				ranne = 0.0 if k < 0.6 else -0.1 - cos(L.t * 22.0) * 0.45
+				taakse = 1.0 if k < 0.55 else 0.0
+				nousu = -1.35 * smoothstep(0.0, 0.2, k) if k < 0.6 else 0.4
+				if k >= 0.5 and k - delta < 0.5:
+					_parske(Vector3(p.x, _wy(p), p.z), 0.5)
 				fwd = L.ty_fwd
 				if k > 2.4:
 					L.syoksy = -1.0
@@ -354,7 +416,9 @@ func _liiku(L: Dictionary, delta: float) -> void:
 			elif L.seuraava < 2.0 and not lahtee:
 				# Lepatus paikallaan.
 				fwd = L.ty_fwd if L.has("ty_fwd") else look_dir
-				flap = sin(L.t * 24.0) * 0.8
+				flap = 0.15 + sin(L.t * 24.0) * 0.8
+				ranne = -0.1 - cos(L.t * 24.0) * 0.5
+				nousu = 0.55
 				p.y = _wy(p) + L.korkeus + sin(L.t * 3.0) * 0.1
 				if L.seuraava <= 0.0:
 					L.syoksy = 0.0
@@ -365,50 +429,106 @@ func _liiku(L: Dictionary, delta: float) -> void:
 				fwd = Vector3(-sin(L.vaihe), 0, cos(L.vaihe) * 0.5).normalized() * L.suunta
 				L.ty_fwd = fwd
 				flap = sin(L.t * 14.0) * 0.6
+				ranne = -0.12 - cos(L.t * 14.0) * 0.4
 				bank = -0.25 * L.suunta
 		"telkka":
 			# Pari lentää matalalla sisään, laskeutuu ja ui. Lähtiessä nousee siivet vihellellen.
 			var c: Vector3 = L.keski
 			if lahtee:
 				p += L.te_fwd * 13.0 * delta
-				p.y = _wy(c) + minf(L.lahto_t * 2.0, 6.0)
+				p.y = _wy(c) + minf(L.lahto_t * 2.0, 6.0) + 0.12
 				fwd = L.te_fwd
 				flap = sin(L.t * 26.0) * 0.7
+				ranne = -0.1 - cos(L.t * 26.0) * 0.35
+				nousu = 0.15
 			elif L.t < 5.5:
 				var k: float = L.t / 5.5
 				var a: Vector3 = L.alku
 				p = a.lerp(c, smoothstep(0.0, 1.0, k))
-				p.y = _wy(c) + 1.6 * (1.0 - smoothstep(0.75, 1.0, k))
+				p.y = _wy(c) + 0.1 + 1.6 * (1.0 - smoothstep(0.75, 1.0, k))
 				fwd = (c - a).normalized()
 				L.te_fwd = fwd
-				flap = sin(L.t * 26.0) * 0.7 if k < 0.85 else 0.9
+				flap = sin(L.t * 26.0) * 0.7 if k < 0.85 else 0.75
+				ranne = -0.1 - cos(L.t * 26.0) * 0.35 if k < 0.85 else 0.0
+				nousu = 0.5 * smoothstep(0.75, 0.95, k)
+				if L.t + delta >= 5.5:
+					_parske(Vector3(p.x, _wy(c), p.z), 0.9)
 			else:
 				fwd = L.te_fwd.rotated(Vector3.UP, sin(L.t * 0.1) * 0.8)
 				var np: Vector3 = p + fwd * 0.35 * delta
 				if _vesi(np + fwd * 6.0):
 					p = np
-				p.y = _wy(p) - 0.01
-				flap = 0.0
+				p.y = _wy(p) + sin(L.t * 1.9) * 0.008
+			Linnut.uimaan(L.parts, L.t >= 5.5 and not lahtee)
 		"saaksi":
-			# Kaartaa korkealla hitaasti, lähtiessä liukuu pois.
+			# Kaartaa korkealla; kerran lepattaa paikallaan, syöksyy jalat edellä ja nousee kala kynsissä.
 			var w: float = 6.0 / L.r
 			L.vaihe += w * delta * L.suunta
 			var c: Vector3 = L.keski
-			p = c + Vector3(cos(L.vaihe), 0, sin(L.vaihe)) * L.r
-			p.y = _wy(c) + L.korkeus + (L.lahto_t * 4.0 if lahtee else 0.0)
+			var kaari: Vector3 = c + Vector3(cos(L.vaihe), 0, sin(L.vaihe)) * L.r
+			kaari.y = _wy(c) + L.korkeus + (L.lahto_t * 4.0 if lahtee else 0.0)
+			var kfwd: Vector3 = Vector3(-sin(L.vaihe), 0, cos(L.vaihe)) * L.suunta
+			p = kaari
+			fwd = kfwd
+			var lyo := fmod(L.t, 6.0) < 1.5
+			flap = sin(L.t * 5.0) * 0.4 if lyo else 0.2
+			ranne = -0.15 - cos(L.t * 5.0) * 0.3 if lyo else -0.28
+			bank = -0.3 * L.suunta
+			L.seuraava -= delta
+			if L.seuraava <= 0.0 and L.syoksy < 0.0 and not L.parts.kala.visible and not lahtee:
+				L.syoksy = 0.0
+				L.alku = kaari
+				L.ty_fwd = kfwd
+			if L.syoksy >= 0.0:
+				L.syoksy += delta
+				var k: float = L.syoksy
+				var pinta := _wy(c)
+				var yla := Vector3(c.x, pinta + 15.0, c.z)
+				bank = 0.0
+				if k < 3.2:  # liuku kohteen ylle
+					p = (L.alku as Vector3).lerp(yla, smoothstep(0.0, 3.2, k))
+					fwd = (yla - L.alku) * Vector3(1, 0, 1)
+					L.ty_fwd = fwd
+				elif k < 5.0:  # lepatus paikallaan
+					p = yla + Vector3(0, sin(k * 4.0) * 0.12, 0)
+					fwd = L.ty_fwd
+					flap = 0.2 + sin(k * 17.0) * 0.6
+					ranne = -0.1 - cos(k * 17.0) * 0.4
+					nousu = 0.5
+				elif k < 6.3:  # syöksy
+					var q := (k - 5.0) / 1.3
+					p = yla.lerp(Vector3(c.x, pinta + 0.1, c.z), q * q)
+					fwd = L.ty_fwd
+					flap = 0.7
+					ranne = 0.1
+					taakse = 0.9
+					nousu = lerpf(-1.1, 0.5, smoothstep(0.75, 1.0, q))
+				elif k < 7.5:  # vedessä, siivet auki
+					if k - delta < 6.3:
+						_parske(Vector3(c.x, pinta, c.z), 1.6)
+						L.parts.kala.visible = true
+					p = Vector3(c.x, pinta + 0.05 + 0.5 * smoothstep(6.6, 7.5, k), c.z)
+					fwd = L.ty_fwd
+					flap = 0.25 + sin(k * 12.0) * 0.6
+					ranne = -0.1 - cos(k * 12.0) * 0.35
+					nousu = 0.6
+				else:  # nousu takaisin kaarelle
+					var q := smoothstep(7.5, 13.5, k)
+					var alas := Vector3(c.x, pinta + 0.55, c.z)
+					p = alas.lerp(kaari, q)
+					fwd = ((kaari - alas) * Vector3(1, 0, 1)).normalized().lerp(kfwd, smoothstep(0.7, 1.0, q))
+					flap = 0.1 + sin(k * 9.0) * 0.55
+					ranne = -0.12 - cos(k * 9.0) * 0.35
+					nousu = 0.35 * (1.0 - q)
+					if k > 13.5:
+						L.syoksy = -1.0
 			if lahtee:
 				p += look_dir * L.lahto_t * 10.0
-			fwd = Vector3(-sin(L.vaihe), 0, cos(L.vaihe)) * L.suunta
-			flap = sin(L.t * 5.0) * 0.4 if fmod(L.t, 6.0) < 1.5 else 0.12
-			bank = -0.3 * L.suunta
 	L.pos = p
 	n.position = p
 	if fwd.length() > 0.01:
-		n.basis = Basis.looking_at(-fwd.normalized(), Vector3.UP) * Basis(Vector3(0, 0, 1), bank)
-	for wname in ["WingL", "WingR"]:
-		for part: Node3D in L.parts.get(wname, []):
-			var s := 1.0 if wname == "WingL" else -1.0
-			part.rotation.z = s * flap
+		n.basis = Basis.looking_at(-fwd.normalized(), Vector3.UP) * Basis(Vector3(0, 0, 1), bank) * Basis(Vector3.RIGHT, -nousu)
+	Linnut.siivet(L.parts, flap, ranne, taakse)
 
 
 # ---------- Tarkennus ja muistikirja ----------
@@ -511,163 +631,62 @@ func quit() -> void:
 	_lopeta()
 
 
-# ---------- Mallit ----------
+# ---------- Pärskeet ----------
 
-## Lintu "katse +Z": vartalo, pää, nokka, siivet (WingL/WingR: lista osia, jotka kääntyvät z:n ympäri), pyrstö.
-func _rakenna(root: Node3D, laji: String) -> Dictionary:
-	var parts := {"WingL": [], "WingR": []}
-	match laji:
-		"kuikka":
-			var tumma := Color(0.08, 0.09, 0.1)
-			B.mesh(root, B.sphere(0.5, 14), Vector3(0, 0.0, 0), tumma).scale = Vector3(0.26, 0.16, 0.72)
-			B.mesh(root, B.sphere(0.5, 10), Vector3(0, -0.05, -0.02), Color(0.92, 0.92, 0.9)).scale = Vector3(0.24, 0.1, 0.5)
-			for k in 10:  # ruutukuvio: valkoiset täplät selässä
-				for s in [-1.0, 1.0]:
-					B.mesh(root, B.boxm(Vector3(0.025, 0.012, 0.03)), Vector3(s * (0.05 + (k % 2) * 0.03), 0.075, -0.2 + k * 0.035),
-						Color(0.92, 0.92, 0.9))
-			B.mesh(root, B.cyl(0.045, 0.06, 0.2, 8), Vector3(0, 0.1, 0.27), Color(0.05, 0.05, 0.06), Vector3(-35, 0, 0))
-			B.mesh(root, B.sphere(0.065, 10), Vector3(0, 0.19, 0.33), Color(0.45, 0.47, 0.5))
-			B.mesh(root, B.boxm(Vector3(0.022, 0.02, 0.09)), Vector3(0, 0.18, 0.42), Color(0.1, 0.1, 0.1))
-			for s in [-1.0, 1.0]:
-				B.mesh(root, B.sphere(0.012, 6), Vector3(s * 0.045, 0.2, 0.36), Color(0.6, 0.1, 0.08))
-				B.mesh(root, B.boxm(Vector3(0.008, 0.07, 0.02)), Vector3(s * 0.05, 0.12, 0.26), Color(0.9, 0.9, 0.9), Vector3(-30, 0, 0))
-		"lokki":
-			_lentaja(root, parts, Color(0.96, 0.96, 0.95), Color(0.62, 0.66, 0.7), Color(0.08, 0.08, 0.09), 0.55, 0.42,
-				Color(0.85, 0.82, 0.25), 0.07, false, false)
-		"tiira":
-			_lentaja(root, parts, Color(0.97, 0.97, 0.97), Color(0.78, 0.8, 0.83), Color(0.25, 0.25, 0.27), 0.4, 0.32,
-				Color(0.85, 0.12, 0.08), 0.06, true, true)
-		"telkka":
-			for i in 2:  # pari: koiras ja naaras rinnakkain
-				var b := Node3D.new()
-				b.position = Vector3(0.9 * (i * 2 - 1), 0, -0.6 * i)
-				root.add_child(b)
-				var koiras := i == 0
-				var keho := Color(0.95, 0.95, 0.93) if koiras else Color(0.5, 0.52, 0.55)
-				var paa := Color(0.04, 0.1, 0.08) if koiras else Color(0.42, 0.25, 0.14)
-				B.mesh(b, B.sphere(0.5, 12), Vector3.ZERO, keho).scale = Vector3(0.22, 0.17, 0.42)
-				B.mesh(b, B.sphere(0.5, 10), Vector3(0, 0.05, -0.05), Color(0.08, 0.08, 0.09)).scale = Vector3(0.14, 0.08, 0.32)
-				B.mesh(b, B.sphere(0.085, 10), Vector3(0, 0.12, 0.2), paa).scale = Vector3(0.9, 1.15, 1.0)
-				B.mesh(b, B.boxm(Vector3(0.03, 0.025, 0.05)), Vector3(0, 0.1, 0.29), Color(0.12, 0.12, 0.12))
-				for s in [-1.0, 1.0]:
-					if koiras:
-						B.mesh(b, B.sphere(0.022, 6), Vector3(s * 0.07, 0.1, 0.25), Color(0.98, 0.98, 0.97))
-					B.mesh(b, B.sphere(0.012, 6), Vector3(s * 0.06, 0.15, 0.24), Color(0.95, 0.8, 0.15))
-					var piv := Node3D.new()
-					piv.name = "WingL" if s < 0.0 else "WingR"
-					piv.position = Vector3(s * 0.08, 0.06, 0.02)
-					b.add_child(piv)
-					B.mesh(piv, B.sphere(0.5, 10), Vector3(s * 0.19, 0, 0), Color(0.1, 0.1, 0.11)).scale = Vector3(0.38, 0.03, 0.17)
-					B.mesh(piv, B.boxm(Vector3(0.14, 0.035, 0.07)), Vector3(s * 0.12, 0.005, 0.0), Color(0.97, 0.97, 0.96))
-					parts[piv.name].append(piv)
-		"saaksi":
-			_lentaja(root, parts, Color(0.96, 0.95, 0.92), Color(0.32, 0.23, 0.15), Color(0.2, 0.15, 0.1), 0.8, 0.62,
-				Color(0.15, 0.15, 0.15), 0.08, false, false, true)
-	return parts
+## Lintu osuu veteen: valkoinen rengas leviää ja pisarat hyppäävät.
+func _parske(at: Vector3, koko: float) -> void:
+	var n := Node3D.new()
+	n.position = at
+	add_child(n)
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.2
+	tm.outer_radius = 0.26
+	tm.rings = 24
+	tm.ring_segments = 4
+	var pisarat := []
+	var mat: StandardMaterial3D = B.unshaded(Color(0.93, 0.96, 1.0, 0.8)).duplicate()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var rengas := B.mesh(n, tm, Vector3(0, 0.02, 0), Color.WHITE)
+	rengas.material_override = mat
+	for i in int(10 + koko * 16):
+		var d := B.mesh(n, B.sphere(0.018 * (0.7 + koko), 6), Vector3.ZERO, Color.WHITE)
+		d.material_override = mat
+		var a := _rng.randf() * TAU
+		var v := _rng.randf_range(0.3, 1.1)
+		pisarat.append([d, Vector3(cos(a) * v, _rng.randf_range(1.2, 3.2), sin(a) * v) * (0.6 + koko * 0.5)])
+	_parskeet.append([n, rengas, pisarat, mat, 0.0, koko])
+	var aani := Sfx.play_on(n, "airo", 2.0, 0.9)
+	if aani != null:
+		aani.unit_size = 25.0
+		aani.max_distance = 400.0
 
 
-## Lentävä lintu: kapea vartalo, kaksiosaiset siivet (taittuva kärki), pää ja pyrstö.
-func _lentaja(root: Node3D, parts: Dictionary, vatsa: Color, selka: Color, karki: Color, puoli: float, pituus: float,
-		nokka: Color, paa_r: float, musta_lakki: bool, haarapyrsto: bool, kulmikas := false) -> void:
-	B.mesh(root, B.sphere(0.5, 12), Vector3.ZERO, vatsa).scale = Vector3(pituus * 0.32, pituus * 0.3, pituus)
-	B.mesh(root, B.sphere(0.5, 10), Vector3(0, pituus * 0.06, -pituus * 0.05), selka).scale = Vector3(pituus * 0.26, pituus * 0.2, pituus * 0.8)
-	var paa := B.mesh(root, B.sphere(paa_r, 10), Vector3(0, pituus * 0.08, pituus * 0.5), vatsa)
-	if musta_lakki:
-		B.mesh(root, B.sphere(paa_r * 1.02, 10), Vector3(0, pituus * 0.08 + paa_r * 0.35, pituus * 0.5 - paa_r * 0.1),
-			Color(0.05, 0.05, 0.06)).scale = Vector3(1.0, 0.55, 1.1)
-	if kulmikas:  # sääksen tumma silmäjuova
-		for s in [-1.0, 1.0]:
-			B.mesh(root, B.boxm(Vector3(0.01, paa_r * 0.35, paa_r * 1.4)), Vector3(s * paa_r * 0.92, pituus * 0.08, pituus * 0.47),
-				Color(0.2, 0.14, 0.09))
-	paa.name = "Paa"
-	B.mesh(root, B.cyl(0.0, paa_r * 0.35, paa_r * 1.3, 6), Vector3(0, pituus * 0.07, pituus * 0.5 + paa_r * 1.2), nokka,
-		Vector3(90, 0, 0))
-	# Pyrstö
-	if haarapyrsto:
-		for s in [-1.0, 1.0]:
-			B.mesh(root, B.boxm(Vector3(0.025, 0.01, pituus * 0.7)), Vector3(s * 0.05, 0, -pituus * 0.75), vatsa, Vector3(0, s * 14.0, 0))
-	else:
-		B.mesh(root, B.boxm(Vector3(pituus * 0.3, 0.015, pituus * 0.35)), Vector3(0, 0, -pituus * 0.6), selka.lightened(0.15) if not kulmikas else selka)
-	# Siivet: tasomaiset ääriviivat (x ulos, z eteen, yksikkönä puolikas siipiväli ja siiven leveys), yläpinta ja alapinta
-	# erikseen 4 mm:n välein, jotta ylhäältä näkyy selkä ja alhaalta vatsapuoli. Kärjet ja sääksen ranneläiskät omina.
-	var c := puoli * (0.36 if not kulmikas else 0.42)
-	var muoto: Array
-	var karki_m: Array
-	var lauta: Array = []
-	if kulmikas:  # kalasääski: pitkä, ranne edessä ja kulmassa ("M"-siluetti)
-		muoto = [Vector2(0, 0.5), Vector2(0.45, 0.62), Vector2(0.72, 0.25), Vector2(1.0, 0.0), Vector2(0.96, -0.32),
-			Vector2(0.58, -0.35), Vector2(0.4, -0.6), Vector2(0, -0.5)]
-		karki_m = [Vector2(0.8, 0.15), Vector2(1.0, 0.0), Vector2(0.96, -0.32), Vector2(0.78, -0.33)]
-		lauta = [Vector2(0.38, 0.5), Vector2(0.5, 0.55), Vector2(0.56, 0.3), Vector2(0.42, 0.28)]  # tumma ranneläiskä
-	elif haarapyrsto:  # kalatiira: kapea, taaksepäin viisto
-		muoto = [Vector2(0, 0.45), Vector2(0.5, 0.32), Vector2(1.0, -0.5), Vector2(0.55, -0.22), Vector2(0, -0.5)]
-		karki_m = [Vector2(0.72, -0.02), Vector2(1.0, -0.5), Vector2(0.8, -0.38)]
-	else:  # kalalokki: pitkä ja suippo, mustat kärjet
-		muoto = [Vector2(0, 0.5), Vector2(0.45, 0.45), Vector2(0.75, 0.25), Vector2(1.0, -0.1), Vector2(0.7, -0.35),
-			Vector2(0.4, -0.5), Vector2(0, -0.5)]
-		karki_m = [Vector2(0.76, 0.24), Vector2(1.0, -0.1), Vector2(0.82, -0.3), Vector2(0.74, -0.05)]
-	for s in [-1.0, 1.0]:
-		var piv := Node3D.new()
-		piv.name = "WingL" if s < 0.0 else "WingR"
-		piv.position = Vector3(s * pituus * 0.12, pituus * 0.08, pituus * 0.08)
-		root.add_child(piv)
-		var sk := Vector2(s * puoli, c)
-		_taso(piv, muoto, sk, 0.002, selka)
-		_taso(piv, muoto, sk, -0.002, vatsa if kulmikas else selka.lightened(0.25))
-		_taso(piv, karki_m, sk, 0.004, karki)
-		_taso(piv, karki_m, sk, -0.004, karki)
-		if not lauta.is_empty():
-			_taso(piv, lauta, sk, -0.004, Color(0.22, 0.16, 0.1))
-		parts[piv.name].append(piv)
-
-
-## Tasainen monikulmio xz-tasossa (pisteet kerrottuna sk:lla, korkeus y), molemmin puolin näkyvä.
-func _taso(parent: Node3D, pts: Array, sk: Vector2, y: float, col: Color) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var keski := Vector2.ZERO
-	for q: Vector2 in pts:
-		keski += q
-	keski /= pts.size()
-	var n := Vector3.UP if y >= 0.0 else Vector3.DOWN
-	for i in pts.size():
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[(i + 1) % pts.size()]
-		for q: Vector2 in [keski, a, b]:
-			st.set_normal(n)
-			st.add_vertex(Vector3(q.x * sk.x, y, q.y * sk.y))
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m: StandardMaterial3D = B.mat(col).duplicate()
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	parent.add_child(mi)
+func _parskeet_tick(delta: float) -> void:
+	for q: Array in _parskeet.duplicate():
+		q[4] += delta
+		var t: float = q[4]
+		(q[1] as Node3D).scale = Vector3(1, 0.1, 1) * float(q[5]) * (1.0 + t * 3.0)
+		for d: Array in q[2]:
+			var v: Vector3 = d[1]
+			(d[0] as Node3D).position = v * t + Vector3(0, -4.9 * t * t, 0)
+			(d[0] as Node3D).visible = (d[0] as Node3D).position.y > -0.05
+		(q[3] as StandardMaterial3D).albedo_color.a = 0.8 * clampf(1.6 - t, 0.0, 1.0)
+		if t > 1.6:
+			(q[0] as Node3D).queue_free()
+			_parskeet.erase(q)
 
 
 # ---------- Kiikari ja käyttöliittymä ----------
 
 func _build_kiikari() -> void:
-	_kiikari = Node3D.new()
-	_cam.add_child(_kiikari)
-	var musta := Color(0.08, 0.08, 0.09)
-	var kumi := Color(0.16, 0.2, 0.14)
-	for s in [-1.0, 1.0]:
-		B.mesh(_kiikari, B.cyl(0.024, 0.024, 0.13, 14), Vector3(s * 0.034, 0, -0.02), kumi, Vector3(90, 0, 0))
-		B.mesh(_kiikari, B.cyl(0.027, 0.027, 0.025, 14), Vector3(s * 0.034, 0, -0.09), musta, Vector3(90, 0, 0))
-		var lasi := B.mesh(_kiikari, B.cyl(0.021, 0.021, 0.004, 14), Vector3(s * 0.034, 0, -0.103), Color(0.25, 0.35, 0.45), Vector3(90, 0, 0))
-		var lm: StandardMaterial3D = B.mat(Color(0.25, 0.35, 0.45)).duplicate()
-		lm.metallic = 0.8
-		lm.roughness = 0.05
-		lasi.material_override = lm
-		B.mesh(_kiikari, B.cyl(0.017, 0.017, 0.03, 12), Vector3(s * 0.034, 0, 0.055), musta, Vector3(90, 0, 0))
-		# Kädet: kämmen ja sormet putken ympärillä (hihan suu näkyy alhaalla).
-		B.mesh(_kiikari, B.sphere(0.5, 10), Vector3(s * 0.05, -0.012, 0.0), Color(0.86, 0.66, 0.52)).scale = Vector3(0.05, 0.045, 0.09)
-		for f in 3:
-			B.mesh(_kiikari, B.cyl(0.0075, 0.0075, 0.05, 6), Vector3(s * (0.03 - 0.004 * f), 0.02, -0.035 + f * 0.022),
-				Color(0.84, 0.64, 0.5), Vector3(0, 0, 90 * s))
-		B.mesh(_kiikari, B.cyl(0.04, 0.045, 0.12, 10), Vector3(s * 0.07, -0.06, 0.07), Color(0.18, 0.28, 0.5), Vector3(70, 0, s * 20))
-	B.mesh(_kiikari, B.cyl(0.008, 0.008, 0.05, 8), Vector3(0, 0.0, 0.0), musta, Vector3(0, 0, 90))
-	B.mesh(_kiikari, B.cyl(0.011, 0.011, 0.018, 12), Vector3(0, 0.014, -0.01), Color(0.25, 0.25, 0.26), Vector3(90, 0, 0))
+	_kiikari = Kiikari.malli()
+	add_child(_kiikari)
+	_hihna = Kiikari.hihna()
+	add_child(_hihna)
+	_silma = Silma.new()
+	_silma._cam = _cam
+	add_child(_silma)
+	_omat = OmaKadet.new(_silma)
 
 
 func _build_ui() -> void:
@@ -721,37 +740,8 @@ func _kirja_label(size: int, col: Color) -> Label:
 
 ## Kiikarin näkymä: kaksi limittäistä pyöreää aukkoa, muu musta, reunassa pehmeä varjo.
 func _piirra_kiikari() -> void:
-	var a := ease(_zoom, 2.0)
-	if a < 0.02:
-		return
-	var sz := _vignette.size
-	var r := sz.y * 0.47
-	var c1 := Vector2(sz.x * 0.5 - r * 0.38, sz.y * 0.5)
-	var c2 := Vector2(sz.x * 0.5 + r * 0.38, sz.y * 0.5)
-	var musta := Color(0.0, 0.0, 0.0, a)
-	# Maski kahden ympyrän ulkopuolelta: ylä- ja alapuolisko omina monikulmioinaan, reuna häipyy renkaittain sisäänpäin.
-	var ylapuoli := _aukko(c1, c2, r)
-	for puoli: float in [1.0, -1.0]:
-		var poly := PackedVector2Array([Vector2(0, c1.y), Vector2(0, c1.y - puoli * sz.y), Vector2(sz.x, c1.y - puoli * sz.y), Vector2(sz.x, c1.y)])
-		for k in range(ylapuoli.size() - 1, -1, -1):
-			poly.append(Vector2(ylapuoli[k].x, c1.y + puoli * (ylapuoli[k].y - c1.y)))
-		_vignette.draw_colored_polygon(poly, musta)
-	for k in 14:
-		var pts := _aukko(c1, c2, r - k * 3.0)
-		for q in range(pts.size() - 1, -1, -1):  # alapuolisko perään: yhtenäinen silmukka
-			pts.append(Vector2(pts[q].x, 2.0 * c1.y - pts[q].y))
-		_vignette.draw_polyline(pts, Color(0, 0, 0, a * 0.8 * pow(1.0 - k / 14.0, 1.6)), 4.0, true)
-
-
-## Kahden limittäisen ympyrän yhteisen ääriviivan yläpuolisko vasemmalta oikealle.
-func _aukko(c1: Vector2, c2: Vector2, r: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	var raja := acos(clampf((c2.x - c1.x) * 0.5 / r, -1.0, 1.0))  # leikkauspisteen kulma keskiviivalta
-	for i in 41:
-		out.append(c1 + Vector2.from_angle(lerpf(PI, TAU - raja, i / 40.0)) * r)
-	for i in range(1, 41):
-		out.append(c2 + Vector2.from_angle(lerpf(PI + raja, TAU, i / 40.0)) * r)
-	return out
+	var musta := smoothstep(MUSTA - 0.25, MUSTA, _zoom) * (1.0 - smoothstep(MUSTA + 0.1, 0.92, _zoom))
+	Kiikari.piirra(_vignette, _vignette.size, musta if _zoom < MUSTA else 1.0, musta)
 
 
 ## Tarkennusrengas kiikarin keskellä: täyttyy, kun lintu pysyy keskellä.

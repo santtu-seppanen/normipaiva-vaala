@@ -75,7 +75,9 @@ func _ready() -> void:
 		await _malli()
 	else:
 		_aloita()
+		g.process_mode = Node.PROCESS_MODE_DISABLED  # ensimmäiset ruudut (varjostimet) kestävät yli kaston 1,2 s
 		await _frames(10)
+		g.process_mode = Node.PROCESS_MODE_INHERIT
 		if args.has("--osa=maa"):
 			_maa()
 		elif args.has("--osa=kastohaku"):
@@ -84,6 +86,10 @@ func _ready() -> void:
 			await _kastopolku()
 		elif args.has("--osa=sankohaku"):
 			await _hae_sanko()
+		elif args.has("--osa=vedot"):
+			await _vedot()
+		elif args.has("--osa=alue"):
+			await _alue()
 		elif args.has("--osa=ote"):
 			await _hae()
 		elif args.has("--osa=kadet"):
@@ -269,6 +275,98 @@ func _katso_asento(p: Vector2) -> void:
 	g._silma(0.0)
 	g._update_camera(0.0)
 	g._valineet_kasiin(1.0)
+
+
+## Pelkät vedot ilman tervaa loppuun: käsi ruutu ruudulta (nopein tapa löytää kohta, jossa käsi jää harjasta).
+func _vedot() -> void:
+	while g._kasto_t >= 0.0:
+		await _frames(1)
+	var tila: Array = []
+	var seuraa := func() -> void:
+		if g._kosketus < 0.5 or g._kasto_t >= 0.0:
+			return
+		var v: float = g._omat.virhe("_r", g._omat._tyokalut["_r"]) * 1000.0
+		if v < 8.0:
+			return
+		g._omat.hahmo.refresh_pose()
+		var v2: float = g._omat.virhe("_r", g._omat._tyokalut["_r"]) * 1000.0
+		var f: Vector3 = (g._omat._tyokalut["_r"][1] as Transform3D).basis.y
+		if v > 15.0 and tila.is_empty():
+			tila.append_array([g._p, g._yaw, g._pitch, g._nojaus, g._kulku, g._harja.transform, g.eye, g._omat._tyokalut["_r"][1], g._perus])
+		print("VEDOT y %.2f sivu %.2f: %.1f mm, uudelleen %.1f mm, katse %.2f %.2f, nojaus %.2f, silmä %s, varsi (%.2f, %.2f, %.2f), kosketus %.2f, hahmo %s" % [g._p.y, g._p.x - g._kulku, v, v2, g._yaw, g._pitch,
+			g._nojaus, g.eye.snapped(Vector3.ONE * 0.01), f.x, f.y, f.z, g._kosketus, g._omat.hahmo.position.snapped(Vector3.ONE * 0.01)])
+	get_tree().process_frame.connect(seuraa)
+	for y: float in [1.9, 1.75, 1.6, 1.45, 1.2, 0.9]:
+		for suunta: float in [1.0, -1.0]:
+			await Auto.veda(g, Vector2(-0.9 * suunta, y), Vector2(0.9 * suunta, y), Auto.VETO, false)
+			g._kuorma = 1.0
+		print("VEDOT rivi %.2f valmis" % y)
+	get_tree().process_frame.disconnect(seuraa)
+	if tila.is_empty():
+		return
+	# Pahin kohta uudelleen paikallaan: kuuluuko virhe asentoon vai liikkeeseen.
+	g.set_process(false)
+	g._kosketus = 1.0
+	g._p = tila[0]
+	g._yaw = tila[1]
+	g._pitch = tila[2]
+	g._kulku = tila[4]
+	g._perus = tila[8]
+	var d: Vector3 = Vector3(sin(g._yaw) * cos(g._pitch), sin(g._pitch), cos(g._yaw) * cos(g._pitch))
+	for noj: float in [tila[3], 0.3, 0.2]:
+		for kk: Array in [[0.3, Vector3(1, 0, 0.1)], [0.0, Vector3(1, 0.2, 0.1)], [0.6, Vector3(1, 0, 0.1)], [0.6, Vector3(1, -0.3, 0.1)], [0.9, Vector3(1, -0.3, 0.1)], [0.3, Vector3(1, -0.3, 0.1)], [0.3, Vector3(1, 0.4, 0.1)], [-0.3, Vector3(1, 0, 0.1)], [-0.6, Vector3(1, 0, 0.1)]]:
+			g._nojaus = noj
+			g.eye = g._perus + d * noj
+			var o: Dictionary = g._omat.ote("_r", Valineet.VARSI_R, Vector3(0, Valineet.OTE_Y, 0), kk[0], kk[1])
+			Nivelet._logged.clear()
+			var m := _mittaa(g._kumarrus(), {"_r": [o, tila[7]]})
+			var olka: Vector3 = g._omat.hahmo.transform * g._omat._olat["_r"]
+			var r: Vector3 = ((tila[7] as Transform3D) * (o.kasi as Transform3D)).origin
+			print("VEDOT paikallaan nojaus %.2f kierto %.1f kyynär %s: %.1f mm, rajauksia %d, olkapäästä ranteeseen %.2f, ranne olkapäästä %s" % [noj, kk[0], kk[1], m[1], m[2], olka.distance_to(r) / g._omat._kasivarsi,
+				(g._omat.katse().inverse() * (r - olka)).snapped(Vector3.ONE * 0.01)])
+
+
+## Mistä nojaus saa vaihdella: käden virhe (mm) seinän kohdissa, kun silmä on 0–0,6 m nojattuna (vedossa nojaus elää ruudusta toiseen).
+func _alue() -> void:
+	while g._kasto_t >= 0.0:
+		await _frames(1)
+	g.set_process(false)
+	g._kosketus = 1.0
+	var pahin := 0.0
+	for y: float in [0.5, 0.9, 1.2, 1.4, 1.6, 1.75, 1.9]:
+		for x: float in [-0.4, -0.2, 0.0, 0.2, 0.4]:
+			_katso_asento(Vector2(x, y))
+			var n0: float = g._nojaus
+			var d: Vector3 = Vector3(sin(g._yaw) * cos(g._pitch), sin(g._pitch), cos(g._yaw) * cos(g._pitch))
+			var rivi := ""
+			for k in 13:
+				g._nojaus = k * 0.05
+				g.eye = g._perus + d * g._nojaus
+				g._valineet_kasiin(0.0)
+				g._omat.hahmo.refresh_pose()
+				var v: float = g._omat.virhe("_r", g._omat._tyokalut["_r"]) * 1000.0
+				var olka: float = ((g._omat._tyokalut["_r"][1] as Transform3D) * (g._omat._tyokalut["_r"][0].kasi as Transform3D)).origin.distance_to(g._omat.olka("_r", g.eye, g._kumarrus())) / g._omat._kasivarsi
+				rivi += " %.0f(%.2f)" % [v, olka]
+				if absf(g._nojaus - n0) < 0.026:
+					pahin = maxf(pahin, v)
+			print("ALUE y %.2f x %.1f nojaus %.2f: %s" % [y, x, n0, rivi])
+	print("ALUE pahin pelin nojauksella %.1f mm" % pahin)
+	# Kyynärpään suunta, kun nojaus on jäänyt jälkeen (0,25 m vähemmän kuin pelin nojaus): suurin virhe (mm) kohdittain.
+	for kk: Array in [[0.0, Vector3(1, 0.2, 0.1)], [0.15, Vector3(1, 0.2, 0.1)], [0.3, Vector3(1, 0.2, 0.1)], [0.5, Vector3(1, 0.2, 0.1)], [0.8, Vector3(1, 0.2, 0.1)], [-0.15, Vector3(1, 0.2, 0.1)], [-0.3, Vector3(1, 0.2, 0.1)], [-0.5, Vector3(1, 0.2, 0.1)], [-0.8, Vector3(1, 0.2, 0.1)], [-0.3, Vector3(1, -0.1, 0.1)], [-0.5, Vector3(1, -0.2, 0.1)], [0.3, Vector3(1, 0, 0.1)], [0.3, Vector3(1, -0.3, 0.1)]]:
+		var rivi := ""
+		for y: float in [0.5, 0.9, 1.2, 1.4, 1.6, 1.75, 1.9]:
+			for x: float in [-0.4, 0.0, 0.2, 0.4]:
+				_katso_asento(Vector2(x, y))
+				var n1: float = g._nojaus
+				var d: Vector3 = Vector3(sin(g._yaw) * cos(g._pitch), sin(g._pitch), cos(g._yaw) * cos(g._pitch))
+				var o: Dictionary = g._omat.ote("_r", Valineet.VARSI_R, Vector3(0, Valineet.OTE_Y, 0), kk[0], kk[1])
+				var v := 0.0
+				for vah: float in [0.0, 0.12, 0.25]:
+					g.eye = g._perus + d * maxf(n1 - vah, 0.0)
+					v = maxf(v, _mittaa(g._kumarrus(), {"_r": [o, g._harjan_paikka(Vector2(x, y), 0.0)]})[1])
+				rivi += " %2.0f" % v
+			rivi += " |"
+		print("ALUE kierto %.2f kyynär %s: %s" % [kk[0], kk[1], rivi])
 
 
 ## Harjan ote: seinän 12 kohtaa, otteen kierto ja kyynärpää (varren suunta on harjan mallissa, tervavalineet.gd VINO).

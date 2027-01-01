@@ -13,6 +13,9 @@ const Mopo := preload("res://scripts/mopo.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const ViliMopo := preload("res://scripts/vili.gd")
 const Roivainen := preload("res://scripts/roivainen_metsassa.gd")
+const Korpikeittaja := preload("res://scripts/korpikeittaja.gd")
+const Vehkeet := preload("res://scripts/pontikkavehkeet.gd")
+const SanttuTyo := preload("res://scripts/santtu_tyo.gd")
 
 const AIKA := Vector2(15 * 60, 23 * 60)
 const HAKU := 50.0  # kuumuus, josta alkaen Roivainen katsoo perään (kuumuus.gd sanoin)
@@ -22,7 +25,8 @@ const PUHE_R := 2.3
 const HUUTO_R := 18.0
 const TULO_M := 62.0  # Roivainen ilmestyy näin kauas pannusta
 const YLLATYS := 0.2  # Roivainen löytää polun kaupan jälkeen
-const PAIKKA := Vector3(0.75, 0, -1.15)  # pannun vieressä, vastapäätä Kallea
+const PAIKKA := Vector3(0.75, 0, -1.15)  # mäskitynnyrin takana, vastapäätä Kallea
+const HAMMENNYS := 2.6  # melan kierros (s)
 const MOPO := Vector3(2.9, 0, -1.9)
 ## Ruoat, joista Vili antaa pullon (main.gd FOODS), parhaasta huonoimpaan.
 const RUOKA := {"savuriista": "Savuriistaa! Isä ei oo laittanu sitä sitten vuoden yheksänkyt.", "savukala": "Savukala. Santun savustama? No, kelepaa.",
@@ -42,6 +46,8 @@ var _mies: Node3D
 var _mopo: Node3D
 var _roiva: Node3D
 var _vuoro := {}
+var _tyo: RefCounted  # santtu_tyo.gd "mela", kun Vili hämmentää
+var _tyo_t := 0.0
 
 
 func _init() -> void:
@@ -70,11 +76,15 @@ func _rakenna() -> void:
 	var k: Node3D = game.kalle
 	var maa := func(p: Vector3) -> Vector3:  # pannun paikan kehyksessä, metsän pinta
 		var l: Vector3 = game.mokki.to_local(k.to_global(p))
-		return k.to_local(game.mokki.to_global(Vector3(l.x, Mokki.h(l.x, l.z), l.z)))
+		return k.to_local(game.mokki.to_global(Vector3(l.x, game.mokki.ground_h(l.x, l.z), l.z)))
 	_mies = Looks.make(k, ViliMopo.LOOK_VILI)
 	_mies.position = maa.call(PAIKKA)
-	_mies.rotation.y = B.yaw_to(Vector3(-PAIKKA.x, 0, -PAIKKA.z))
+	_mies.rotation.y = B.yaw_to(Korpikeittaja.TYNNYRI - PAIKKA)
 	_mies.play("Idle", 0.0)
+	var liike := Liike.new()
+	liike.name = "Liike"
+	liike.osa = self
+	_mies.add_child(liike)
 	_mopo = Node3D.new()
 	k.add_child(_mopo)
 	_mopo.position = maa.call(MOPO)
@@ -96,9 +106,55 @@ func _paikat(d: float) -> void:
 		_rakenna()
 	_mies.visible = on
 	_mopo.visible = on
+	if not on:
+		_hammenna(false)
 	if ajaja != null and is_instance_valid(ajaja):
 		ajaja.visible = not on
 		ajaja.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
+## Vilin liike joka ruutu omasta solmustaan: main.gd _outside_logic ei pyöri puhelaatikon ollessa auki.
+class Liike extends Node:
+	var osa: RefCounted
+
+	func _process(_dt: float) -> void:
+		osa._elama()
+
+
+## Hämmentää mäskiä, kun pelaaja on lähistöllä; puhuessa mela jää tynnyriin ja Vili kääntyy pelaajaan päin.
+func _elama() -> void:
+	if not paikalla() or not is_instance_valid(game.kalle):
+		return
+	var p: Vector3 = game.walker_out.global_position
+	var puhuu: bool = game._talk_box.is_open() and game._talk_who == "vili_pannu"
+	var suunta: Vector3 = p - _mies.global_position if puhuu else game.kalle.to_global(Korpikeittaja.TYNNYRI) - _mies.global_position
+	suunta.y = 0.0
+	_mies.global_rotation.y = lerp_angle(_mies.global_rotation.y, B.yaw_to(suunta), 0.08)
+	var kohdalla := absf(angle_difference(_mies.global_rotation.y, B.yaw_to(suunta))) < 0.04  # mela käteen vasta tynnyriin päin kääntyneenä
+	_hammenna(not puhuu and kohdalla and p.distance_to(_mies.global_position) < 40.0)
+
+
+## Vili hämmentää mäskiä melalla: sama mela nojaa muuten tynnyrin reunaan.
+func _hammenna(on: bool) -> void:
+	if on != (_tyo != null):
+		if on:
+			if _mies.current() != "Idle":
+				_mies.play("Idle", 0.3)
+			var kohde: Vector3 = _mies.to_local(game.kalle.to_global(Korpikeittaja.TYNNYRI))
+			kohde = Vector3(0, 0, -Vector2(kohde.x, kohde.z).length())  # tynnyri on suoraan edessä, kun Vili on kääntynyt siihen
+			var pinta: float = game.kalle.maski.to_global(Vector3(0, Vehkeet.MASKI_Y, 0)).y - _mies.global_position.y
+			_tyo = SanttuTyo.tee(_mies, "mela", kohde + Vector3(0, pinta, 0))
+			_tyo_t = 0.0
+		else:
+			_tyo.lopeta()
+			_tyo = null
+			_mies.play("Idle_Talking", 0.3)
+		game.kalle.mela.visible = not on
+	if _tyo != null:
+		var dt: float = game.get_process_delta_time()
+		_tyo_t += dt
+		_tyo.paivita(fposmod(_tyo_t / HAMMENNYS, 1.0), _tyo_t)
+		game.kalle.maski.rotate_y(-dt * 0.5)
 
 
 ## Mökin alueella joka ruutu (main.gd _outside_logic). true = vihje näkyy.
@@ -110,11 +166,6 @@ func tick_mokki() -> bool:
 	if is_instance_valid(_roiva):
 		return _harhautus(p)
 	_paikat(d)
-	if paikalla():  # puhuessa pelaajaan päin, muuten pannuun
-		var kohti: Vector3 = p if d < 6.0 else game.kalle.global_position
-		var suunta := kohti - _mies.global_position
-		suunta.y = 0.0
-		_mies.global_rotation.y = lerp_angle(_mies.global_rotation.y, B.yaw_to(suunta), 0.08)
 	if game._talk_box.is_open() or game._hint.text != "" or game.walker_out.is_stunned():
 		return false
 	if not paikalla():
@@ -327,6 +378,7 @@ func _luovutti() -> void:
 
 func _pois_pannulta() -> void:
 	if _mies != null and is_instance_valid(_mies):
+		_hammenna(false)
 		_mies.visible = false
 		_mopo.visible = false
 

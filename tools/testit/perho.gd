@@ -315,7 +315,9 @@ func run() -> void:
 
 	# --- Sidonnan virheet erillisellä pelillä: väärä koukku ja huolimattomuus.
 	var t2 = Tie.new()
-	_ok(poyta.get_parent() == pk and poyta.global_position.distance_to(tg) < 3.0 and not main.get_tree().root.disable_3d, "pöytä takaisin rannalla")
+	_ok(poyta.get_parent() == pk and poyta.global_position.distance_to(tg) < 3.0, "pöytä takaisin rannalla")
+	# --nopea pitää 3D:n poissa kuvien välillä, joten maailman näkyminen tarkistetaan vain piirtävässä ajossa.
+	_ok(not main.get_tree().root.disable_3d or not RenderingServer.render_loop_enabled, "maailma näkyy taas")
 	var lava: Node = main.TarkkaNayttamo.new()
 	main.add_child(lava)
 	lava.avaa(poyta)

@@ -92,6 +92,7 @@ var values := {
 var _hint_re := RegEx.create_from_string(r"\[(Shift\+)?([A-Z])\]")
 ## Tosi, jos tämä käynnistys tallensi yhteensopivan grafiikan pysyväksi (Windowsin varakäynnistin).
 var renderer_auto_saved := false
+var latauksen_laatu := -1  # selain: varjot ja tehosteet valitaan tämän mukaan (main.gd _selaimen_laatu), muualla -1
 
 
 func _ready() -> void:
@@ -303,6 +304,15 @@ func key_hint(s: String) -> String:
 			out += s.substr(at, m.get_start() - at) + "[" + m.get_string(1) + action_key(HINT_KEYS[letter]) + "]"
 			at = m.get_end()
 	return out + s.substr(at)
+
+
+## Laadun q vaihto selaimessa: teksti siitä, mikä muuttuu vasta, kun sivu ladataan uudelleen (tyhjä = ei mikään).
+func laatu_huomautus(q: int) -> String:
+	var ero := mini(q, 2) - mini(latauksen_laatu, 2)
+	if latauksen_laatu < 0 or ero == 0:
+		return ""
+	return "Kaikki varjot ja tehosteet tulevat mukaan, kun lataat sivun uudelleen." if ero > 0 \
+		else "Peli kevenee vielä lisää, kun lataat sivun uudelleen."
 
 
 ## Kameran kaukoraja valitulle näkyvyysetäisyydelle.

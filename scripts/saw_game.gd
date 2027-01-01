@@ -11,14 +11,16 @@ extends "res://scripts/kota_minigame.gd"
 signal sawn
 
 const Puupinta := preload("res://scripts/puupinta.gd")
+const Pihatyokalut := preload("res://scripts/pihatyokalut.gd")
 const LOG_Y := 0.88
 const R := 0.135
 const TUKKI_LEN := 1.6
 const END_Z := 1.05  # tukin pää pukin ulkopuolella
 const MIN_CUT_Z := 0.5  # pukin jalat z = ±0.4: tätä lähempää ei sahata
 const EYE := Vector3(-0.62, 1.6, 0.74)
-const KAHVA_R := Vector3(-0.39, 0.09, 0)  # käsien paikat sahan pystyputkessa
-const KAHVA_L := Vector3(-0.39, 0.205, 0)
+const TERA := 0.76  # 30 tuuman terä: sahan veto ±STROKE mahtuu paksunkin tukin yli
+const KAHVA_R := Vector3(-0.3915, 0.1, 0)  # käsien paikat sahan takapystyssä
+const KAHVA_L := Vector3(-0.3895, 0.205, 0)
 const OTE_R := [4.189, Vector3(0.2, -0.8, 0.8)]  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
 const OTE_L := [4.451, Vector3(0.6, -0.3, 0.8)]
 const STROKE := 0.22  # sahan liike uralla ±
@@ -195,25 +197,21 @@ func _rebuild_tukki() -> void:
 		tukki_mesh(_tukki, len)
 
 
-## Pokasaha: terä X-akselin suuntainen, terän alareuna origossa. Kahva pelaajan puolella (-X).
+## Kaarisaha (pihatyokalut.gd, 30 tuuman terä): terä X-akselin suuntainen, hampaiden kärjet origossa. Takapysty pelaajan puolella (-X).
 func _build_saw() -> void:
 	_saw = Node3D.new()
 	add_child(_saw)
-	var orange := Color(0.95, 0.45, 0.05)
-	B.mesh(_saw, B.boxm(Vector3(0.78, 0.035, 0.004)), Vector3(0, 0.0175, 0), Color(0.78, 0.8, 0.83))
-	for x in [-0.39, 0.39]:
-		B.mesh(_saw, B.cyl(0.0135, 0.0135, 0.3, 14), Vector3(x, 0.15, 0), orange)
-		B.mesh(_saw, B.sphere(0.0145, 12), Vector3(x, 0.3, 0), orange)
-		B.mesh(_saw, B.cyl(0.006, 0.006, 0.02, 8), Vector3(x, 0.0175, 0), Color(0.3, 0.3, 0.32), Vector3(90, 0, 0))  # terän tappi
-	B.mesh(_saw, B.cyl(0.0135, 0.0135, 0.78, 14), Vector3(0, 0.3, 0), orange, Vector3(0, 0, 90))
+	var malli: Node3D = Pihatyokalut.kaarisaha(TERA, 0.335)
+	malli.position = Vector3(-TERA / 2.0, 0.0155, 0)
+	_saw.add_child(malli)
 	for mi in _saw.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_saw.visible = false
 	# Molemmat kädet sahan lähimmässä pystyputkessa, vasen ylempänä.
 	_omat = OmaKadet.new(self)
 	_omat.siirto = Vector3(-0.25, 0.02, 0.36)
-	_ote_r = _omat.ote("_r", 0.0135, KAHVA_R, OTE_R[0], OTE_R[1])
-	_ote_l = _omat.ote("_l", 0.0135, KAHVA_L, OTE_L[0], OTE_L[1])
+	_ote_r = _omat.ote("_r", Pihatyokalut.SAHA_R, KAHVA_R, OTE_R[0], OTE_R[1])
+	_ote_l = _omat.ote("_l", Pihatyokalut.SAHA_R, KAHVA_L, OTE_L[0], OTE_L[1])
 
 
 func _build_dust() -> void:

@@ -218,3 +218,26 @@ static func pysakki(vanhempi: Node3D, paikka: Vector3, suunta: Vector3, kilpi :=
 		var l := Kyltit.levy(t, kilpi, VALKO, MUSTA, {"font": 22, "fontti": "virallinen", "lev": 0.64, "paksuus": 0.012, "ruuvit": 0.0, "yksi": true})  # tolppa on takana
 		l.position = Vector3(0, 2.75 - 0.03 - 0.64 - 0.04 - float(l.get_meta("height")) / 2.0, 0.042)
 	return t
+
+
+## Merkki tolppineen yhtenä verkkona monistettavaksi (MultiMesh), kuva +Z ja juuri maassa. Vain merkit, joissa ei ole tekstiä.
+static func tolppaverkko(nimi: String, korkeus := 2.6) -> ArrayMesh:
+	var n := Node3D.new()
+	tolpassa(n, Vector3.ZERO, Vector3(0, 0, 1), [nimi], korkeus)
+	var am := ArrayMesh.new()
+	var pino := [[n, Transform3D.IDENTITY]]
+	while not pino.is_empty():
+		var o: Array = pino.pop_back()
+		var mi := o[0] as MeshInstance3D
+		if mi != null:
+			var m: Mesh = B.Verkot.kuori(mi.mesh)
+			for i in mi.mesh.get_surface_count():
+				var st := SurfaceTool.new()
+				st.append_from(m, i, o[1])
+				st.commit(am)
+				am.surface_set_material(am.get_surface_count() - 1, mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(i))
+		for c in (o[0] as Node).get_children():
+			if c is Node3D:
+				pino.append([c, (o[1] as Transform3D) * (c as Node3D).transform])
+	n.free()
+	return am

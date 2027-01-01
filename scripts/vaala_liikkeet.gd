@@ -11,7 +11,7 @@ const Ketjumerkit := preload("res://scripts/ketjumerkit.gd")
 const VALKO := Color(0.93, 0.93, 0.9)
 const TUMMA := Color(0.13, 0.14, 0.15)
 const TERAS := Color(0.72, 0.73, 0.75)
-const BETONI := Color(0.58, 0.57, 0.54)
+const BETONI := Color(0.58, 0.57, 0.54, B.PINTA_BETONI)  # alfa = pinnan laji (talo.gdshader)
 
 
 static func _l(bt: B.Batch, koko: Vector3, p: Vector3, col: Color, rot := Vector3.ZERO) -> void:
@@ -27,15 +27,16 @@ static func _putki(bt: B.Batch, a: Vector3, b: Vector3, r: float, col: Color, si
 static func _solmu(isa: Node3D, bt: B.Batch, xf := Transform3D.IDENTITY) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = bt.commit()
-	mi.material_override = B.vcol_mat()
+	mi.material_override = B.talo_mat()
 	mi.transform = xf
 	isa.add_child(mi)
 	return mi
 
 
 ## Myymälä lasin takana (nayteikkuna.gdshader): lattia ja katto laatikon keskikohdasta.
-static func lasi(lattia := -1.2, katto := 1.5, valo := 0.42) -> ShaderMaterial:
-	return B.shader_mat("res://shaders/nayteikkuna.gdshader", {"lattia": lattia, "katto": katto, "valo": valo})
+## vaihtelu 1 = liikkeen seinä, vyö ja hyllyväli vaihtelevat kortteleittain (Kajaanin keskusta).
+static func lasi(lattia := -1.2, katto := 1.5, valo := 0.42, vaihtelu := 0.0) -> ShaderMaterial:
+	return B.shader_mat("res://shaders/nayteikkuna.gdshader", {"lattia": lattia, "katto": katto, "valo": valo, "vaihtelu": vaihtelu})
 
 
 ## Näyteikkunan karmi (lasi 2,7 x 2,2 m, keskikohta 1,4 m lattiasta): listat, välipuitteet, vesipelti ja sokkelilevy.
@@ -54,9 +55,8 @@ static func ikkunakarmi() -> Mesh:
 
 ## Talon ovi (kehys z ulos): karmi, peililehti, kapea lasi, pitkä vedin, potkulevy, postiluukku, kaksi askelmaa, matto,
 ## lippa kannattimineen ja valaisin.
-static func ovi(lippa := true) -> Mesh:
+static func ovi(lippa := true, lehti := Color(0.4, 0.24, 0.13)) -> Mesh:
 	var bt := B.Batch.new()
-	var lehti := Color(0.4, 0.24, 0.13)
 	for sx: float in [-1.0, 1.0]:
 		_l(bt, Vector3(0.12, 2.24, 0.12), Vector3(sx * 0.56, 1.12, 0.02), VALKO)
 	_l(bt, Vector3(1.24, 0.12, 0.12), Vector3(0, 2.18, 0.02), VALKO)
@@ -106,6 +106,76 @@ static func kaupan_ovi() -> Mesh:
 	_l(bt, Vector3(2.8, 0.5, 1.5), Vector3(0, -0.28, 0.75), BETONI)
 	_l(bt, Vector3(1.7, 0.02, 0.8), Vector3(0, -0.02, 0.55), Color(0.16, 0.15, 0.14))
 	return bt.commit()
+
+
+const NOUSU := 0.165
+const ETENEMA := 0.3
+
+
+## Maan korkeus oven kehyksessä (0 = oven alareuna).
+static func _maa(v: Node3D, xf: Transform3D, x: float, z: float) -> float:
+	var q := xf * Vector3(x, 0, z)
+	return v.h(q.x, q.z) - xf.origin.y
+
+
+## Montako askelmaa tasanteen (syvyys syv) reunasta tarvitaan maahan. 0 = tasanne on maan tasossa.
+static func porrasmaara(v: Node3D, xf: Transform3D, syv: float) -> int:
+	if _maa(v, xf, 0.0, syv + 0.15) > -0.42:
+		return 0
+	for k in range(1, 14):
+		if -0.02 - k * NOUSU - _maa(v, xf, 0.0, syv + k * ETENEMA + 0.15) < 0.2:
+			return k
+	return 14
+
+
+## Rinnetalon ovi maan yläpuolella (vaala.gd _ovien_portaat): umpinainen betonitasanne maahan asti, portaat ja kolmesta askelmasta
+## alkaen putkikaiteet. Ovimallin omat askelmat (ovi, kaupan_ovi) jäävät tasanteen sisään. Tasannetta ei tehdä, jos ne yltävät maahan.
+static func portaat(v: Node3D, ovi_xf: Transform3D, lev: float, syv: float) -> bool:
+	var xf := ovi_xf.orthonormalized()
+	var alin := 0.0
+	for x: float in [-lev / 2.0, 0.0, lev / 2.0]:
+		for z: float in [0.1, syv / 2.0, syv]:
+			alin = minf(alin, _maa(v, xf, x, z))
+	var n := porrasmaara(v, xf, syv)
+	if n == 0 and alin > -0.5:
+		return false
+	var bt := B.Batch.new()
+	var body := StaticBody3D.new()
+	body.name = "Ovitasanne"
+	body.transform = xf
+	var kork := -0.02 - alin + 0.15
+	_l(bt, Vector3(lev, kork, syv), Vector3(0, -0.02 - kork / 2.0, syv / 2.0), BETONI)
+	body.add_child(B.box_shape(Vector3(lev, kork, syv), Vector3(0, -0.02 - kork / 2.0, syv / 2.0)))
+	for k in range(1, n + 1):
+		var z := syv + (k - 0.5) * ETENEMA
+		var yla := -0.02 - k * NOUSU
+		var ala := minf(_maa(v, xf, 0.0, z), minf(_maa(v, xf, -0.85, z), _maa(v, xf, 0.85, z))) - 0.15
+		if yla > ala:
+			_l(bt, Vector3(1.7, yla - ala, ETENEMA), Vector3(0, (yla + ala) / 2.0, z), BETONI.lightened(0.04 if k % 2 == 0 else 0.0))
+	if n > 0:  # luiska portaille (CharacterBody ei nouse askelmia)
+		var a := Vector3(0, -0.02, syv)
+		var b := Vector3(0, -0.02 - (n + 1) * NOUSU, syv + (n + 1) * ETENEMA)
+		var cs := B.box_shape(Vector3(1.7, 0.2, a.distance_to(b)))
+		var kulma := atan2(a.y - b.y, b.z - a.z)
+		cs.transform = Transform3D(Basis(Vector3.RIGHT, kulma), (a + b) / 2.0 - Basis(Vector3.RIGHT, kulma).y * 0.1)
+		body.add_child(cs)
+	if n >= 3:
+		var zl := syv + (n - 0.5) * ETENEMA
+		var yl := -0.02 - n * NOUSU
+		for s: float in [-1.0, 1.0]:
+			var x := s * (lev / 2.0 - 0.06)
+			var px := s * 0.79
+			_putki(bt, Vector3(px, -0.05, syv - 0.06), Vector3(px, 0.9, syv - 0.06), 0.02, TERAS)
+			_putki(bt, Vector3(px, yl - 0.03, zl), Vector3(px, yl + 0.92, zl), 0.02, TERAS)
+			_putki(bt, Vector3(x, -0.05, syv - 0.06), Vector3(x, 0.9, syv - 0.06), 0.02, TERAS)
+			_putki(bt, Vector3(x, -0.05, 0.14), Vector3(x, 0.9, 0.14), 0.02, TERAS)
+			for y: float in [0.45, 0.9]:
+				_putki(bt, Vector3(px, y, syv - 0.06), Vector3(px, yl + 0.02 + y, zl), 0.02, TERAS)
+				_putki(bt, Vector3(px, y, syv - 0.06), Vector3(x, y, syv - 0.06), 0.02, TERAS)
+				_putki(bt, Vector3(x, y, syv - 0.06), Vector3(x, y, 0.14), 0.02, TERAS)
+	_solmu(body, bt)
+	v.add_child(body)
+	return true
 
 
 ## Siitarin pääovi päätyseinässä: kivetty tasanne, tammiset lasipariovet messinkivetimin, valoikkunat, punaiset puoliverhot,

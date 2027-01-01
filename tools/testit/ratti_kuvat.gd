@@ -3,9 +3,11 @@ extends Node3D
 ## edestä, edestä ja ylhäältä yhteen kuvaan, ratin ja vartalon läpimeno (Asento.solids) sekä kestot.
 ## tools/testit/aja.sh tscn tools/testit/ratti_kuvat.tscn [--malli=lada,rekka] [--lod=0] (verkkojen kevennyksen raja pikseleinä,
 ## 0 = täysi tarkkuus: erottaa kevennyksen aiheuttaman läpitulon asennon viasta)
+## --osa=mitta (käy myös ilman näyttöä): joka auto, neljä kuskia ja ratti ±0,5 rad: käsi pysyy kehällä ja kyynärpää ranteen alapuolella
 
 const Vehicles := preload("res://scripts/vehicles.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Ohjaamo := preload("res://scripts/ralli_ohjaamo.gd")
 const Asento := preload("res://tools/testit/asento.gd")
 const B := preload("res://scripts/build.gd")
 
@@ -38,6 +40,9 @@ func _run() -> void:
 			mallit = Array(a.trim_prefix("--malli=").split(","))
 		if a.begins_with("--lod="):
 			get_viewport().mesh_lod_threshold = a.trim_prefix("--lod=").to_float()
+	if "--osa=mitta" in OS.get_cmdline_user_args():
+		await _mitta(mallit)
+		return
 	DirAccess.make_dir_recursive_absolute(out)
 	var viat := 0
 	for malli: String in mallit:
@@ -66,4 +71,40 @@ func _run() -> void:
 		img.save_png(out + "/ratti_" + malli + ".png")
 		auto.queue_free()
 	print("TESTI %s kuljettajien ote ratista (%d läpimenoa)" % ["OK" if viat == 0 else "VIKA", viat])
+	get_tree().quit()
+
+
+func _mitta(mallit: Array) -> void:
+	var viat := 0
+	var n := 0
+	for malli: String in mallit:
+		var auto := Node3D.new()
+		add_child(auto)
+		var ist: Dictionary = Vehicles.ISTUIMET[malli]
+		var ratit := {"auto": [ist.ratti, ist.get("ratti_r", Vehicles.RATTI_R), 0.0125]}
+		if Ohjaamo.MITTARIT.has(malli):  # rallissa ratti on eri kohdassa ja kehä paksumpi
+			ratit["ralli"] = [Ohjaamo.new(auto, malli).napa, Ohjaamo.RATTI_R, Ohjaamo.KEHA]
+		for kuka: Dictionary in [Looks.player(), Looks.TAXI_DRIVER, Looks.PENTTI, Looks.SIVIKKI_TIMO]:
+			var ch: Node3D = Vehicles.kuski(auto, malli, kuka.duplicate())
+			for r: String in ratit:
+				var q: Array = ratit[r]
+				var rivi := ""
+				for k in 11:
+					Vehicles.kadet_rattiin(ch, q[0], q[1], (k - 5) * 0.1, q[2])
+					for i in 2:
+						await get_tree().process_frame
+					for lr: String in ["_l", "_r"]:
+						var ranne: Vector3 = ch.bone_position("hand" + lr)
+						var siirto := ranne.distance_to(ch._ik["arm" + lr][3])
+						var ero: float = (ch.bone_position("lowerarm" + lr) as Vector3).y - ranne.y
+						n += 1
+						if siirto > 0.005 or ero > -0.05:
+							viat += 1
+							rivi += " %+.1f%s irti %.0f mm, kyynärpää %+.0f mm;" % [(k - 5) * 0.1, lr, siirto * 1000.0, ero * 1000.0]
+				if rivi != "":
+					print("RATTI %s %s %s:%s" % [malli, r, kuka.get("kuka", "?"), rivi])
+			ch.queue_free()
+			await get_tree().process_frame
+		auto.queue_free()
+	print("TESTI %s käsi kehällä ja kyynärpää alhaalla (%d mittausta, %d vikaa)" % ["OK" if viat == 0 and n > 0 else "VIKA", n, viat])
 	get_tree().quit()

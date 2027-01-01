@@ -40,7 +40,7 @@ static func laula(m: Node3D, kg: CanvasLayer, o: Dictionary) -> Dictionary:
 	var kuvat: Dictionary = o.get("kuvat", {}).duplicate()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
-	var tulos := {"s": -1.0, "sakeet": {}, "kasi": INF, "laulaa": -200.0, "tauko": -200.0, "kierto": 1.0, "ilma": 1.0}
+	var tulos := {"s": -1.0, "sakeet": {}, "kasi": INF, "laulaa": -200.0, "tauko": -200.0, "kierto": 1.0, "ilma": 1.0, "suu": [1.0, 0.0]}  # suu = avauksen pienin ja suurin arvo laulaessa
 	var sakeet: Array = lg._sakeet  # lg vapautuu heti lopetettuaan
 	lg.finished.connect(func(s: float) -> void: tulos.s = s)
 	lg.botti = true
@@ -66,6 +66,10 @@ static func laula(m: Node3D, kg: CanvasLayer, o: Dictionary) -> Dictionary:
 		if not is_instance_valid(lg) or lg._done:
 			break
 		tulos.ilma = minf(tulos.ilma, lg._ilma)
+		var suu: Node = lg._laulavat()[0].get("ilmeet")
+		if lg._laulaa and suu != null:
+			var auki: float = suu.arvo("suu_auki")
+			tulos.suu = [minf(tulos.suu[0], auki), maxf(tulos.suu[1], auki)]
 		if sali != null:
 			var c: Node3D = sali.walker._body
 			var mk: Vector3 = lg.paikka.mikki
@@ -124,6 +128,9 @@ static func aja(m: Node3D, polku: String) -> void:
 		kg = null
 		print("LAULU %s %s: tulos %.2f, säkeet %s, ilma alimmillaan %.2f, käsi telineestä %.3f m, väylä %.0f / tauolla %.0f dB, vääntö %.3f" % [
 			paikka, o.nimi, r.s, r.sakeet, r.ilma, r.kasi, r.laulaa, r.tauko, r.kierto])
+		print("SUU %s %s: avaus laulaessa %.2f–%.2f" % [paikka, o.nimi, r.suu[0], r.suu[1]])
+		if r.suu[1] < 0.3 or r.suu[1] - r.suu[0] < 0.2:
+			print("TESTI VIKA %s %s: laulajan suu ei liiku" % [paikka, o.nimi])
 		var puhdas: bool = not o.nimi in ["ohi", "kanni"]
 		if puhdas != (r.s >= m.KARAOKE_RAIKUU):
 			print("TESTI VIKA %s %s: tulos %.2f" % [paikka, o.nimi, r.s])

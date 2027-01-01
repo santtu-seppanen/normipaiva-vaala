@@ -930,8 +930,10 @@ static func rekvisiittapoyta(p: Node3D, l: Node3D, o: Vector3, h: float, paikat:
 	for sx: float in [0.0, 1.0]:
 		e.lierio(0.05, 0.045, 0.24, a + Vector3(0.24 + sx * 0.12, 0.13, -0.04), Color(0.11, 0.09, 0.08), Vector3.ZERO, 12)
 		e.laatikko(Vector3(0.085, 0.06, 0.2), a + Vector3(0.24 + sx * 0.12, 0.031, 0.03), Color(0.11, 0.09, 0.08))
-	e.lierio(0.085, 0.085, 0.22, a + Vector3(0.6, 0.11, 0), Color(0.66, 0.67, 0.67), Vector3.ZERO, 18)
-	e.lierio(0.055, 0.085, 0.06, a + Vector3(0.6, 0.25, 0), Color(0.62, 0.63, 0.63), Vector3.ZERO, 18)
+	var tonkka := preload("res://scripts/pontikkavehkeet.gd").tonkka(0.45)
+	tonkka.position = a + Vector3(0.6, 0, 0)
+	tonkka.rotation.y = 0.5
+	p.add_child(tonkka)
 	e.lierio(0.065, 0.065, 0.05, a + Vector3(0.6, 0.3, 0), Color(0.68, 0.69, 0.69), Vector3.ZERO, 18)
 	e.valmis(p, "Rekvisiittapöydän merkit")
 

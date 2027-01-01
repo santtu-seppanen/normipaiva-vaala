@@ -9,6 +9,7 @@
 | E | toiminto (puhu, osta, ovet, poimi, aloita minipeli) |
 | F | nouse mopon selästä / takaisin mopolle (mopo jää parkkiin); mökin pihalla ja Kajaanissa mopon luona F tai E nousee selkään |
 | Q | piippari (mopolla); metsässä: tutki tatit läheltä / poimi puolukat käsin poimurin sijasta |
+| Q (saunan ovella, kun pesä on auki; laiturilla Santun vieressä) | kehotteen toinen vaihtoehto: hävitä ampiaispesä / juttele Santulle (pesän ollessa listalla E ja Q toisin päin) |
 | T | syö ja juo: valikko mukana olevista eväistä (korvapuusti, lihapiirakka, suklaa, marjat ämpäristä, paistetut sienet) ja kaljoista |
 | E (kolmiomittauksen aikana) | Sytkäri: lue etäisyys tästä paikasta (vihje näkyy, kun muuta toimintoa ei ole) |
 | R | vinkki: mitä tehdä seuraavaksi, että päätarina etenee |
@@ -257,7 +258,7 @@ Napit syöttävät samat näppäinpainallukset kuin näppäimistö, joten kaikki
 
 Työpöydällä ohjaimia voi kokeilla käynnistämällä pelin `godot --path . -- --touch`.
 
-**Valikot:** kaikissa valikoissa (esinevalikko, keskusteluvalinnat, päävalikko ja taukovalikko, kappale- ja toivelistat) rivit on numeroitu, ja numeronäppäin 1-9 (esinevalikossa ja toivelistoissa 0 = kymmenes) valitsee rivin suoraan. W/S ja rulla selaavat, E valitsee.
+**Valikot:** kaikissa valikoissa (esinevalikko, keskusteluvalinnat, päävalikko ja taukovalikko, kappale- ja toivelistat) W/S ja rulla selaavat ja E valitsee. Kun hiiren osoitin on näkyvissä (sisätilat), rivin valitsee myös klikkaamalla sitä: osoitin korostaa rivin, ja klikkaus rivien ohi ei tee mitään. Kun osoitin on piilossa (ulkona), vasen nappi on sama kuin E eli valitsee korostetun rivin.
 
 **Ikäraja:** peli on K-18. Aikuisille tarkoitettua sisältöä ei voi piilottaa asetuksista.
 

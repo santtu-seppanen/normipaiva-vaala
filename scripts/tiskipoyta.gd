@@ -679,8 +679,9 @@ static func _kauha(m: Muoto, o: Vector3) -> void:
 # --- Pikkutavarat ---------------------------------------------------------------------------------------------------
 
 static func _tavarat(p: Node3D) -> void:
-	_tiskiaine(p, Vector3(-0.42, 0.0, -0.22))
-	_sieni(p, Vector3(-0.42, 0.0, 0.0))
+	# Pesuaine ja sieni valutustasolla: altaan vasen puoli on likaisten pinolle, johon vasen käsi yltää (tiski_game.gd).
+	_tiskiaine(p, Vector3(0.43, 0.0, -0.2))
+	_sieni(p, Vector3(0.45, 0.0, 0.02))
 	var m := Muoto.new()
 	# Koukkulista laatoituksessa: pyyheliina, patalappu ja kauha.
 	var ly := 0.405

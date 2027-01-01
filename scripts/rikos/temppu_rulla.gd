@@ -13,6 +13,8 @@ extends RefCounted
 ## ruudun ajoitusikkuna (vihreä alue) samasta funktiosta (_ikkuna): merkki ja osuma eivät voi olla eri mieltä.
 
 const B := preload("res://scripts/build.gd")
+const AutoOsat := preload("res://scripts/auto_osat.gd")
+const Kartio := preload("res://scripts/liikennekartio.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Patsas := preload("res://scripts/rikos/temppu_patsas.gd")  # Kimmon ulkoasu (KIMMO)
@@ -185,6 +187,16 @@ static func _kolmio(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vect
 	st.add_vertex(c)
 
 
+## Kannen ruudun osa o (u, z) kolmioina: piste ruudun kulmien a (u0, z0), b (u1, z0), c (u1, z1), d (u0, z1) väliltä.
+static func _kuvio(st: SurfaceTool, o: PackedVector2Array, kulmat: Array, ruutu: PackedVector2Array, dy: float, n: Vector3, col: Color) -> void:
+	var v := PackedVector3Array()
+	for p in o:
+		var s := (p - ruutu[0]) / (ruutu[2] - ruutu[0])
+		v.append((kulmat[0] as Vector3).lerp(kulmat[1], s.x).lerp((kulmat[3] as Vector3).lerp(kulmat[2], s.x), s.y) + Vector3(0, dy, 0))
+	for t in range(1, v.size() - 1):
+		_kolmio(st, v[0], v[t], v[t + 1], n, col)
+
+
 ## Kannen yläpinnan korkeus ja puolileveys kohdassa z (laudan kehys): tasainen keskiosa, päät kaartuvat ylös ja pyöristyvät.
 static func kansi(z: float) -> Vector2:
 	var a := absf(z)
@@ -220,18 +232,22 @@ func _lauta(parent: Node3D) -> Node3D:
 			var b := Vector3(u1 * k0.y, k0.x, z0)
 			var c := Vector3(u1 * k1.y, k1.x, z1)
 			var d := Vector3(u0 * k1.y, k1.x, z1)
-			var um := (u0 + u1) / 2.0
+			# Kuviot leikataan ruudusta monikulmioina (u, z), jotta raitojen reunat ovat suoria eikä ruutujen portaita.
+			var ruutu := PackedVector2Array([Vector2(u0, z0), Vector2(u1, z0), Vector2(u1, z1), Vector2(u0, z1)])
+			var kulmat := [a, b, c, d]
 			# Yläpinta: grippi, keskellä vino punainen raita (gripin leikkaus, josta näkyy kansi).
-			var raita := absf(zm - 0.05 - 0.03 * um) < 0.012
-			var yla := Color(0.82, 0.12, 0.1) if raita else grippi
-			_kolmio(st, a, b, c, Vector3.UP, yla)
-			_kolmio(st, a, c, d, Vector3.UP, yla)
-			# Pohja: sahalaitaraidat neljällä värillä.
-			var alas := Vector3(0, -DECK_T, 0)
-			var kaista := int(floor((zm + L_PIT / 2.0 + 0.07 * absf(um)) / 0.075))
-			var pohja: Color = kuvio[kaista % 4]
-			_kolmio(st, a + alas, b + alas, c + alas, Vector3.DOWN, pohja)
-			_kolmio(st, a + alas, c + alas, d + alas, Vector3.DOWN, pohja)
+			var vino := PackedVector2Array([Vector2(-1.1, 0.005), Vector2(1.1, 0.071), Vector2(1.1, 0.095), Vector2(-1.1, 0.029)])
+			for o in Geometry2D.intersect_polygons(ruutu, vino):
+				_kuvio(st, o, kulmat, ruutu, 0.0, Vector3.UP, Color(0.82, 0.12, 0.1))
+			for o in Geometry2D.clip_polygons(ruutu, vino):
+				_kuvio(st, o, kulmat, ruutu, 0.0, Vector3.UP, grippi)
+			# Pohja: V-raidat neljällä värillä, kärki laudan keskiviivalla (sarakkeiden raja u = 0).
+			var sg := 1.0 if u0 + u1 > 0.0 else -1.0
+			for kaista in range(int((z0 + L_PIT / 2.0) / 0.075), int((z1 + L_PIT / 2.0 + 0.07) / 0.075) + 1):
+				var zk := kaista * 0.075 - L_PIT / 2.0
+				var raita := PackedVector2Array([Vector2(0, zk), Vector2(sg * 1.1, zk - 0.077), Vector2(sg * 1.1, zk - 0.002), Vector2(0, zk + 0.075)])
+				for o in Geometry2D.intersect_polygons(ruutu, raita):
+					_kuvio(st, o, kulmat, ruutu, -DECK_T, Vector3.DOWN, kuvio[kaista % 4])
 		# Reuna: vanerin kerrokset näkyvät vaaleana.
 		for sx: float in [-1.0, 1.0]:
 			var a := Vector3(sx * k0.y, k0.x, z0)
@@ -285,22 +301,15 @@ func _este(parent: Node3D, i: int) -> Node3D:
 			_kori(n, Color(0.12, 0.3, 0.6), 0.0)
 			_kori(n, Color(0.75, 0.12, 0.1), float(t.T5_KORI.y)).rotation.y = 0.06
 		"rengas":
-			# Autonrengas lappeellaan: kulutuspinta, kyljen pyöristys, vanneaukko ja teräsvanne pultteineen.
-			var r: float = float(e.l) / 2.0
-			var musta := Color(0.07, 0.07, 0.075)
-			B.mesh(n, B.cyl(r, r, h - 0.05, 24), Vector3(0, h / 2.0, 0), musta)
-			B.mesh(n, B.cyl(r - 0.035, r, 0.025, 24), Vector3(0, h - 0.0125, 0), musta.lightened(0.06))
-			B.mesh(n, B.cyl(r, r - 0.035, 0.025, 24), Vector3(0, 0.0125, 0), musta)
-			B.mesh(n, B.cyl(0.165, 0.165, h - 0.04, 20), Vector3(0, h / 2.0 + 0.001, 0), Color(0.02, 0.02, 0.02))  # vanneaukon varjo
-			B.mesh(n, B.cyl(0.16, 0.16, h - 0.08, 20), Vector3(0, h / 2.0, 0), Color(0.62, 0.63, 0.65))  # teräsvanne
-			B.mesh(n, B.cyl(0.05, 0.05, h - 0.07, 12), Vector3(0, h / 2.0, 0), Color(0.3, 0.3, 0.32))  # napa
-			for b in 4:
-				var a := PI / 4.0 + b * PI / 2.0
-				B.mesh(n, B.cyl(0.011, 0.011, h - 0.068, 6), Vector3(cos(a) * 0.09, h / 2.0, sin(a) * 0.09), Color(0.78, 0.78, 0.8))
-			for b in 20:  # kulutuspinnan urat
-				var a := TAU * b / 20.0
-				B.mesh(n, B.boxm(Vector3(0.012, h - 0.06, 0.03)), Vector3(cos(a) * (r + 0.001), h / 2.0, sin(a) * (r + 0.001)), Color(0.03, 0.03, 0.03),
-					Vector3(0, -rad_to_deg(a), 0))
+			# Autonrengas teräsvanteineen lappeellaan (auto_osat.gd, sama kuin autoissa): akseli X käännetään pystyyn.
+			var akseli := Node3D.new()
+			akseli.position.y = h / 2.0
+			akseli.rotation.z = PI / 2.0
+			n.add_child(akseli)
+			AutoOsat.rengas(akseli, float(e.l) / 2.0, h, 0.168)
+			var teras := AutoOsat._vakio("peltivanne", Color(0.62, 0.63, 0.65), 0.45, 0.42)
+			for sx: float in [-1.0, 1.0]:
+				AutoOsat.vanne(akseli, sx, h, 0.168, "pelti", 8, teras)
 		"puomi":
 			# Katutyön sulkupuomi: punavalkoinen lauta kahden betonijalan tolpissa, poikittain jalkakäytävällä.
 			var lev := 0.78
@@ -312,20 +321,7 @@ func _este(parent: Node3D, i: int) -> Node3D:
 				var c := Color(0.82, 0.1, 0.08) if b % 2 == 0 else Color(0.95, 0.95, 0.92)
 				B.mesh(n, B.boxm(Vector3(lev / paloja, 0.12, 0.022)), Vector3((b + 0.5) * lev / paloja - lev / 2.0, h - 0.06, 0.031), c)  # tulosuunnan puolella (+Z)
 		"totsa":
-			# Liikennetötsä pystyssä: oranssi kartio neliön jalkalevyn päällä, kaksi valkoista heijastinraitaa.
-			var levy := 0.025
-			var oranssi := Color(1.0, 0.42, 0.05)
-			var r0 := 0.15
-			var r1 := 0.03
-			B.mesh(n, B.boxm(Vector3(float(e.l), levy, float(e.l))), Vector3(0, levy / 2.0, 0), oranssi.darkened(0.12))
-			var hk := h - levy
-			B.mesh(n, B.cyl(r1, r0, hk, 20), Vector3(0, levy + hk / 2.0, 0), oranssi)
-			for band: Array in [[0.34, 0.5], [0.62, 0.74]]:
-				var ra := lerpf(r0, r1, float(band[0])) + 0.003
-				var rb := lerpf(r0, r1, float(band[1])) + 0.003
-				B.mesh(n, B.cyl(rb, ra, (float(band[1]) - float(band[0])) * hk, 20), Vector3(0, levy + (float(band[0]) + float(band[1])) / 2.0 * hk, 0),
-					Color(0.96, 0.96, 0.93))
-			B.mesh(n, B.cyl(r1 + 0.004, r1 + 0.005, 0.02, 14), Vector3(0, h - 0.008, 0), Color(0.1, 0.09, 0.09))
+			Kartio.luo(n, h, 0.15, 0.03, float(e.l) / 2.0)
 	return n
 
 

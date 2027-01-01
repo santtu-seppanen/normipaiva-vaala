@@ -56,8 +56,11 @@ var _ote_harja := {}
 var _ote_koura := {}
 var _koura_t := -1.0  # vasemman käden kourausu (s)
 var _koura_at := Vector3.ZERO
+var _koura_tukko: Node3D
+const KOURAISU := 0.6  # s
 const KOURA_OTE := [1.571, Vector3(0.9, -0.4, 0.2)]  # [kierto, kyynärpään suunta] (oma_kadet.gd hae)
 var _brush_t := -1.0
+var _noja := Vector3.ZERO  # silmän siirtymä kouraistessa
 var _idle_t := 0.0
 var _wobble_said := 0.0
 
@@ -143,13 +146,7 @@ func _build_brush() -> void:
 	_brush = Node3D.new()
 	_cam.add_child(_brush)
 	# Käsiharja: varsi +Y:n suuntaan (käsi alapäässä), päässä lauta ja jouhet alaspäin (-Z).
-	var puu := Color(0.65, 0.5, 0.3)
-	B.mesh(_brush, B.cyl(0.013, 0.015, 0.3, 14), Vector3(0, 0.15, 0), puu)
-	B.mesh(_brush, B.sphere(0.0155, 12), Vector3.ZERO, puu)
-	B.mesh(_brush, B.boxm(Vector3(0.05, 0.2, 0.022)), Vector3(0, 0.39, 0), puu.darkened(0.12))
-	for i in 7:
-		for j in 3:
-			B.mesh(_brush, B.cyl(0.0075, 0.006, 0.035, 6), Vector3((j - 1) * 0.015, 0.305 + i * 0.028, -0.027), Color(0.85, 0.75, 0.45).darkened(0.06 * ((i + j) % 3)), Vector3(90, 0, 0))
+	_brush.add_child(preload("res://scripts/omat_tyokalut.gd").kasiharja())
 	_omat = OmaKadet.new(self)
 	_ote_koura = _omat.ote("_l", 0.03, Vector3.ZERO, KOURA_OTE[0], KOURA_OTE[1])
 	_ote_harja = _omat.ote("_r", 0.0145, Vector3(0, 0.07, 0), OTE[0], OTE[1])
@@ -268,13 +265,12 @@ func _action() -> void:
 	t.hp -= 1
 	var node := _targets[_index(pk)]
 	if t.kind == "lehti":
+		if _koura_tukko != null:
+			_kouraise()
 		_brush_t = -1.0  # lehdet kouraistaan vasemmalla kädellä, harja pysyy oikeassa
 		_koura_t = 0.0
 		_koura_at = t.pos
-		Sfx.play("cloth", -4.0, 0.9)
-		for v in [LEHDET[0], LEHDET[2]]:
-			Roiskeet.palat3d(self, t.pos, v, 12, 2.0, Vector3(0.045, 0.002, 0.03), Vector3(0, 1, -0.7))
-		_drop(node)
+		_koura_tukko = node  # irtoaa, kun käsi on perillä (_kouraise)
 		if randf() < 0.4:
 			_say_kind("leaf")
 	elif t.hp > 0:
@@ -301,6 +297,15 @@ func _index(pk: Array) -> int:
 	for si in pk[0]:
 		n += state[si].size()
 	return n + pk[1]
+
+
+## Käsi on lehdissä: tukko irtoaa ja lentää alas.
+func _kouraise() -> void:
+	Sfx.play("cloth", -4.0, 0.9)
+	for v in [LEHDET[0], LEHDET[2]]:
+		Roiskeet.palat3d(self, _koura_at, v, 12, 2.0, Vector3(0.045, 0.002, 0.03), Vector3(0, 1, -0.7))
+	_drop(_koura_tukko)
+	_koura_tukko = null
 
 
 ## Kohde putoaa maahan.
@@ -345,8 +350,18 @@ func _tick(delta: float) -> void:
 	var kadet := {"_r": [_ote_harja, _cam.transform * _brush.transform]}
 	if _koura_t >= 0.0:
 		_koura_t += delta
-		kadet["_l"] = [_ote_koura, koura(sin(clampf(_koura_t / 0.45, 0.0, 1.0) * PI), _koura_at)]
-		if _koura_t > 0.45:
+		var s := sin(clampf(_koura_t / KOURAISU, 0.0, 1.0) * PI)
+		# Pää ja hartiat kumartuvat yhdessä kouraistavaa kohti: käsivarsi ei muuten yletä, ja pelkkä vartalon siirto toi hartiat kuvaan.
+		eye -= _noja
+		_noja = Vector3.ZERO
+		var perilla := [_ote_koura, koura(1.0, _koura_at)]
+		_noja = (_omat.nojaa(eye, 0.1, {"_l": perilla}, 0.9) - eye) * s
+		var kohde := koura(s, _koura_at)
+		eye += _noja
+		kadet["_l"] = [_ote_koura, kohde]
+		if _koura_tukko != null and _koura_t > KOURAISU * 0.45:
+			_kouraise()
+		if _koura_t > KOURAISU:
 			_koura_t = -1.0
 	_omat.paivita(0.1, kadet)
 	if _brush_t >= 0.0:

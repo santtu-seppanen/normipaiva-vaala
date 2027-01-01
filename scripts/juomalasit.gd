@@ -67,6 +67,7 @@ const JUOMAT := {
 	"punaviini": {"vari": Color(0.42, 0.02, 0.05, 0.62), "pinta": Color(0.30, 0.015, 0.04)},
 	"valkoviini": {"vari": Color(0.98, 0.90, 0.60, 0.12), "pinta": Color(0.86, 0.75, 0.46)},
 	"kuohuviini": {"vari": Color(0.98, 0.82, 0.40, 0.16), "pinta": Color(0.88, 0.70, 0.36), "kuplat": 1.6},
+	"viski": {"vari": Color(0.88, 0.44, 0.08, 0.30), "pinta": Color(0.60, 0.29, 0.06)},
 	"kola": {"vari": Color(0.16, 0.05, 0.02, 0.86), "pinta": Color(0.12, 0.04, 0.018), "kuplat": 0.5},
 	"vesi": {"vari": Color(0.96, 0.99, 1.0, 0.0), "kirkas": true},
 }

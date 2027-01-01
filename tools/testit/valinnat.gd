@@ -27,6 +27,24 @@ func _nappi(k: Key) -> void:
 			await get_tree().process_frame
 
 
+func _klikkaa(kohta: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = kohta
+	m.global_position = kohta
+	get_viewport().push_input(m)
+	for i in 3:
+		await get_tree().process_frame
+	for alas in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = alas
+		e.position = kohta
+		e.global_position = kohta
+		get_viewport().push_input(e)
+		for i in 3:
+			await get_tree().process_frame
+
+
 func _kuva(nimi: String) -> void:
 	for i in 4:
 		await get_tree().process_frame
@@ -60,6 +78,17 @@ func _ready() -> void:
 	_ok(saatu.is_empty() and im.is_open(), "numeronäppäin ei valitse")
 	await _nappi(KEY_ENTER)
 	_ok(saatu == ["r10"], "nuolet ja Enter valitsevat rivin 11 (%s)" % [saatu])
+	# Hiiri: osoitin korostaa rivin ja vasen nappi valitsee sen, tyhjään klikkaus ei valitse mitään (ykkös- ja kakkoshätä).
+	saatu.clear()
+	CamCtl.indoors = true  # kohdistin vapaana kuten huussissa ja sisällä
+	im.open([["ykkonen", "Ykkönen"], ["kakkonen", "Kakkonen"], ["ei", "Ei sittenkään"]], "Huussi", "valitsee")
+	for i in 4:
+		await get_tree().process_frame
+	_ok(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED, "kohdistin on vapaana")
+	await _klikkaa(Vector2(6, 6))
+	_ok(saatu.is_empty() and im.is_open(), "klikkaus listan ohi ei valitse")
+	await _klikkaa((im._rivit[1] as Control).get_global_rect().get_center())
+	_ok(saatu == ["kakkonen"] and not im.is_open(), "klikkaus toiselle riville valitsee sen (%s)" % [saatu])
 	im.queue_free()
 	# Keskustelu kahdessa palstassa: oikea nuoli siirtää viereiseen palstaan, ja 15. rivi on valittavissa.
 	var box := DialogueBox.new()
@@ -77,6 +106,9 @@ func _ready() -> void:
 	await _kuva("puhe")
 	await _nappi(KEY_ENTER)
 	_ok(puhe == ["o14"], "rivi 15 nuolilla (%s)" % [puhe])
+	puhe.clear()
+	await _klikkaa((box._rows[3] as Control).get_global_rect().get_center())
+	_ok(puhe == ["o3"], "klikkaus keskustelun riville 4 (%s)" % [puhe])
 	box.close()
 	box.queue_free()
 	# Päävalikon napit.

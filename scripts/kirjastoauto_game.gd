@@ -531,7 +531,7 @@ func _tick_leima(delta: float) -> void:
 	var kahva := _maire.transform.affine_inverse() * (p + LEIMA_KAHVA)
 	# Kahva vinossa nyrkissä (oblique), jolloin ranne riittää alaviistoon tulevaan kyynärvarteen; arvot haettu mittaamalla (ote 0–1 mm koko liikkeen).
 	Ote.tartu(_maire, "_r", LEIMA_KAHVA_R, kahva, Vector3.UP, Vector3(-0.75, 0, 0.1), Vector3(0, 0, -1), kahva + Vector3(0.28, 0.32, 0.3), {"oblique": -0.52})
-	var g: Dictionary = _maire.get_meta("tanko_ote_r_%d" % roundi(LEIMA_KAHVA_R * 10000.0))
+	var g: Dictionary = Ote.tartuttu(_maire, "_r", LEIMA_KAHVA_R)
 	if not g.is_empty():
 		_maire.set_grip("_r", Ote.osittain(_maire, g.rots, smoothstep(0.7, 1.0, w)))
 	_maire.set_ik_weight("arm_r", w)

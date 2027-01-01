@@ -4,12 +4,11 @@ render_mode cull_disabled;
 // Pinnassa ovat virran väreet, uimareiden vanavesi ja molskahdusten renkaat vaahtoineen. Reunoilla kuvio muuttuu samaksi
 // kuin ympäröivä vesi (water.gdshader), joten aukon raja ei näy.
 
-uniform vec3 deep : source_color = vec3(0.06, 0.16, 0.24);
-uniform vec3 shallow : source_color = vec3(0.3, 0.46, 0.55);
+#include "res://shaders/vesi.gdshaderinc"
+
 uniform vec3 humus : source_color = vec3(0.075, 0.115, 0.105);
 uniform vec3 taivas : source_color = vec3(0.36, 0.5, 0.6);
 uniform vec3 himmennys = vec3(0.95, 1.2, 1.9);  // valon vaimeneminen metrillä: sininen katoaa ensin
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D ruutu : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D syvyys : hint_depth_texture, filter_nearest;
 uniform vec2 puoli = vec2(38.0, 13.0);
@@ -26,11 +25,6 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	mp = VERTEX.xz;
 	lp = VERTEX.xz + keski;
-}
-
-float waves(vec2 p) {
-	return texture(noise_tex, p * 0.06 + vec2(TIME * 0.012, TIME * 0.007)).r
-		+ texture(noise_tex, p * 0.11 - vec2(TIME * 0.009, -TIME * 0.013)).r;
 }
 
 // Virran väreet: pitkä maininki ja kaksi pienempää kerrosta, jotka valuvat myötävirtaan.
@@ -98,9 +92,10 @@ vec4 nakyva(mat4 inv, vec2 uv) {
 
 void fragment() {
 	// Ympäröivä vesi.
-	vec2 q = wpos.xz;
-	float a = waves(q);
-	vec3 nk = normalize(vec3(-(waves(q + vec2(0.15, 0.0)) - a) * 5.0, 1.0, -(waves(q + vec2(0.0, 0.15)) - a) * 5.0));
+	vec3 kohti = CAMERA_POSITION_WORLD - wpos;
+	vec3 ymp;
+	vec2 ymp_kiilto;
+	vec3 nk = vesi_pinta(wpos.xz, normalize(kohti), length(kohti), ymp, ymp_kiilto);
 	vec2 r = puoli - abs(mp);
 	float lahi = smoothstep(0.0, reuna, min(r.x, r.y));
 	// Lähivesi: korkeuden kaltevuus kehyksessä, kierretään maailmaan mallin mukana.
@@ -115,7 +110,6 @@ void fragment() {
 	vec3 n = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	NORMAL = n;
 	float cosi = clamp(dot(n, VIEW), 0.0, 1.0);
-	float fk = pow(1.0 - cosi, 4.0);
 	float fres = 0.025 + 0.975 * pow(1.0 - cosi, 5.0);
 
 	// Pinnan alla näkyvä: taittunut ruutu, joka vaimenee matkan mukaan.
@@ -133,10 +127,9 @@ void fragment() {
 	float f = vaahto(lp);
 	float kuvio = texture(noise_tex, lp * vec2(1.1, 1.6) - vec2(TIME * 0.05, 0.0)).r * 0.6 + texture(noise_tex, lp.yx * 3.1).r * 0.4;
 	f = smoothstep(1.02 - f, 1.3 - f, kuvio + 0.12) * clamp(f * 2.0, 0.0, 1.0);
-	vec3 ymp = mix(deep, shallow, fk);
 	vec3 oma = mix(humus * (1.0 - lapi), taivas, fres);
 	ALBEDO = mix(mix(ymp, oma, lahi), vec3(0.88, 0.93, 0.94), f * 0.85);
 	EMISSION = textureLod(ruutu, uv, 0.0).rgb * lapi * (1.0 - f * 0.85);
-	ROUGHNESS = mix(mix(0.04, 0.07, lahi), 0.7, f);
-	SPECULAR = mix(0.9, 0.3, f);
+	ROUGHNESS = mix(mix(ymp_kiilto.x, 0.07, lahi), 0.7, f);
+	SPECULAR = mix(mix(ymp_kiilto.y, 0.9, lahi), 0.3, f);
 }

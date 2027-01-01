@@ -25,7 +25,10 @@ const Tila := preload("res://scripts/kaisua_tila.gd")
 const TynnyriSauna := preload("res://scripts/tynnyrisauna.gd")
 const Pelto := preload("res://scripts/kaisua_pelto.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
+const Kanto := preload("res://scripts/kanto.gd")
 const Ajoneuvo := preload("res://scripts/kaisua_ajoneuvo.gd")
+const Satokoneet := preload("res://scripts/satokoneet.gd")
+const Karhotin := preload("res://scripts/karhotin.gd")
 const EuMittaus := preload("res://scripts/eu_mittaus.gd")
 const Lennokit := preload("res://scripts/kaisua_lennokit.gd")
 
@@ -161,7 +164,12 @@ var stone_nodes: Array = []  # tila.stones-järjestyksessä
 var _kasat := {}  # pellon indeksi -> kivikasan paikka (paikallinen)
 var _carry := -1  # kannettavan kiven indeksi (jalan), -1 = tyhjät kädet
 var _diesel: Node3D
-var _kanister := false  # dieselkanisteri kädessä (jalan)
+var _kanister := false:  # dieselkanisteri kädessä (jalan)
+	set(v):
+		_kanister = v
+		if _kanisteri_maassa != null:
+			_kanisteri_maassa.visible = not v
+var _kanisteri_maassa: Node3D  # sama kanisteri säiliön vieressä, kun se ei ole kädessä
 var _empty_told := {}  # kone -> diesel loppui -viesti näytetty
 
 
@@ -202,8 +210,8 @@ func build_vaiheittain() -> void:
 		n += 1
 		await Taustarakennus.ruutu(get_tree())
 		Ajastus.osa("ruutu")
-		if built:
-			return  # build() rakensi loput
+		if built or not is_inside_tree():
+			return  # build() rakensi loput, tai kenttä ladattiin uudelleen (uusi peli): vanhan pelin tilaa ei rakenneta loppuun
 	built = true
 	build_ms = Time.get_ticks_msec() - t0
 
@@ -233,6 +241,9 @@ func _rakennusvaiheet() -> Array[Callable]:
 		_build_yard_rest()
 		_lap("piha"))
 	v.append(_build_traktori)
+	v.append_array(Satokoneet.esivaiheet())
+	v.append_array(Karhotin.esivaiheet())
+	v.append_array(Koneet.Tyokoneet.esivaiheet())
 	v.append(_build_puimuri)
 	v.append(func() -> void:
 		_build_machines_rest()
@@ -312,6 +323,13 @@ func _build_yard_rest() -> void:
 	_place_ylin(_kuivuri.root, site.kuivuri[0], site.kuivuri[1], Koneet.KUIVURI_POHJA)
 	_diesel = Koneet.diesel_tank(self)
 	_place(_diesel, site.diesel[0], site.diesel[1])
+	_kanisteri_maassa = Kanto.kanisteri()
+	add_child(_kanisteri_maassa)
+	# Seisoo rinteen mukaan soralla (3 cm maan yllä), ei säiliön tasossa.
+	var kp := _diesel.transform * Vector3(0.42, 0, -0.80)
+	var ylos := Vector3(_gy(kp.x - 0.2, kp.z) - _gy(kp.x + 0.2, kp.z), 0.4, _gy(kp.x, kp.z - 0.2) - _gy(kp.x, kp.z + 0.2)).normalized()
+	_kanisteri_maassa.basis = Basis(Quaternion(Vector3.UP, ylos)) * Basis(Vector3.UP, _diesel.rotation.y + 0.9)
+	_kanisteri_maassa.position = Vector3(kp.x, _gy(kp.x, kp.z) + 0.024, kp.z) + ylos * Kanto.KANISTERI_POHJA
 	# Kyltti tienvarressa: kaksi tolppaa ja lautakyltti.
 	var sign_root := Node3D.new()
 	add_child(sign_root)
@@ -600,44 +618,13 @@ func _rain_tick(delta: float) -> void:
 	var near := cam != null and to_local(cam.global_position).distance_to(site.yard) < float(site.rain_radius)
 	rain_amount = move_toward(rain_amount, 1.0 if raining() and near else 0.0, delta / 8.0)
 	if rain_amount > 0.0 and _rain == null:
-		_rain = GPUParticles3D.new()
-		_rain.top_level = true
-		_rain.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
-		_rain.amount = 2400
-		_rain.lifetime = 1.1
-		_rain.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 30, 40))
-		var pm := ParticleProcessMaterial.new()
-		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-		pm.emission_box_extents = Vector3(18, 0.5, 18)
-		pm.direction = Vector3(0.08, -1, 0.03)
-		pm.spread = 2.0
-		pm.initial_velocity_min = 13.0
-		pm.initial_velocity_max = 16.0
-		pm.gravity = Vector3.ZERO
-		pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT  # katot (mokki.gd _sadesuoja)
-		_rain.collision_base_size = 0.02
-		_rain.process_material = pm
-		var q := QuadMesh.new()
-		q.size = Vector2(0.012, 0.45)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(0.78, 0.82, 0.88, 0.32)
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # aivan kameran edessä juova olisi paksu viiva: häivytetään
-		m.distance_fade_min_distance = 1.6
-		m.distance_fade_max_distance = 6.0
-		q.material = m
-		_rain.draw_pass_1 = q
-		add_child(_rain)
-		_rain_snd = Sfx.loop_on(_rain, "sade", -60.0)
+		_luo_sade()
 	if _rain != null:
 		_rain.emitting = rain_amount > 0.05
 		_rain.amount_ratio = rain_amount
-		_rain.visible = near  # sisätilat ovat kaukana: hiipuva sade ei seuraa kameraa sisälle (V-634)
+		_rain.visible = near and rain_amount > 0.0  # sisätilat ovat kaukana: hiipuva sade ei seuraa kameraa sisälle (V-634)
 		if cam != null:
-			_rain.global_position = cam.global_position + Vector3(0, 9.0, 0) - cam.global_basis.z * 6.0
+			_rain.global_position = _sateen_paikka(cam)
 		_rain_snd.stream_paused = rain_amount <= 0.01
 		_rain_snd.volume_db = linear_to_db(maxf(rain_amount, 0.001)) + 1.0
 	var wet := snappedf(rain_amount, 0.05)
@@ -645,6 +632,57 @@ func _rain_tick(delta: float) -> void:
 		_wet = wet
 		for p in pellot:
 			(p as Pelto).set_wet(wet)
+
+
+static func _sateen_paikka(cam: Camera3D) -> Vector3:
+	return cam.global_position + Vector3(0, 9.0, 0) - cam.global_basis.z * 6.0
+
+
+## Selaimen lataus (main.gd _piirra_piha): sade kameran eteen yhden kuvan ajaksi. Hiukkasten laskennan varjostimet ovat
+## hitaita (Windows 3 s), ja ilman tätä ensimmäinen sade jumitti pelin. Tauolla hiukkaset laskee vain oma process_mode.
+func lammita_sade(cam: Camera3D, paalla: bool) -> void:
+	if _rain == null:
+		_luo_sade()
+		_rain_snd.stream_paused = true
+	_rain.process_mode = Node.PROCESS_MODE_ALWAYS if paalla else Node.PROCESS_MODE_INHERIT
+	_rain.emitting = paalla
+	_rain.visible = paalla
+	_rain.global_position = _sateen_paikka(cam)
+
+
+func _luo_sade() -> void:
+	_rain = GPUParticles3D.new()
+	_rain.top_level = true
+	_rain.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
+	_rain.amount = 2400
+	_rain.lifetime = 1.1
+	_rain.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 30, 40))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(18, 0.5, 18)
+	pm.direction = Vector3(0.08, -1, 0.03)
+	pm.spread = 2.0
+	pm.initial_velocity_min = 13.0
+	pm.initial_velocity_max = 16.0
+	pm.gravity = Vector3.ZERO
+	pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT  # katot (mokki.gd _sadesuoja)
+	_rain.collision_base_size = 0.02
+	_rain.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.012, 0.45)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.78, 0.82, 0.88, 0.32)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # aivan kameran edessä juova olisi paksu viiva: häivytetään
+	m.distance_fade_min_distance = 1.6
+	m.distance_fade_max_distance = 6.0
+	q.material = m
+	_rain.draw_pass_1 = q
+	add_child(_rain)
+	_rain_snd = Sfx.loop_on(_rain, "sade", -60.0)
 
 
 # --- Apumies ---------------------------------------------------------------------------------------------------------
@@ -1777,7 +1815,8 @@ func _unhitch() -> void:
 	if n == null:
 		return
 	if koneet[id].parts.has("bar"):
-		(koneet[id].parts.bar as Node3D).rotation.z = 0.0  # parkissa palkki maassa
+		(koneet[id].parts.bar as Node3D).rotation.z = Koneet.Tyokoneet.NIITTO_PARKKI  # parkissa palkki maassa
+		Koneet.Tyokoneet.sylinteri(koneet[id].parts)
 	tila.hitched = ""
 	tila.machines[id] = {"pos": n.position, "yaw": n.rotation.y}
 
@@ -1850,11 +1889,14 @@ func _update_trailer_visual(delta: float) -> void:
 		_tipping = move_toward(_tipping, 0.0, 0.5 * delta)
 		(parts.gate as Node3D).rotation.x = -_tipping * 1.2
 	(parts.bed as Node3D).rotation.x = _tipping
+	Koneet.Tyokoneet.kippi(parts)
 	var fill := clampf(tila.trailer / TRAILER_MAX, 0.0, 1.0)
 	(parts.heap as Node3D).scale.y = maxf(0.01, fill * 0.6)
 	(parts.heap as Node3D).position.y = 0.03 + fill * 0.3
 	(parts.mound as Node3D).scale = Vector3(0.9, maxf(0.01, fill * 0.35), 2.0)
 	(parts.mound as Node3D).position.y = 0.03 + fill * 0.6
+	(parts.heap as Node3D).visible = fill > 0.001
+	(parts.mound as Node3D).visible = fill > 0.001
 
 
 # --- Paalikauppa ----------------------------------------------------------------------------------------------------

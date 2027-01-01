@@ -9,6 +9,17 @@ static func manty(sade: float, siemen := 0) -> ShaderMaterial:
 	return koivu(sade, siemen, true)
 
 
+## Vuosia ulkona ollut männyn pölkky (istuimet, pilkkomispölkky): harmaantunut sahauspinta, maa = maan raja alapäästä (m).
+static func vanha(sade: float, siemen := 0, harmaa := 1.0, maa := 0.0) -> ShaderMaterial:
+	var avain := "vanha_%.3f_%d_%.2f_%.2f" % [sade, siemen, harmaa, maa]
+	if not _koivut.has(avain):
+		var m: ShaderMaterial = koivu(sade, siemen, true).duplicate()
+		m.set_shader_parameter("harmaa", harmaa)
+		m.set_shader_parameter("maa", maa)
+		_koivut[avain] = m
+	return _koivut[avain]
+
+
 static func koivu(sade: float, siemen := 0, havu := false) -> ShaderMaterial:
 	var avain := "%.3f_%d_%s" % [sade, siemen, havu]
 	if not _koivut.has(avain):

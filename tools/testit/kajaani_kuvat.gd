@@ -53,6 +53,32 @@ func _run() -> void:
 	add_child(k)
 	k.ensure_built()
 	print("KAJAANI_KUVAT rakennus %d ms" % (Time.get_ticks_msec() - t0))
+	if OS.get_cmdline_user_args().has("--kierto"):  # talopintojen kiertosuunta (kiertosuunta.gd), ei kuvia
+		var vaarin: int = load("res://tools/testit/kiertosuunta.gd").raportti(k)
+		print("TESTI %s kiertosuunta" % ("VIKA" if vaarin > 0 else "OK"))
+		var varjot: Array = load("res://tools/testit/kiertosuunta.gd").varjottomat(k, k.data.buildings)
+		print("TESTI %s varjottomat talopinnat" % ("VIKA" if not varjot.is_empty() else "OK"))
+		get_tree().quit()
+		return
+	if OS.get_cmdline_user_args().has("--metsa"):  # aluskasvillisuus kolmessa metsässä silmän korkeudelta, ei muita kuvia
+		var pohja := load("res://tools/testit/metsanpohja.gd")
+		var paikat: Array[Vector3] = pohja.kohdat(k, Vector2.ZERO)
+		for i in paikat.size():
+			cam.global_position = k.to_global(paikat[i] + Vector3(0, 1.7, 0))
+			for _f in 60:  # ruudut täyttyvät kameran ympärille
+				await get_tree().process_frame
+			print("METSÄNPOHJA %d: varpuja, saniaisia, oksia %s" % [i, pohja.kasveja(k)])
+			await _shot("metsa_%d" % i, paikat[i] + Vector3(0, 1.7, 0), paikat[i] + Vector3(6, 0.5, 5), 60.0)
+		get_tree().quit()
+		return
+	for a in OS.get_cmdline_user_args():  # --katto=<id,id>: siipikatot yläviistosta ja maasta (raystaat.gd siivet), ei muita kuvia
+		if a.begins_with("--katto="):
+			for id: String in a.trim_prefix("--katto=").split(","):
+				for b: Dictionary in k.data.buildings:
+					if str(int(b.id)) == id:
+						await _katto(b)
+			get_tree().quit()
+			return
 	if k.platform_board == Vector3.ZERO:
 		print("TESTI VIKA laituria ei löytynyt")
 	if k.train == null:
@@ -291,6 +317,14 @@ func _run() -> void:
 	var spd: Vector2 = ((k.nearest_street(spk, false)[0] as Vector2) - spk).normalized()
 	var spc := spk + spd * 3.5 + spd.orthogonal() * 1.0
 	shots.append(["patsas_sparre", Vector3(spc.x, k.h(spc.x, spc.y) + 1.4, spc.y), Vector3(spk.x, k.h(spk.x, spk.y) + 0.7, spk.y), 50.0])
+	# Muistomerkit, joilla ei ole omaa POI-pistettä, ja talojen seinien Kekkosreliefit: kuva rakennetun mallin edestä.
+	for o: Array in [["hiljaiset", Vector3(1.5, 1.6, 6.0), 1.0], ["evakko", Vector3(1.0, 1.5, 4.5), 0.8], ["kekkonen", Vector3(0.6, 0.0, 3.0), 0.0]]:
+		var mallit: Array = k.find_children("Patsas_%s*" % o[0], "", true, false)
+		if mallit.is_empty():
+			print("TESTI VIKA muistomerkki puuttuu: " + str(o[0]))
+		for i in mallit.size():
+			var juuri := (mallit[i] as Node3D).get_parent() as Node3D
+			shots.append(["patsas_%s%d" % [o[0], i], k.to_local(juuri.to_global(o[1])), k.to_local(juuri.to_global(Vector3(0, o[2], 0))), 55.0])
 	# Legendaariset paikat: kyltti ja ovi kadulta.
 	print("KAJAANI legendat %d" % k.legend_places.size())
 	if k.legend_places.size() < 4:
@@ -326,7 +360,7 @@ func _run() -> void:
 		var poly: PackedVector2Array = k._bld_polys[bi]
 		var e: Array = [] if fe[1] == "" else (k._edge_toward(poly, fe[1]) if Kajaani.COMPASS.has(fe[1]) else k._edge_facing(poly, fe[1]))
 		if e.is_empty():
-			var dr: Array = k._door_for(poly, 0.0)
+			var dr: Array = k._door_for(poly, 0.0, false)
 			e = [dr[0], dr[1], 10.0]
 		var em: Vector2 = e[0]
 		var eo: Vector2 = e[1]
@@ -446,6 +480,66 @@ func _run() -> void:
 	var ka := Vector2(-532.6, -501.7)
 	shots.append(["patsas_suuri_aika", Vector3(ka.x + 9, k.h(ka.x + 9, ka.y + 6) + 2.5, ka.y + 6), Vector3(ka.x, k.h(ka.x, ka.y) + 4.0, ka.y), 65.0])
 	print("KAJAANI patsaat: %s" % [k.statues])
+	# Ovet maan tasossa: rinteessä talon lattia tulee alimmasta kulmasta, joten ylärinteen ovi voi jäädä maan sisään.
+	var ovia := 0
+	var alla := 0
+	for tyyli: Array in k._doors_s:
+		for o: Transform3D in tyyli:
+			ovia += 1
+			var edessa: Vector3 = o.origin + o.basis.z.normalized() * 0.6
+			var maa: float = k.h(edessa.x, edessa.z) - o.origin.y
+			if maa > 0.3:
+				alla += 1
+				print("TESTI VIKA KAJAANI ovi maan sisällä %.2f m: (%.1f, %.1f)" % [maa, o.origin.x, o.origin.z])
+	print("KAJAANI ovet: %d, maan sisällä %d" % [ovia, alla])
+	# Ovet ja parvekkeet ovat seinässä (talon pohjan reuna enintään 0,5 m:n päässä) ja ovi enintään 0,6 m maan yläpuolella.
+	var irti := 0
+	var ilmassa := 0
+	for laji: Array in [["ovi", k._doors_s], ["parveke", k._balc_s]]:
+		for tyyli: Array in laji[1]:
+			for o: Transform3D in tyyli:
+				var p := Vector2(o.origin.x, o.origin.z)
+				var d := INF
+				for pts: PackedVector2Array in k._bld_polys + k.kuistit:
+					if pts[0].distance_squared_to(p) > 40000.0:
+						continue
+					for i in pts.size():
+						d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % pts.size()])))
+				if d > 0.5:
+					irti += 1
+					print("TESTI VIKA KAJAANI %s %.2f m irti seinästä: (%.1f, %.1f)" % [laji[0], d, p.x, p.y])
+				var eteen := p + Vector2(o.basis.z.x, o.basis.z.z).normalized() * 1.6
+				if laji[0] == "ovi" and o.origin.y - k.h(eteen.x, eteen.y) > 0.6:
+					ilmassa += 1
+					print("MITTA KAJAANI ovi %.2f m maan yläpuolella: (%.1f, %.1f)" % [o.origin.y - k.h(eteen.x, eteen.y), p.x, p.y])
+	print("KAJAANI ovia ja parvekkeita irti seinästä %d, ovia ilmassa %d" % [irti, ilmassa])
+	# Ikkunat koko leveydeltä maan päällä (alareuna vähintään maan tasossa 0,5 m seinästä).
+	for laji: Array in [["ikkuna", k._win_frames, 0.55, 0.65], ["näyteikkuna", k._shop_frames, 1.55, 1.3]]:
+		var pahin := 0.0
+		var pielessa := 0
+		for o: Transform3D in laji[1]:
+			var yli := -INF
+			for u: float in [-1.0, 0.0, 1.0]:
+				var q: Vector3 = o * Vector3(u * laji[2], -laji[3], 0.0) + o.basis.z.normalized() * 0.5
+				yli = maxf(yli, k.h(q.x, q.z) - q.y)
+			if yli > 0.05:
+				pielessa += 1
+				if yli > pahin or pielessa < 12:
+					print("TESTI VIKA KAJAANI %s %.2f m maan sisällä: (%.1f, %.1f), ulos (%.2f, %.2f)" % [laji[0], yli, o.origin.x, o.origin.z, o.basis.z.normalized().x, o.basis.z.normalized().z])
+				pahin = maxf(pahin, yli)
+		print("KAJAANI %s: %d, alareuna maan sisällä %d, pahin %.2f m" % [laji[0], (laji[1] as Array).size(), pielessa, pahin])
+	# Torin kahvikoju ja grilli luukun puolelta ja takaviistosta (--vain=torikioski).
+	for kioski: Node3D in k.find_children("Torikioski_*", "Node3D", true, false):
+		var kg := kioski.global_transform
+		var kn := str(kioski.name).to_lower()
+		shots.append([kn, kg * Vector3(2.6, 1.8, 5.2), kg * Vector3(0, 1.5, 0.6), 55.0])
+		shots.append([kn + "_luukku", kg * Vector3(-0.7, 1.6, 2.6), kg * Vector3(0, 1.35, 0.4), 60.0])
+		shots.append([kn + "_takaa", kg * Vector3(4.2, 2.2, -4.4), kg * Vector3(0, 1.3, 0), 55.0])
+	# Torikojut asiakkaan silmin (--vain=torikoju): myyntipuoli on kojun +Z.
+	for i in k.tori_kauppa.size():
+		var koju: Node3D = k.tori_kauppa[i][1]
+		var kt := koju.global_transform
+		shots.append(["torikoju%02d" % i, kt * Vector3(1.0, 1.75, 1.75), kt * Vector3(-0.25, 0.75, 0.0), 62.0])
 	# Vertailukuvat esikuvien kamerapaikoilta (tiedosto --vrt): vain ne, ei muita kuvia.
 	if vrt != "":
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(vrt)):
@@ -462,7 +556,7 @@ func _run() -> void:
 				var vs := str(e.get("seina", ""))
 				var ve: Array = k._edge_toward(vp, vs) if Kajaani.COMPASS.has(vs) else k._edge_facing(vp, vs)
 				if ve.is_empty():
-					var vdr: Array = k._door_for(vp, 0.0)
+					var vdr: Array = k._door_for(vp, 0.0, false)
 					ve = [vdr[0], vdr[1], 10.0]
 				var vm2: Vector2 = ve[0]
 				var vn: Vector2 = ve[1]
@@ -499,9 +593,11 @@ func _run() -> void:
 		return
 	# Liikenne ja kävelijät: kaupunki käyntiin 6 s ennen katukuvia, sitten autoja ja ihmisiä pitää näkyä.
 	k.active = true
-	for i in 360:
+	# Pelkille talo- ja patsaskuville (--vain) liikennettä ei odoteta: 360 ruutua vie ohjelmistopiirrolla yli 10 min.
+	var liikenne := only == "" or _wanted("liikenne_auto") or _wanted("kavelijat") or only.contains("linna")
+	for i in 360 if liikenne else 6:
 		await get_tree().process_frame
-	if k._ls_built:
+	if k._ls_built and liikenne:
 		_linna_reitti()
 	var near_cars := 0
 	for car: Node3D in k.cars:
@@ -509,7 +605,7 @@ func _run() -> void:
 		if Vector2(lp.x, lp.z).distance_to(Vector2(-163, -500)) < 450.0:
 			near_cars += 1
 	print("KAJAANI autoja %d (keskustassa %d), kävelijöitä %d" % [k.cars.size(), near_cars, k._people.size()])
-	if k.cars.size() < 10 or k._people.size() < 30:
+	if liikenne and (k.cars.size() < 10 or k._people.size() < 30):
 		print("TESTI VIKA liian vähän autoja tai ihmisiä")
 	var c0: Node3D = k.cars[0]
 	var cl := k.to_local(c0.global_position)
@@ -521,7 +617,8 @@ func _run() -> void:
 			cc0 = car
 			break
 	var cb := cc0.global_transform.basis
-	await _shot("liikenne_auto", cc0.global_position + cb.z * 9.0 + cb.x * 3.0 + Vector3(0, 3.0, 0), cc0.global_position + Vector3(0, 1.0, 0), 60.0)
+	if liikenne:
+		await _shot("liikenne_auto", cc0.global_position + cb.z * 9.0 + cb.x * 3.0 + Vector3(0, 3.0, 0), cc0.global_position + Vector3(0, 1.0, 0), 60.0)
 	var pe0: Node3D = null
 	var pd := INF
 	for pe: Array in k._people:
@@ -530,7 +627,7 @@ func _run() -> void:
 		if dd < pd:
 			pd = dd
 			pe0 = pe[0]
-	if pe0 != null:
+	if pe0 != null and liikenne:
 		var pb := pe0.global_transform.basis
 		await _shot("kavelijat", pe0.global_position - pb.z * 5.0 + pb.x * 2.0 + Vector3(0, 1.8, 0), pe0.global_position + Vector3(0, 1.0, 0), 60.0)
 	print("KAJAANI auto 0 paikallinen %s maa %.2f" % [cl, k.drive_y(cl.x, cl.z)])
@@ -582,7 +679,7 @@ func _run() -> void:
 		var xp: Vector2 = xs[0][0]
 		var xd: Vector2 = xs[0][1]
 		var xy: float = k.h(xp.x, xp.y)
-		var xeye := xp + xd * 22.0 + xd.orthogonal() * 7.0
+		var xeye := xp + xd * 22.0 + xd.orthogonal() * (7.0 if jpair[0] == "valot_anttila" else 4.0)  # Kirkkokadulla talo on 7 m:n päässä
 		await _shot(str(jpair[0]), Vector3(xeye.x, float(k.h(xeye.x, xeye.y)) + 1.7, xeye.y), Vector3(xp.x, xy + 2.0, xp.y), 60.0)
 		await _shot(str(jpair[0]) + "_ylha", Vector3(xp.x + 18.0, xy + 22.0, xp.y + 18.0), Vector3(xp.x, xy, xp.y), 55.0)
 	for s in shots:
@@ -631,6 +728,19 @@ func _run() -> void:
 	get_tree().quit()
 
 
+func _katto(b: Dictionary) -> void:
+	var pts := PackedVector2Array()
+	for q: Array in b.pts:
+		pts.append(Vector2(q[0], q[1]))
+	var ob: Dictionary = k._obb(pts)
+	var c: Vector2 = ob.center
+	var l: float = maxf((ob.size as Vector2).x, (ob.size as Vector2).y)
+	for i in 3:
+		var p := c + Vector2.from_angle(float(ob.angle) + 0.7 + i * PI) * (l * 0.7 + 14.0)
+		var y: float = k.h(c.x, c.y) + l * 0.45 + 15.0 if i < 2 else k.h(p.x, p.y) + 2.0
+		await _shot("katto_%d_%d" % [int(b.id), i], Vector3(p.x, y, p.y), Vector3(c.x, k.h(c.x, c.y) + 4.0, c.y), 58.0)
+
+
 func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 	cam.current = true
 	cam.fov = fov
@@ -639,6 +749,7 @@ func _shot(name: String, from: Vector3, to: Vector3, fov: float) -> void:
 		await get_tree().process_frame
 	await load("res://tools/testit/ruutu.gd").kuva(self, out + "/" + name + ".png")
 	print("KAJAANI_KUVAT kuva " + out + "/" + name + ".png")
+	print("KUORMA %s piirtokutsuja %d, kolmioita %d tuhatta" % [name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 
 
 ## Linnansaarelle pääsee kävellen: sillan jalkakäytävältä kaiteen aukon, tasanteen ja portaiden kautta nurmelle,

@@ -96,6 +96,17 @@ func _odota_peli() -> void:
 
 
 ## Kajaanin taustavaiheet peräkkäin uudessa solmussa, kun peli pyörii Vaalan asemalla.
+## Taustalla aseteltu istuja (perhokalastajien Reijo) istuu tuolissa eikä vajoa sen läpi (pose.gd _odota_puuta).
+func _reijo(kj: Node3D) -> void:
+	for h in kj.find_children("*", "Node3D", true, false):
+		if h.has_meta("perho_reijo"):
+			var istuin: Vector3 = h.get_parent().get_meta("perho_seat")
+			var lantio: Vector3 = h.transform * h.bone_position("pelvis")
+			_ok(absf(lantio.y - istuin.y - 0.112) < 0.04, "Reijo istuu tuolissa (lantio %.3f m istuimen yllä)" % (lantio.y - istuin.y))
+			return
+	_ok(false, "Reijo löytyi Kajaanista")
+
+
 func _jumi() -> void:
 	var mt = main.mopo_trip
 	var vl: Node3D = mt.vaala
@@ -115,8 +126,10 @@ func _jumi() -> void:
 		kj._rng.seed = 1904
 		kj.built = true
 		await Taustarakennus.aja(kj, kj._rakennusvaiheet().filter(func(st: Array) -> bool: return st[1] != kj._build_traffic))
-		Taustarakennus.irti.erase(kj)
+		Taustarakennus.liita(kj)
 		await process_frame
+		if k == 0:
+			_reijo(kj)
 		kj.queue_free()
 		await process_frame
 		k += 1

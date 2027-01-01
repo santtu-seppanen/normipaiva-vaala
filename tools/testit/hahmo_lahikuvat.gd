@@ -3,8 +3,8 @@ extends Node3D
 ## Ulkonäkö luetaan pelin omasta vakiosta, joten kuvissa on sama hahmo kuin pelissä (lisäosat: viikset, otsatukka, asu).
 ## Ajo: tools/testit/aja.sh tscn tools/testit/hahmo_lahikuvat.tscn --skripti=rasvanappi_game.gd --vakio=BOUNCER
 ## Hahmo katsoo -Z:aan (Looks.make), joten "etu" on kuvattu -Z:n puolelta. HAHMO-rivit: luiden paikat, kallon mitat ja
-## kasvojen kiintopisteet (Looks.face_marks). --pronssi: Kajaanin sankaripatsaan sotilas (kajaani.gd _bronze_figure:
-## yksivärinen hahmo sotilaspuvussa) pelin vakion sijaan. --chaplin: penkkareiden Chaplin (penkkarit_game.gd: musta puku,
+## kasvojen kiintopisteet (Looks.face_marks). --pronssi: sotilaspuku yksivärisenä pronssina
+## (Looks.pronssiksi, kuten vaala_patsaat.gd) pelin vakion sijaan. --chaplin: penkkareiden Chaplin (penkkarit_game.gd: musta puku,
 ## viikset Looks.add_chaplin tavallisella vartalolla). --anim=<nimi>: muu animaatio kuin Idle.
 const Looks := preload("res://scripts/looks.gd")
 var out := "user://hahmo_lahikuvat"

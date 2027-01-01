@@ -153,5 +153,7 @@ väärään suuntaan ja kalusteen osat (penkin tolpat ja rimat) osoittavat eri s
 - **Nivelet ihmisen liikelaajuuksissa** (`scripts/nivelet.gd`, `docs/nivelet.md`): IK, otteet ja ohitukset rajataan
   automaattisesti, mutta asento suunnitellaan niin, ettei rajausta tarvita (aja `NIVEL_LOKI=1`, NIVELRAJA-rivit = vika
   asennon koodissa). Vain muusiksi menneellä hahmolla (alle jääminen, putoaminen) `vapaat_nivelet = true`.
+- **Kun ajettava kone muuttuu, tarkista kuskin istunta.** Lantio istuimen pinnassa, kengänpohjat lattiassa, kädet ratissa ja ohjaimissa,
+  ei läpimenoja: mittaa ja kuvaa pelin omalla kuskilla (`tools/testit/kuskit_kuvat.tscn`; uusi kone lisätään sen luetteloon).
 - **Mittaa pinnasta, ei luista.** Jalkapohjan, käden ja vartalon etäisyys pintaan mitataan paistetun verkon pisteistä
   (`pose.gd limb_points`): nilkkaluu voi olla pinnan yllä, vaikka jalkaterän etuosa on pinnan sisällä.

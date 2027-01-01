@@ -106,7 +106,7 @@ func _santtu_ulos() -> void:
 		var s: Vector3 = mk.santtu.position
 		var o: Vector3 = mk.DOOR2_LOCAL if ovi == "ovi2" else mk.DOOR_LOCAL
 		var d := Vector2(s.x - o.x, s.z - o.z).length()
-		_ok(d < 6.5 and mk.santtu.visible and absf(s.y - mk.h(s.x, s.z)) < 0.1, "T5 %s: Santtu kuistin edessä pihalla (%.1f m ovesta)" % [ovi, d])
+		_ok(d < 6.5 and mk.santtu.visible and absf(s.y - mk.walk_y(s.x, s.z)) < 0.1, "T5 %s: Santtu kuistin edessä pihalla (%.1f m ovesta, %.2f m maasta, näkyvissä %s)" % [ovi, d, s.y - mk.walk_y(s.x, s.z), mk.santtu.visible])
 		if ovi == "ovi":
 			await _kuva("santtu_ulos")
 		var t0 := Time.get_ticks_msec()

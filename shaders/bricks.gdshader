@@ -2,6 +2,8 @@ shader_type spatial;
 // Punatiiliseinä: tiilirivit limitettynä, laastisaumat ja tiilikohtainen sävyvaihtelu.
 // Koordinaatit maailmasta seinän suunnan mukaan, joten tiilet eivät veny.
 
+#include "res://shaders/pinnat.gdshaderinc"
+
 uniform vec3 brick : source_color = vec3(0.6, 0.26, 0.17);
 uniform vec3 mortar : source_color = vec3(0.72, 0.7, 0.66);
 uniform float brick_w = 0.26;
@@ -15,29 +17,21 @@ void vertex() {
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
-// Jaksollisen sauman (leveys a) peitto pikselin kokoiselta alueelta: saumat eivät katkeile eivätkä aaltoile kaukaa.
-float sauma(float x, float a, float w) {
-	float x0 = x - w * 0.5;
-	float x1 = x + w * 0.5;
-	return clamp((floor(x1) * a + min(fract(x1), a) - floor(x0) * a - min(fract(x0), a)) / w, 0.0, 1.0);
-}
-
 void fragment() {
 	float u = abs(wnrm.x) > abs(wnrm.z) ? wpos.z : wpos.x;
 	vec2 p = vec2(u / brick_w, wpos.y / brick_h);
 	vec2 w = max(fwidth(p), vec2(0.0001));
-	float row = floor(p.y);
-	p.x += mod(row, 2.0) * 0.5;
-	vec2 cell = floor(p);
-	float joint = clamp(sauma(p.x, 0.04, w.x) + sauma(p.y, 0.12, w.y), 0.0, 1.0);
-	float tone = hash(cell) * 0.25 - 0.1;
-	// Kaukaa katsottuna saumat ja sävyvaihtelu häivytetään keskiväriin (ei aaltoilevaa moiréa).
-	float fw = max(w.x, w.y);
-	float detail = 1.0 - smoothstep(0.25, 0.7, fw);
-	vec3 avg = mix(brick, mortar, 0.18);
+	p.x += mod(floor(p.y), 2.0) * 0.5;
+	// Saumat peittävät kuvapisteestä oman osuutensa ja sävyvaihtelu häipyy kaukana: saumat eivät katkeile eikä synny moiréa.
+	float joint = clamp(pinta_rako(p.x, 0.045, w.x) + pinta_rako(p.y, 0.14, w.y), 0.0, 1.0);
+	float detail = 1.0 - smoothstep(0.25, 0.8, max(w.x, w.y));
+	float tone = pinta_haja(floor(p)) * 0.34 - 0.15;
+	float rae = texture(pinta_tex, vec2(u, wpos.y) * 1.1).g;
 	vec3 col = mix(brick * (1.0 + tone), mortar, joint);
-	ALBEDO = mix(avg, col, detail);
-	ROUGHNESS = 0.9;
+	ALBEDO = mix(mix(brick, mortar, 0.18), col, detail) * pinta_kerroin(rae, 0.9);
+	ROUGHNESS = 0.92;
+	// Tiilen ylä- ja alareuna ottavat valon ja varjon.
+	float f = fract(p.y);
+	float k = (smoothstep(0.88, 1.0, f) - (1.0 - smoothstep(0.14, 0.26, f)) * step(0.14, f)) * (1.0 - smoothstep(0.1, 0.3, w.y)) * 0.35;
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(0.0, k, 0.0, 0.0)).xyz);
 }

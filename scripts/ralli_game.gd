@@ -20,6 +20,7 @@ const Maailma := preload("res://scripts/ralli_maailma.gd")
 const Riista := preload("res://scripts/riista.gd")
 const Vastus := preload("res://scripts/ralli_vastus.gd")
 const Biisit := preload("res://scripts/oulujarvibiisit.gd")
+const Ohjaamo := preload("res://scripts/ralli_ohjaamo.gd")
 
 const G := 9.81
 const W := 1280.0
@@ -86,11 +87,7 @@ var _korin: Node3D  # jousitettu osa (kallistus)
 var _pyorat: Array = []
 var _kuski: Node3D
 var _santtu: Node3D
-var _hytti: Node3D
-var _naytto: Label3D
-var _ratti: Node3D
-var _hytti_ratti: Node3D
-var _kadet: Array = []  # [käsi, kyynärvarsi, puoli]
+var _ohjaamo: Ohjaamo  # kojelauta, ratti ja koristeet pelaajan silmistä (ralli_ohjaamo.gd)
 var _cam: Camera3D
 var _kam := 0  # 0 ohjaamo, 1 konepelti, 2 takaa
 var _cam_p := Vector3.ZERO
@@ -232,19 +229,60 @@ func _tee_hidasteet() -> void:
 		i += rng.randi_range(165, 215)
 
 
+var _paali_mat: ShaderMaterial = B.shader_mat("res://shaders/olkipaali.gdshader")
+
+
+## Pyöröpaali pystyssä: olki kiertyy kylkeä pitkin ja päässä kierteenä (olkipaali.gdshader), paalinarut painuvat olkeen ja
+## punavalkoinen nauha kiertää yläosaa. Pistevärin alfa 1 = olkea, 0 = narua tai nauhaa.
 func _paali_mesh() -> ArrayMesh:
-	var bt := B.Batch.new()
-	bt.add(B.cyl(PAALI_R, PAALI_R, 1.3, 20), Transform3D(Basis(), Vector3(0, 0.65, 0)), Color(0.86, 0.74, 0.42))
-	for y: float in [0.28, 0.65, 1.02]:
-		bt.add(B.cyl(PAALI_R + 0.012, PAALI_R + 0.012, 0.05, 20), Transform3D(Basis(), Vector3(0, y, 0)), Color(0.72, 0.58, 0.3))
-	bt.add(B.cyl(0.5, 0.5, 0.02, 16), Transform3D(Basis(), Vector3(0, 1.305, 0)), Color(0.76, 0.63, 0.35))
-	bt.add(B.cyl(0.22, 0.22, 0.02, 12), Transform3D(Basis(), Vector3(0, 1.315, 0)), Color(0.66, 0.52, 0.28))
-	# Punavalkoinen nauha.
-	for k in 12:
-		var a := TAU * k / 12.0
-		bt.add(B.boxm(Vector3(0.4, 0.16, 0.03)), Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * (PAALI_R + 0.02), 0.85, cos(a) * (PAALI_R + 0.02))),
-			Color(0.9, 0.1, 0.1) if k % 2 == 0 else Color(0.97, 0.97, 0.97))
-	return bt.commit()
+	var n := 40
+	var kohina := FastNoiseLite.new()
+	kohina.seed = 96
+	kohina.frequency = 1.6
+	var narut := [0.2, 0.43, 0.66, 0.89, 1.12]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Rengas renkaalta alhaalta ylös ja päädyn yli keskelle: [säde, korkeus].
+	var prof: Array[Vector2] = [Vector2(PAALI_R - 0.05, 0.0), Vector2(PAALI_R - 0.012, 0.045)]
+	for y: float in narut:
+		prof.append_array([Vector2(PAALI_R, y - 0.075), Vector2(PAALI_R - 0.022, y), Vector2(PAALI_R, y + 0.075)])
+	prof.append_array([Vector2(PAALI_R - 0.012, 1.255), Vector2(PAALI_R - 0.055, 1.3), Vector2(PAALI_R * 0.72, 1.318), Vector2(PAALI_R * 0.42, 1.302), Vector2(PAALI_R * 0.16, 1.312), Vector2(0.0, 1.3)])
+	for q in prof:
+		for i in n + 1:
+			var a := TAU * (i % n) / n
+			var k := kohina.get_noise_3d(cos(a), q.y * 1.4, sin(a)) * 0.045 + kohina.get_noise_3d(cos(a) * 4.0, q.y * 6.0, sin(a) * 4.0) * 0.02
+			var r := maxf(q.x + k * minf(q.x / PAALI_R, 1.0), 0.0)
+			st.set_color(Color(0.86, 0.78, 0.55).lerp(Color(0.72, 0.63, 0.41), clampf(0.4 + k * 9.0, 0.0, 1.0)))
+			st.add_vertex(Vector3(sin(a) * r, maxf(q.y + (k * 0.5 if q.y > 1.2 else 0.0), 0.0), cos(a) * r))
+	for j in prof.size() - 1:
+		for i in n:
+			var q := j * (n + 1) + i
+			for r: int in [q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2]:
+				st.add_index(r)
+	var alku := [prof.size() * (n + 1)]  # taulukossa: laskuri muuttuu lambdan sisällä
+	# Narut: litteä nelikulmainen poikkileikkaus uran pohjalla. Nauha: 12 väriruutua hieman aaltoillen.
+	var vyo := func(y0: Callable, puoli: float, sade: float, paksu: float, vari: Callable, osia: int) -> void:
+		for i in osia:
+			var kv: Array[Vector3] = []
+			for e: int in [i, i + 1]:
+				var a := TAU * e / osia
+				var s := Vector3(sin(a), 0, cos(a))
+				var y: float = y0.call(a)
+				for o: Vector2 in [Vector2(sade, -puoli), Vector2(sade + paksu, -puoli * 0.8), Vector2(sade + paksu, puoli * 0.8), Vector2(sade, puoli)]:
+					kv.append(s * o.x + Vector3(0, y + o.y, 0))
+			var c: Color = vari.call(i)
+			c.a = 0.0
+			for t in 3:
+				st.set_color(c)
+				for r: int in [t, t + 1, t + 4, t + 4, t + 1, t + 5]:
+					st.add_vertex(kv[r])
+					st.add_index(alku[0])
+					alku[0] += 1
+	for y: float in narut:
+		vyo.call(func(a: float) -> float: return y + 0.006 * sin(a * 2.0 + y * 9.0), 0.007, PAALI_R - 0.03, 0.032, func(_i: int) -> Color: return Color(0.2, 0.42, 0.6), 24)
+	vyo.call(func(a: float) -> float: return 0.775 + 0.02 * sin(a * 3.0) + 0.012 * sin(a * 7.0), 0.055, PAALI_R - 0.01, 0.045, func(i: int) -> Color: return Color(0.82, 0.08, 0.08) if (i / 3) % 2 == 0 else Color(0.95, 0.95, 0.94), 36)
+	st.generate_normals()
+	return st.commit()
 
 
 func _lisaa_paali(mesh: ArrayMesh, i: int, sivu: float, rng: RandomNumberGenerator) -> void:
@@ -252,7 +290,7 @@ func _lisaa_paali(mesh: ArrayMesh, i: int, sivu: float, rng: RandomNumberGenerat
 	p.y = maailma.pinta(p, [float(i), sivu])[0]
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = B.vcol_srgb_mat()
+	mi.material_override = _paali_mat
 	mi.position = p
 	mi.rotation.y = rng.randf() * TAU
 	mi.visibility_range_end = 700.0
@@ -425,8 +463,8 @@ func _vaihda_auto(k: int) -> void:
 	Vehicles.ilman_rattia = true
 	for p: Node3D in Vehicles.henkiloauto(_korin, _auto.malli, _auto.vari, ["LAA-160", "TUR-240", "SAA-900"][auto_i]):
 		_pyorat.append({"solmu": p, "etu": p.position.z < 0.0, "y": p.position.y, "kulma": 0.0, "kanta": p.basis})
-	Vehicles.ilman_rattia = false
 	var tu: Dictionary = Vehicles.tuunaa(_korin, _auto.malli, [1, 3, 4][auto_i])
+	Vehicles.ilman_rattia = false
 	_kaiuttimet = tu.kaiuttimet
 	_nauha = tu.nauha
 	var pel := Looks.player().duplicate()
@@ -434,82 +472,9 @@ func _vaihda_auto(k: int) -> void:
 	_santtu = Looks.make(_korin, load("res://scripts/mokki.gd").SANTTU_LOOK)
 	_santtu.play("Sitting_Idle", 0.0)
 	Vehicles.istuta(_santtu, _auto.malli, "etu")
-	_tee_hytti()
+	_ohjaamo = Ohjaamo.new(_korin, _auto.malli)
 	_paikoilleen(4, 1.7)
 	_kamera(0.0, true)
-
-
-## Ohjaamon lisäosat: jälkiasennettu autostereo rullaavalla näytöllä kojelaudan päällä.
-func _tee_hytti() -> void:
-	_hytti = Node3D.new()
-	_korin.add_child(_hytti)
-	var m: Dictionary = Vehicles.TUUNAUS_MITAT[_auto.malli]
-	var ist: Dictionary = Vehicles.ISTUIMET[_auto.malli]
-	var rat: Vector3 = ist.ratti
-	rat.y = maxf(rat.y, float(m.belt) + 0.065)  # Volvon vyölinja on korkealla: ratti kojelaudan yläpuolelle
-	# Autostereo: soivan biisin nimi kojelaudan päällä kuljettajan ja kartanlukijan välissä.
-	var koje := Node3D.new()
-	_hytti.add_child(koje)
-	koje.position = Vector3(0.0, rat.y + 0.12, rat.z - 0.2)
-	koje.rotation = Vector3(deg_to_rad(-14.0), deg_to_rad(-16.0), 0)
-	B.mesh(koje, B.boxm(Vector3(0.27, 0.115, 0.05)), Vector3.ZERO, Color(0.09, 0.09, 0.1))
-	B.mesh(koje, B.boxm(Vector3(0.05, 0.12, 0.04)), Vector3(0, -0.1, -0.02), Color(0.09, 0.09, 0.1))
-	B.mesh(koje, B.boxm(Vector3(0.24, 0.085, 0.006)), Vector3(0, 0, 0.026), Color.BLACK).material_override = B.unshaded(Color(0.13, 0.03, 0.02))
-	_naytto = B.label(koje, "0:00,0", Vector3(0, 0, 0.032), 48, Color(1.0, 0.42, 0.22))
-	_naytto.pixel_size = 0.00092
-	_naytto.outline_size = 0
-	_naytto.shaded = false
-	_tee_ratti(rat)
-
-
-## Kääntyvä ralliratti ja kuljettajan hanskat ja hihat: ohjaamokuvassa koko hahmo on piilossa (pää, parta), kädet ovat ratin mukana.
-func _tee_ratti(rat: Vector3) -> void:
-	_ratti = Node3D.new()
-	_hytti_ratti = Node3D.new()
-	_korin.add_child(_hytti_ratti)
-	_hytti_ratti.position = rat + Vector3(0, 0.03, 0.01)
-	_hytti_ratti.rotation.x = deg_to_rad(-26.0)  # kehän taso kuljettajaa kohti (+Z)
-	_hytti_ratti.add_child(_ratti)
-	var musta := Color(0.06, 0.06, 0.065)
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.162
-	ring.outer_radius = 0.196
-	ring.rings = 40
-	ring.ring_segments = 12
-	B.mesh(_ratti, ring, Vector3.ZERO, musta, Vector3(90, 0, 0))
-	B.mesh(_ratti, B.boxm(Vector3(0.026, 0.037, 0.037)), Vector3(0, 0.179, 0), Color(0.95, 0.75, 0.1))  # keltainen keskimerkki
-	for a: float in [0.0, 180.0, 270.0]:
-		var d := Vector3(cos(deg_to_rad(a)), sin(deg_to_rad(a)), 0)
-		B.mesh(_ratti, B.boxm(Vector3(0.15, 0.03, 0.008)), d * 0.095, Color(0.35, 0.35, 0.37), Vector3(0, 0, a))
-	B.mesh(_ratti, B.cyl(0.045, 0.05, 0.04, 20), Vector3(0, 0, 0.008), Color(0.12, 0.12, 0.13), Vector3(90, 0, 0))
-	_kadet = []
-	var hiha: Color = Looks.player().get("shirt", Color(0.1, 0.25, 0.65))
-	for sg: float in [-1.0, 1.0]:
-		var k := Node3D.new()
-		_ratti.add_child(k)
-		k.position = Vector3(sg * 0.176, 0.045, 0)
-		var hanska := Color(0.13, 0.13, 0.15)
-		B.mesh(k, B.capsule(0.03, 0.105), Vector3(sg * 0.012, 0, 0.012), hanska, Vector3(0, 0, -sg * 14))  # kämmen kehän päällä
-		for f in 4:
-			B.mesh(k, B.capsule(0.0105, 0.055), Vector3(-sg * 0.012, 0.036 - f * 0.022, 0.026), hanska.lightened(0.05), Vector3(0, 0, 90))
-		B.mesh(k, B.capsule(0.0125, 0.062), Vector3(-sg * 0.004, 0.05, 0.03), hanska.lightened(0.05), Vector3(0, 0, sg * 38))
-		var kv := Node3D.new()  # kyynärvarsi: _sovita_kadet kääntää sen kyynärpäätä kohti
-		_hytti_ratti.add_child(kv)
-		B.mesh(kv, B.cyl(0.034, 0.05, 0.27, 14), Vector3(0, 0, 0.17), hiha, Vector3(-90, 0, 0))
-		B.mesh(kv, B.cyl(0.037, 0.037, 0.035, 14), Vector3(0, 0, 0.045), Color(0.93, 0.93, 0.93), Vector3(-90, 0, 0))
-		B.mesh(kv, B.boxm(Vector3(0.012, 0.004, 0.24)), Vector3(sg * 0.01, 0.044, 0.18), Color(0.93, 0.93, 0.93), Vector3(-3, 0, 0))
-		_kadet.append([k, kv, sg])
-
-
-## Ratti ohjauksen mukaan (enintään 100°) ja kyynärvarret kädestä kiinteää kyynärpäätä kohti.
-func _sovita_kadet() -> void:
-	if _ratti == null:
-		return
-	_ratti.rotation.z = clampf(-ohjaus * 3.4, -1.75, 1.75)
-	for q: Array in _kadet:
-		var p: Vector3 = _ratti.transform * ((q[0] as Node3D).position + Vector3(float(q[2]) * 0.02, -0.01, 0.02))
-		var kyy := Vector3(float(q[2]) * 0.27, -0.24, 0.3)
-		(q[1] as Node3D).transform = Transform3D(Basis.looking_at(p - kyy, Vector3.UP), p)
 
 
 func _paikoilleen(i: int, siv := 0.0) -> void:
@@ -1143,11 +1108,11 @@ func _sovita(delta: float) -> void:
 	for q: Dictionary in _pyorat:
 		q.kulma = fmod(float(q.kulma) - u * delta / 0.31, TAU)
 		q.solmu.basis = Basis(Vector3.UP, -ohjaus if q.etu else 0.0) * Basis(Vector3.RIGHT, q.kulma) * (q.kanta as Basis)
-	_sovita_kadet()
-	if _naytto != null:
+	if _ohjaamo != null:
+		_ohjaamo.paivita(delta, clampf(-ohjaus * 2.6, -1.3, 1.3), u, _kierros(), kn * u, _kuski)
 		var nauha := "    ♪ " + _biisi_nimi().to_upper()  # stereon rullaava näyttö
 		var nk := int(_soi_t * 4.0) % nauha.length()
-		_naytto.text = (nauha.substr(nk) + nauha).left(8)
+		_ohjaamo.naytto.text = (nauha.substr(nk) + nauha).left(8)
 	if _poly != null:
 		_poly.emitting = _vaihe == "ajo" and not ilmassa and ((laji > 0 and absf(u) > 5.0) or absf(w) > 4.5)
 		_poly.position = pos - ete * 1.6 + Vector3(0, 0.25, 0)
@@ -1162,12 +1127,17 @@ func _vaihde() -> int:
 	return VAIHTEET.size()
 
 
+## Kierrosluku nykyisellä vaihteella 0..1.
+func _kierros() -> float:
+	var g := _vaihde()
+	var ala: float = VAIHTEET[g - 2] * 0.55 if g > 1 else 0.0
+	return clampf((absf(u) - ala) / maxf(float(VAIHTEET[maxi(g - 1, 0)]) - ala, 1.0), 0.0, 1.0)
+
+
 func _nayta_hytti(sisalla: bool) -> void:
 	if is_instance_valid(_nauha):
 		_nauha.visible = not sisalla
-	_hytti.visible = sisalla
-	if _kuski != null:
-		_kuski.visible = not sisalla
+	_ohjaamo.nayta(sisalla, _kuski)
 
 
 func _kamera(delta: float, heti := false) -> void:
@@ -1259,9 +1229,7 @@ func _aanet(delta: float) -> void:
 	var s := _syote() if _vaihe == "ajo" else [0.0, 0.0, 0.0, false]
 	if _vaihe == "lahto":
 		s[0] = 0.6 + 0.4 * sin(_t * 5.0)
-	var g := _vaihde()
-	var ala: float = VAIHTEET[g - 2] * 0.55 if g > 1 else 0.0
-	var kier := clampf((absf(u) - ala) / maxf(float(VAIHTEET[maxi(g - 1, 0)]) - ala, 1.0), 0.0, 1.0)
+	var kier := _kierros()
 	var r: float = 1.0 + s[0] * 0.5 + kier * 1.7
 	if _vaihe == "lahto":
 		r = 1.4 + s[0]

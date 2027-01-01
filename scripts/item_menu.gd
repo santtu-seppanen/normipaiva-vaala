@@ -1,6 +1,8 @@
 extends PanelContainer
 ## Esinevalikko (#29) ja muut lyhyet listat (lavan toiveet): lankkutaulu ja ruutupaperi (valinta_tyyli.gd). Nuolet, W/S tai
 ## rulla selaa, Enter, E tai klikkaus valitsee, Q peruuttaa. Rivejä ei numeroida; pitkä lista vierii valinnan mukana.
+## Hiiri: kun kohdistin on vapaana (sisätilat, kosketus, selain ilman lukitusta), rivi korostuu osoittamalla ja klikkaus
+## valitsee sen (_input). Kun hiiri on lukittu peliin, vasen nappi on toimintonappi (settings.gd) ja valitsee korostetun.
 ## open(items, title): items = [[id, nimi], ...]; lopuksi chosen(id) tai cancelled. Kolmas alkio false: rivi näkyy himmeänä,
 ## mutta sitä ei voi valita (nimi kertoo syyn).
 
@@ -12,6 +14,8 @@ const NAKYVIA := 9  # rivejä kerralla
 
 var _items: Array = []
 var _sel := 0
+var _alku := 0  # ensimmäinen näkyvä rivi
+var _rivit: Array[Label] = []  # näkyvät valittavat rivit; _rivit[k] on rivi _alku + k
 var _title: Label
 var _list: VBoxContainer
 var _help: Label
@@ -74,19 +78,34 @@ func _refresh() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
-	var alku := clampi(_sel - NAKYVIA / 2, 0, maxi(0, _items.size() - NAKYVIA))
-	var loppu := mini(alku + NAKYVIA, _items.size())
-	if alku > 0:
-		_lisaa("…  %d lisää ylempänä" % alku, false, Tyyli.HIMMEA)
-	for i in range(alku, loppu):
-		var l := _lisaa(_items[i][1], i == _sel, Tyyli.MUSTE if _onnistuu(i) else Tyyli.HIMMEA)
-		l.mouse_filter = Control.MOUSE_FILTER_STOP
-		l.mouse_entered.connect(func() -> void:
-			if i != _sel:
-				_liiku(i - _sel))
+	_rivit.clear()
+	_alku = clampi(_sel - NAKYVIA / 2, 0, maxi(0, _items.size() - NAKYVIA))
+	var loppu := mini(_alku + NAKYVIA, _items.size())
+	if _alku > 0:
+		_lisaa("…  %d lisää ylempänä" % _alku, false, Tyyli.HIMMEA)
+	for i in range(_alku, loppu):
+		_rivit.append(_lisaa(_items[i][1], i == _sel, Tyyli.MUSTE if _onnistuu(i) else Tyyli.HIMMEA))
 	if loppu < _items.size():
 		_lisaa("…  %d lisää alempana" % (_items.size() - loppu), false, Tyyli.HIMMEA)
 	_sovita.call_deferred()
+
+
+## Rivi hiiren kohdalla, -1 = ei riviä.
+func _rivi_kohdalla(event: InputEventMouse) -> int:
+	for k in _rivit.size():
+		if Rect2(Vector2.ZERO, _rivit[k].size).has_point(_rivit[k].make_input_local(event).position):
+			return _alku + k
+	return -1
+
+
+## Korostus hiirellä: vain tyyli vaihtuu. Rivejä ei rakenneta uusiksi eikä lista vieri, muuten klikkaus osuisi väärään riviin.
+func _korosta(i: int) -> void:
+	if i == _sel:
+		return
+	_sel = i
+	Sfx.nappi("liike")
+	for k in _rivit.size():
+		_rivit[k].add_theme_stylebox_override("normal", Tyyli.Rivi.new(_alku + k == _sel))
 
 
 ## Taulu sisällön kokoiseksi; pitkä lista nousee ylemmäs, ettei alareuna jää ruudun ulkopuolelle.
@@ -127,6 +146,17 @@ func _valitse() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or _items.is_empty() or Engine.get_process_frames() == _open_frame:
 		return
+	if event is InputEventMouse and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		var osuma := _rivi_kohdalla(event)
+		var klikkaus: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		if osuma >= 0 and (klikkaus or event is InputEventMouseMotion):
+			_korosta(osuma)
+		if klikkaus:
+			# Klikkaus ei saa jäädä myös toimintonapiksi (settings.gd): sama painallus tekisi kaksi asiaa tai listan ohi osunut valitsisi
+			get_viewport().set_input_as_handled()
+			if osuma >= 0:
+				_valitse()
+			return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_liiku(-1)

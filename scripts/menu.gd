@@ -608,7 +608,16 @@ func _settings(from: String) -> void:
 		Settings.set_v("view_distance", 0)
 		_settings(from))
 	g.add_child(weak)
-	_option(g, "Laatu", Settings.QUALITY, Settings.get_v("quality"), func(i: int) -> void: Settings.set_v("quality", i))
+	var laatu_note := _label("", 14, Color(0.8, 0.8, 0.8))
+	var laatu_vaihtui := func(i: int) -> void:
+		laatu_note.text = Settings.laatu_huomautus(i)
+		laatu_note.visible = laatu_note.text != ""
+	_option(g, "Laatu", Settings.QUALITY, Settings.get_v("quality"), func(i: int) -> void:
+		Settings.set_v("quality", i)
+		laatu_vaihtui.call(i))
+	laatu_vaihtui.call(Settings.get_v("quality"))
+	laatu_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	g.add_child(laatu_note)
 	_check(g, "Koko näyttö", "fullscreen")
 	_check(g, "Pystytahdistus (V-Sync)", "vsync")
 	_slider(g, "Renderöintiskaala", "render_scale", 0.5, 1.0, 0.05, "%d %%", 100.0)

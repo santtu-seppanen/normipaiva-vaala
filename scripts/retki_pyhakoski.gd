@@ -142,7 +142,7 @@ func _build() -> void:
 		"tasainen": [Rect2(-24, -4, 18, 9)], "tyhjat": [Rect2(-2.3, -2.6, 4.4, 4.9), Rect2(3.2, -1.4, 2.8, 2.6), Rect2(-22.5, -4.6, 15.0, 7.0)],
 		"metsa": {"n": 150, "osuudet": Vector3(0.7, 0.15, 0.15), "h": Vector2(9, 15), "pois": [Rect2(-24, -5.5, 48, 6)]},
 		"puut": [[-6.9, -2.2, 11.0, Forest.PINE], [7.6, -2.6, 10.0, Forest.PINE], [11.0, -3.6, 12.0, Forest.PINE], [-25.0, -3.0, 12.0, Forest.PINE], [15.0, 0.0, 9.0, Forest.BIRCH]],
-		"ruoho": 14.0, "ruoho_h": 0.1, "kukat": [["kakkara", Rect2(-8, -5, 16, 7), 40]], "kivet": 30, "varvut": 700})
+		"ruoho": 14.0, "ruoho_h": 0.1, "kukat": [["kakkara", Rect2(-8, -5, 16, 7), 40]], "kivet": 30})
 	E.voimalaitos(self, Vector3(4.0, -0.55, -26.0), 0.42)
 	for i in 5:
 		E.vaahto(self, Vector3(-3.0 + i * 3.2, -0.5, -22.6 + (i % 2) * 1.2), Vector2(7.0, 5.0), 0.75, -PI / 2.0, 1.2)

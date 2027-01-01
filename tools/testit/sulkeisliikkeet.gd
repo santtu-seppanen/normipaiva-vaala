@@ -9,6 +9,7 @@ extends Node3D
 const Looks := preload("res://scripts/looks.gd")
 const Sotilas := preload("res://scripts/sotilas.gd")
 const Pose := preload("res://scripts/pose.gd")
+const Asento := preload("res://tools/testit/asento.gd")
 const Sulkeis := preload("res://scripts/sulkeis.gd")
 
 const VARTALOT := {
@@ -530,13 +531,13 @@ func _lapi(asento: String, raja: float) -> void:
 		if not mi is MeshInstance3D:
 			continue
 		var inv: Transform3D = (kiv.transform * (mi as MeshInstance3D).transform).affine_inverse()
+		var palat := Asento.palat((mi as MeshInstance3D).mesh)  # osat omina umpikappaleinaan: koko aseen laatikko olisi liian iso
+		var ylos := (inv.basis * Vector3.UP).normalized()
 		var bb: AABB = (mi as MeshInstance3D).mesh.get_aabb()
 		for p in pts:
 			var q := inv * p
 			if bb.has_point(q):
-				var d0 := q - bb.position
-				var d1 := bb.end - q
-				var sy := minf(minf(minf(d0.x, d1.x), minf(d0.y, d1.y)), minf(d0.z, d1.z))
+				var sy := Asento.syvyys_verkossa(palat, q, ylos, 0.0)
 				if sy > syvin:
 					syvin = sy
 					kohta = p

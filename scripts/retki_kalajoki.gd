@@ -8,6 +8,7 @@ extends Node3D
 ## Paikallinen -Z = meri (takana), +Z = polku ja kamera. Järjestäjä katsoo +Z:aan. Ei istuvia hahmoja.
 
 const B := preload("res://scripts/build.gd")
+const Mankka := preload("res://scripts/mankka.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Walker := preload("res://scripts/player_walker.gd")
@@ -309,16 +310,7 @@ func _purjevene(p: Vector3, k: float, vari := Color(0.96, 0.95, 0.92)) -> void:
 ## Mankka pyyhkeen päässä: kaiuttimet, kasettipesä, asteikko, kahva ja antenni.
 func _mankka(p: Vector3, yaw: float) -> void:
 	var n := E.juuri(self, "Mankka", p, yaw)
-	S.osa(n, S.pehmuste(Vector3(0.56, 0.24, 0.14), 0.016), Vector3(0, 0.12, 0), K.emali(Color(0.5, 0.51, 0.54)))
-	for s: float in [-1.0, 1.0]:
-		S.osa(n, B.cyl(0.085, 0.085, 0.006, 28), Vector3(s * 0.18, 0.11, 0.071), Ravintola.musta(0.9), Vector3(90, 0, 0))
-		S.osa(n, B.cyl(0.026, 0.034, 0.008, 18), Vector3(s * 0.18, 0.11, 0.076), K.rosteri(), Vector3(90, 0, 0))
-		K.putki(n, Vector3(s * 0.23, 0.23, 0), Vector3(s * 0.23, 0.3, 0), 0.008, K.kromi(), 8)
-	K.putki(n, Vector3(-0.23, 0.3, 0), Vector3(0.23, 0.3, 0), 0.01, Ravintola.musta(0.5), 8)
-	B.mesh(n, B.boxm(Vector3(0.15, 0.085, 0.006)), Vector3(0, 0.085, 0.071), Color(0.13, 0.13, 0.14))
-	B.mesh(n, B.boxm(Vector3(0.1, 0.04, 0.004)), Vector3(0, 0.09, 0.075), Color(0.88, 0.85, 0.75))
-	B.mesh(n, B.boxm(Vector3(0.18, 0.026, 0.004)), Vector3(0, 0.195, 0.071), Color(0.86, 0.76, 0.45))
-	K.putki(n, Vector3(0.24, 0.24, -0.04), Vector3(0.48, 0.72, -0.06), 0.004, K.kromi(), 6)
+	n.add_child(Mankka.mankka())
 
 
 ## Rantaväki kentän takalaidalla (katsoo +Z:aan, peliä). juhla = vain juhannuksena.
@@ -447,8 +439,9 @@ func _build() -> void:
 		vahdit.append(Looks.make(self, l))
 	_vahdit_paikoilleen()
 	_katsoja(Vector3(-3.3, 0, -4.1), 0.2, {"model": "female", "shirt": Color(0.95, 0.96, 0.98), "pants": Color(0.2, 0.45, 0.7), "hair": "Hair_Long", "hair_color": Color(0.82, 0.66, 0.38), "height": 1.68}, false)
-	_katsoja(Vector3(2.6, 0, -4.2), -0.15, {"shirt": Color(0.2, 0.55, 0.5), "pants": Color(0.85, 0.78, 0.6), "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.3, 0.28), "height": 1.8, "belly": 0.6}, false)
-	_katsoja(Vector3(3.45, 0, -4.0), -0.35, {"model": "female", "shirt": Color(0.9, 0.45, 0.55), "pants": Color(0.95, 0.95, 0.95), "hair": "Hair_Buns", "hair_color": Color(0.4, 0.22, 0.12), "height": 1.64}, false)
+	# Kyltin reuna on x = 2,44:ssä: tuulettava käsi yltää 0,37 m sivulle, joten lähin katsoja seisoo sitä kauempana.
+	_katsoja(Vector3(2.95, 0, -4.2), -0.15, {"shirt": Color(0.2, 0.55, 0.5), "pants": Color(0.85, 0.78, 0.6), "hair": "Hair_Buzzed", "hair_color": Color(0.35, 0.3, 0.28), "height": 1.8, "belly": 0.6}, false)
+	_katsoja(Vector3(3.8, 0, -4.0), -0.35, {"model": "female", "shirt": Color(0.9, 0.45, 0.55), "pants": Color(0.95, 0.95, 0.95), "hair": "Hair_Buns", "hair_color": Color(0.4, 0.22, 0.12), "height": 1.64}, false)
 	_katsoja(Vector3(-5.2, 0, -4.0), 0.4, {"shirt": Color(0.85, 0.84, 0.78), "pants": Color(0.16, 0.2, 0.3), "hair": "Hair_SimpleParted", "hair_color": Color(0.5, 0.36, 0.2), "height": 1.84}, true)
 	_katsoja(Vector3(-4.35, 0, -4.05), 0.25, {"model": "female", "shirt": Color(0.3, 0.42, 0.75), "pants": Color(0.9, 0.86, 0.74), "hair": "Hair_Long", "hair_color": Color(0.36, 0.2, 0.1), "height": 1.7}, true)
 	_katsoja(Vector3(5.6, 0, -4.0), -0.45, {"shirt": Color(0.82, 0.2, 0.15), "pants": Color(0.3, 0.32, 0.36), "hair": "Hair_Long", "hair_color": Color(0.7, 0.56, 0.32), "height": 1.79, "belly": 0.4}, true)

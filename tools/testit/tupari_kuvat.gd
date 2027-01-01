@@ -30,6 +30,11 @@ var _aurinko: DirectionalLight3D
 var siitari_int: Node3D  # porukka_tuparit.gd _laulaja lukee pelistä
 
 
+## Karaokepelin sijainen: porukka_tuparit.gd kertoo laulu_game.gd:lle, kenen vuoro on.
+class LauluPeli extends Node:
+	var laulu: Node
+
+
 func _ok(e: bool, m: String) -> void:
 	print(("TUPARI OK " if e else "TESTI VIKA ") + m)
 	_viat += 0 if e else 1
@@ -146,11 +151,19 @@ func _siitari() -> void:
 	var o := Osa.new()
 	o.game = self
 	siitari_int = si
+	var lp := LauluPeli.new()
+	lp.laulu = load("res://scripts/laulu_game.gd").new()
+	o.peli = lp
 	for r: String in ["Suo on hiljaa", "Väylä oli pitkä ja pallo ojaan"]:
 		o._laulaja(r)
+		# Karaoken suu liikkuu säkeistön laulajilla, ei aina pelaajalla (laulu_game.gd vuorossa).
+		var kuka: Node3D = si.lavalla[0] if r.begins_with("Väylä") else si.lavalla[1]
+		_ok(lp.laulu._laulavat() == [kuka], "suu liikkuu oikealla laulajalla: %s" % r)
 		for q in 20:
 			await get_tree().process_frame
 		await _kuva("tk_lava_" + r.substr(0, 3))
+	lp.laulu.free()
+	lp.free()
 	for c: Node3D in si.lavalla:
 		_ok(Asento.solids(c, si) == 0, "lavalla ilman läpimenoja")
 

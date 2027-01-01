@@ -66,7 +66,12 @@ func run() -> void:
 	for px: float in [-5.5, 5.0]:
 		f._p.position.x = px - 0.9
 		f._j.position.x = px + 0.9
-		await _ruudut(60)
+		for i in 60:  # kestot ja kello täynnä: hitaalla koneella ottelu ratkesi ennen mittausta, ja mitattiin väärää paikkaa
+			f._p.hp = f._p.max_hp
+			f._j.hp = f._j.max_hp
+			f._time = 60.0
+			await get_tree().process_frame
+		_ok(f._phase == "fight", "ottelu on kesken, kun mitataan (vaihe %s)" % f._phase)
 		var lapi: int = Asento.solids(f._p.body, vl, 3.0)
 		_ok(lapi == 0, "pelaaja ei ole maassa eikä esineissä kohdassa x %.1f (%d)" % [px, lapi])
 		n += 1

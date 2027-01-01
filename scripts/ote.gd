@@ -282,11 +282,12 @@ static func kasi(g: Dictionary, p: Vector3, akseli: Vector3, sisaan: Vector3, so
 ## sormet = suunta kyynärpäästä poispäin, vihje = kyynärpään paikka. Kutsu joka ruutu; irrota: clear_ik ja clear_grip.
 static func tartu(ch: Node3D, lr: String, sade: float, p: Vector3, akseli: Vector3, sisaan: Vector3, sormet: Vector3, vihje: Vector3,
 		opts := {"oblique": 0.12}) -> void:
-	var avain := "tanko_ote%s_%d" % [lr, roundi(sade * 10000.0)]
+	var avain := tartu_avain(lr, sade, opts)
 	if not ch.has_meta(avain):
 		opts = opts.merged({"sivuava": true})
 		ch.set_meta(avain, solve(ch, lr, sade, opts, fit(ch, lr, sade, opts)))
 	var g: Dictionary = ch.get_meta(avain)
+	ch.set_meta("tanko_ote%s_%d" % [lr, roundi(sade * 10000.0)], g)
 	if g.is_empty():
 		return
 	if not ch.has_grip(lr):
@@ -294,6 +295,17 @@ static func tartu(ch: Node3D, lr: String, sade: float, p: Vector3, akseli: Vecto
 	var k := kasi(g, p, akseli, sisaan, sormet)
 	ch.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, k.origin, vihje)
 	ch.set_ik_orient("arm" + lr, k.basis, 1.0)
+
+
+## Tällä säteellä viimeksi tartuttu ote (sama sanakirja kuin solve antoi; tyhjä, jos ei ole tartuttu). Kutsu tartun jälkeen.
+static func tartuttu(ch: Node3D, lr: String, sade: float) -> Dictionary:
+	return ch.get_meta("tanko_ote%s_%d" % [lr, roundi(sade * 10000.0)], {})
+
+
+## Metatiedon avain, johon tartu tallettaa sovitetun otteen (sama säde eri vinoudella on eri ote). Nimessä ei saa olla miinusta:
+## metatiedon nimi on tunniste, ja set_meta hylkää muut.
+static func tartu_avain(lr: String, sade: float, opts := {}) -> String:
+	return ("tanko_ote%s_%d_%d" % [lr, roundi(sade * 10000.0), roundi(float(opts.get("oblique", 0.12)) * 100.0)]).replace("-", "m")
 
 
 ## Sormien koukistus osittain: rots (solve) painolla w lepoasennosta (suorat sormet) kohti täyttä otetta; peukalon paino

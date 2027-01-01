@@ -16,6 +16,8 @@ const MIC := Vector3(0.0, 0.0, 0.05)  # laulajan paikka (CENTER + MIC), kasvot +
 const AUDIENCE := [Vector3(-1.15, 0, 1.05), Vector3(1.15, 0, 1.05)]  # vasen (kaveri) ja oikea (nainen) jakkara
 const TV := Vector3(-1.25, 0.0, -0.55)
 const STOOL_H := 0.475
+const MIKKI_H := 1.52
+const TV_KIERTO := 0.22  # televisio kääntyy kohti laulajaa ja kameraa
 ## Säkeistön rivien melodiat (puolisävelinä G3:sta, kuten karaoke_game.gd SONG).
 const MELODY := [[4, 4, 5, 7, 7, 9, 7, 5], [4, 5, 7, 5, 4, 2, 4, 0], [7, 7, 9, 7, 11, 9, 7, 5], [4, 5, 7, 9, 7, 5, 4, 0]]
 
@@ -78,33 +80,27 @@ func _exit_tree() -> void:
 
 func _build() -> void:
 	_hall = Room.hall(anchor, style, sun)
-	# Mikrofoniteline: jalka, putki ja mikrofoni suun korkeudella laulajan edessä.
+	Room.iltavalot(_hall)
+	# Mikrofoniteline suun korkeudella laulajan edessä ja karaoketelevisio, jonka soittimeen mikin johto menee.
 	var m := CENTER + MIC + Vector3(0, 0, 0.38)
-	B.mesh(_hall, B.cyl(0.14, 0.16, 0.025, 16), m + Vector3(0, 0.012, 0), Color(0.1, 0.1, 0.11))
-	B.mesh(_hall, B.cyl(0.012, 0.012, 1.42, 8), m + Vector3(0, 0.71, 0), Color(0.6, 0.6, 0.64))
-	B.mesh(_hall, B.cyl(0.024, 0.017, 0.13, 12), m + Vector3(0, 1.47, -0.05), Color(0.12, 0.12, 0.13), Vector3(-0.6, 0, 0))
-	B.mesh(_hall, B.sphere(0.032, 12), m + Vector3(0, 1.52, -0.1), Color(0.55, 0.55, 0.58))
-	# Putkitelkkari tasolla, ruudulla sininen karaoketausta ja nykyinen rivi.
 	var tv := CENTER + TV
-	B.mesh(_hall, B.boxm(Vector3(0.9, 0.5, 0.45)), tv + Vector3(0, 0.25, 0), Room.WOOD.darkened(0.2))
-	B.mesh(_hall, B.boxm(Vector3(0.72, 0.56, 0.5)), tv + Vector3(0, 0.78, 0), Color(0.16, 0.16, 0.17))
-	var scr := B.mesh(_hall, B.boxm(Vector3(0.6, 0.44, 0.01)), tv + Vector3(0, 0.79, 0.255), Color(0.1, 0.2, 0.7))
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.1, 0.2, 0.7)
-	sm.emission_enabled = true
-	sm.emission = Color(0.1, 0.25, 0.85)
-	sm.emission_energy_multiplier = 1.4
-	scr.material_override = sm
+	var teline := Room.mikki(MIKKI_H, tv + Vector3(0.40, 0.005, -0.10) - m)
+	teline.position = m
+	_hall.add_child(teline)
+	var telkkari := Room.karaoketelevisio()
+	telkkari.position = tv
+	telkkari.rotation.y = TV_KIERTO
+	_hall.add_child(telkkari)
 	_tv_text = Label3D.new()
-	_tv_text.font_size = 40
+	_tv_text.font_size = 54
 	_tv_text.pixel_size = 0.0011
-	_tv_text.width = 520
+	_tv_text.width = 440
 	_tv_text.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_tv_text.modulate = Color(1, 1, 0.85)
 	_tv_text.outline_size = 6
 	_tv_text.text = "KARAOKE"
-	_tv_text.position = tv + Vector3(0, 0.79, 0.262)
-	_hall.add_child(_tv_text)
+	_tv_text.position = Room.RUUTU
+	telkkari.add_child(_tv_text)
 	var tvl := OmniLight3D.new()
 	tvl.light_color = Color(0.35, 0.5, 1.0)
 	tvl.light_energy = 0.8
@@ -119,11 +115,7 @@ func _build() -> void:
 	_hall.add_child(spot)
 	for a: Vector3 in AUDIENCE:
 		var p := CENTER + a
-		B.mesh(_hall, B.cyl(0.19, 0.19, 0.05, 16), p + Vector3(0, STOOL_H - 0.025, 0), Room.WOOD.lightened(0.1))
-		for k in 3:
-			var ang := TAU * k / 3.0
-			B.mesh(_hall, B.cyl(0.018, 0.022, STOOL_H - 0.05, 6), p + Vector3(cos(ang) * 0.13, (STOOL_H - 0.05) / 2.0,
-				sin(ang) * 0.13), Room.WOOD.darkened(0.2))
+		Room.jakkara(_hall, p, STOOL_H)
 	_cam = Room.camera(_hall)
 	_frame_cam()
 	_cam.current = true

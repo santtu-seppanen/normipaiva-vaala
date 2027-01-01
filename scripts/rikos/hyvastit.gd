@@ -186,15 +186,6 @@ static func reppu(parent: Node3D) -> Node3D:
 	return r
 
 
-## Pahvimuki: valkoinen, ruskea raita ja muovikansi. Origo mukin puolivälissä.
-static func _muki() -> Node3D:
-	var m := Node3D.new()
-	B.mesh(m, B.cyl(0.04, 0.032, 0.1, 10), Vector3(0, 0.0, 0), Color(0.96, 0.95, 0.92))
-	B.mesh(m, B.cyl(0.039, 0.037, 0.025, 10), Vector3(0, 0.01, 0), Color(0.55, 0.33, 0.18))
-	B.mesh(m, B.cyl(0.043, 0.043, 0.012, 10), Vector3(0, 0.056, 0), Color(0.85, 0.85, 0.82))
-	return m
-
-
 func _nayta_tavarat() -> void:
 	if _v.is_empty():
 		return
@@ -203,7 +194,7 @@ func _nayta_tavarat() -> void:
 	var kahvit: bool = kahvi_annettu_day == game.day and _loppu == ""  # juotu, kun hyvästit on sanottu
 	for ch: Node3D in [_v.tiina, _v.jussi]:
 		if kahvit and not ch.has_grip("_r"):
-			Ote.hold(ch, "_r", _muki(), 0.036, Vector3.ZERO, {"pysty": 1.0})
+			Ote.hold(ch, "_r", (load("res://scripts/pihaesineet.gd") as GDScript).pahvimuki(), 0.036, Vector3.ZERO, {"pysty": 1.0})
 		elif not kahvit and ch.has_grip("_r"):
 			var m := Ote.release(ch, "_r")
 			if m != null:

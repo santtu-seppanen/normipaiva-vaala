@@ -10,6 +10,7 @@ const DrunkWobble := preload("res://scripts/drunk_wobble.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Alusta := preload("res://scripts/alusta.gd")
 const Askelma := preload("res://scripts/askelma.gd")
+const Kahluu := preload("res://scripts/kahluu.gd")
 
 const WALK := 2.3
 const RUN := 5.4
@@ -26,6 +27,7 @@ var surface := "asphalt"
 ## Alusta ilman world-kenttää (main.gd: mökki ja Vaala): func(kävelijä) -> alustan nimi. Kysytään askeleella ja joka puoli sekuntia.
 var alusta_fn := Callable()
 var _alusta_t := 0.0
+var kahluu: Kahluu  # vyötäröä syvemmälle ei pääse (main.gd asettaa; null = ei rajaa)
 var speed := 0.0
 var _strafe := 0.0  # sivuttaisvauhti (hiiriohjauksen A/D)
 ## Kestävyys: juoksu kuluttaa, kävely ja seisominen palauttavat. Tyhjänä ei voi juosta ennen kuin palautuu.
@@ -75,7 +77,7 @@ var _cam_ready := false
 var _stun := 0.0
 var _push := Vector3.ZERO
 var _bag: Node3D
-var _kanister: Node3D
+var _kanister: Node3D  # Kaisuan dieselkanisteri vasemmassa kädessä (kaisua.gd, malli ja ote kanto.gd)
 var _step_t := 0.0
 var _nousu := 0.0  # reunan yli astuttu korkeus (askelma.gd), jonka hahmo vielä nousee näkyvissä
 var _kiilassa := 0.0  # s rinteen ja seinän välissä ilman lattiaa ja putoamatta (V-687)
@@ -94,15 +96,6 @@ func _ready() -> void:
 	_bag.add_to_group("kehys")  # siirtyy kartan kehyksen mukana (main.gd _on_kehys_siirtyi)
 	_body.add_child(_bag)
 	_bag.visible = false
-	# Pontikkakanisteri vasemmassa kädessä.
-	var can := Node3D.new()
-	# Roikkuu vasemmalla kyljellä käden alla (hahmon juuressa, ei käden luussa: pysyy pystyssä).
-	B.mesh(can, B.boxm(Vector3(0.12, 0.32, 0.26)), Vector3.ZERO, Color(0.92, 0.92, 0.88))
-	B.mesh(can, B.boxm(Vector3(0.04, 0.05, 0.12)), Vector3(0, 0.18, -0.04), Color(0.85, 0.15, 0.1))
-	can.position = Vector3(-0.34, 0.6, 0.0)
-	add_child(can)
-	_kanister = can
-	can.visible = false
 	_cam = Camera3D.new()
 	_cam.fov = 70.0
 	_cam.far = 900.0
@@ -131,8 +124,8 @@ func set_carrying(carrying: bool) -> void:
 	_bag.visible = carrying
 
 
-## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet. Olalla kannettava kuorma
-## (Kallen säkki, #162) toiseen luuhun: bone ja offset (Character.attach).
+## Kädessä kannettava esine (huussin sanko, halkosyli, kahvikuppi); null = tyhjät kädet. Kallen säkki ja
+## tynnyri (#162) {"kanto": laji}: olalle ja selkään (kalle_kuorma.gd).
 var _held: Node3D
 var _kanto := false  # _held on kanto.gd:n otteessa
 
@@ -144,13 +137,14 @@ func tyonna(aisa: Transform3D) -> void:
 
 func tyonto_irti() -> void:
 	Kanto.irti(_body)
+	_kanisteri_ote()
 
 
 
 ## grip: sylinterin muotoinen esine (tölkki, kuppi) otetaan sormilla kiinni (scripts/ote.gd): {"r": säde, "at": esineen
 ## akselin kohta kämmenen keskelle, "opts": Ote.hold-optiot}. Tyhjä = vanha kiinnitys luuhun (bone, offset) ilman otetta.
 ## {"kanto": laji} = sanko tai halkosyli molempien käsien IK:lla (scripts/kanto.gd).
-func set_held(node: Node3D, grip := {}, bone := "hand_r", offset := Vector3(0, -0.05, 0)) -> void:
+func set_held(node: Node3D, grip := {}) -> void:
 	if _held != null:
 		if _kanto:
 			Kanto.irti(_body)
@@ -160,13 +154,14 @@ func set_held(node: Node3D, grip := {}, bone := "hand_r", offset := Vector3(0, -
 		if is_instance_valid(_held):
 			_held.queue_free()
 		_held = null
+		_kanisteri_ote()
 	if node != null:
 		if grip.has("kanto"):
 			_kanto = true
 			_held = node
 			Kanto.ota(_body, grip.kanto, node)
 		elif grip.is_empty():
-			_held = _body.attach(bone, node, offset)
+			_held = _body.attach("hand_r", node, Vector3(0, -0.05, 0))
 		else:
 			_held = Ote.hold(_body, "_r", node, float(grip.r), grip.get("at", Vector3.ZERO), grip.get("opts", {"pysty": 1.0}))
 
@@ -194,7 +189,22 @@ func sit(on: bool, root := Vector3.ZERO, yaw := 0.0, cam_yaw := 0.0) -> void:
 
 
 func set_kanister(on: bool) -> void:
-	_kanister.visible = on
+	if on == (_kanister != null):
+		return
+	if on:
+		_kanister = Kanto.kanisteri()
+		Kanto.ota(_body, "kanisteri", _kanister)
+	else:
+		_kanister.queue_free()
+		_kanister = null
+		Kanto.irti(_body, ["_l"])
+
+
+## Vasen käsi takaisin kanisterin kahvaan, kun toinen esine tai leikkurin aisa on vapauttanut molemmat kädet.
+func _kanisteri_ote() -> void:
+	if _kanister != null:
+		_kanister.get_parent().remove_child(_kanister)
+		Kanto.ota(_body, "kanisteri", _kanister)
 
 
 func is_stunned() -> bool:
@@ -266,6 +276,8 @@ func _physics_process(delta: float) -> void:
 		_update_camera(delta)
 		return
 
+	if kahluu != null and controls_enabled:
+		kahluu.paivita(delta)
 	var throttle := 0.0
 	var steer := 0.0
 	var strafe := 0.0
@@ -293,6 +305,8 @@ func _physics_process(delta: float) -> void:
 		want *= 0.6  # peruutuskävely
 	if hurt:
 		want *= hurt_speed  # ontuu
+	if kahluu != null:
+		want *= kahluu.hidastus()
 	if drunk > DRUNK_LURCH:
 		want = minf(want, DRUNK_JOG)  # kännissä ei juosta, hölkätään
 	speed = move_toward(speed, want, 12.0 * delta)
@@ -314,6 +328,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_ilmassa += delta
 		velocity.y -= GRAVITY * delta
+	if kahluu != null and controls_enabled and is_on_floor():
+		velocity = kahluu.rajaa(velocity)
 	var liike := Vector3(velocity.x, 0, velocity.z)
 	move_and_slide()
 	# Jyrkän rinteen ja seinän väliin kiilautunut ei ole lattialla eikä putoa: ilman tätä putoamisvauhti kasvaa paikallaan,

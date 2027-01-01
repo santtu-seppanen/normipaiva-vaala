@@ -39,7 +39,6 @@ const EYE := Vector3(0.0, 1.0, -0.9)
 const LAHO := Color(0.42, 0.41, 0.36)  # harmaantunut, laho
 const FRESH := Color(0.78, 0.74, 0.5)  # painekyllästetty, vihertävä
 const NAIL := Color(0.62, 0.62, 0.64)
-const STEEL := Color(0.3, 0.31, 0.34)
 const KAHVA_R := 0.017  # vasaran kahvan säde ja ottokohta
 const KAHVA_AT := Vector3(0, 0.075, 0)
 const RAUTA_R := 0.012  # sorkkaraudan varsi; oikean ja vasemman käden ottokohdat varrella
@@ -242,15 +241,12 @@ func _start() -> void:
 func _build_hammer() -> void:
 	_hammer = Tyokalut.vasara()
 	add_child(_hammer)  # pelin kehyksessä: lyöntipinta osuu oikeasti naulan kantaan (_pose_hammer)
-	# Sorkkarauta: punainen kuusikulmainen varsi, kaareva kynsipää ja taltta.
+	# Sorkkarauta: punainen kuusikulmainen varsi, kaareva kynsipää (+Z) ja taltta.
 	_bar = Node3D.new()
 	add_child(_bar)  # pelin kehyksessä: kynsi laudan reunan alla, varsi pelaajaan päin (_pose_bar)
-	B.mesh(_bar, B.cyl(0.012, 0.012, 0.5, 6), Vector3(0, 0.22, 0), Color(0.75, 0.12, 0.1))
-	B.mesh(_bar, B.cyl(0.011, 0.008, 0.07, 6), Vector3(0.0, 0.49, 0.02), STEEL, Vector3(35, 0, 0))
-	B.mesh(_bar, B.cyl(0.010, 0.006, 0.06, 6), Vector3(0.0, 0.52, 0.06), STEEL, Vector3(80, 0, 0))
-	for side in [-1.0, 1.0]:
-		B.mesh(_bar, B.boxm(Vector3(0.007, 0.004, 0.03)), Vector3(side * 0.005, 0.522, 0.092), STEEL.lightened(0.3))
-	B.mesh(_bar, B.boxm(Vector3(0.022, 0.03, 0.006)), Vector3(0, -0.04, 0), STEEL.lightened(0.2))  # taltta
+	var rauta := preload("res://scripts/omat_tyokalut.gd").sorkkarauta(RAUTA_R)
+	rauta.rotation.y = PI
+	_bar.add_child(rauta)
 	_bar.visible = false
 	_pose_hammer(0.16)
 	_pose_bar(0.0)
@@ -403,7 +399,7 @@ func _pose_bar(s: float) -> void:
 	var y := -varsi  # varren +Y osoittaa kynteen
 	var z := (-taakse - y * (-taakse).dot(y)).normalized()  # kynsi kaartuu +Z:aan: laudan alle, pelaajasta poispäin
 	var b := Basis(y.cross(z), y, z)
-	_bar.transform = Transform3D(b, _rauta_at - b * Vector3(0, 0.522, 0.1))
+	_bar.transform = Transform3D(b, _rauta_at - b * Vector3(0, 0.506, 0.104))
 
 
 ## Puunlastuja ja pölyä iskukohdasta (pelin kehyksessä).

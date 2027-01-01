@@ -146,9 +146,14 @@ func _blob(parent: Node3D, size: Vector2, z: float) -> void:
 	parent.add_child(mi)
 
 
+## OpenGL (selain) lisää varjostavan valon kuvaan sRGB-arvona, jolloin sama energia näkyy noin nelinkertaisena ja vaaleat pinnat palavat
+## puhki. Kerroin on sovitettu varjottomaan lamppuun, joka lasketaan oikein (minihuoneet_kuvat, olohuone_lettu).
+const VARJOVALO_GL := 0.25
+
+
 ## Kattolamppu 0..1 (0 = pimeä halli: vain ovenrako, ULOS-valo ja pelaajan ympäristö).
 func set_lit(v: float) -> void:
-	_ceiling.light_energy = 2.6 * v
+	_ceiling.light_energy = 2.6 * v * (VARJOVALO_GL if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0)
 	_ceiling_ch.light_energy = 2.6 * v
 	_bulb_mat.emission_energy_multiplier = 0.2 + 5.0 * v
 	_env.ambient_light_energy = 0.5 * v

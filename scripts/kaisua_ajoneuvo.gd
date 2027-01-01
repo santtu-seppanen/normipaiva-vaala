@@ -14,6 +14,8 @@ const Looks := preload("res://scripts/looks.gd")
 const Koneet := preload("res://scripts/kaisua_koneet.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const Pose := preload("res://scripts/pose.gd")
+const Ote := preload("res://scripts/ote.gd")
 const Contact := preload("res://scripts/contact.gd")
 
 const GRAVITY := 20.0
@@ -234,27 +236,30 @@ static func kuski(parent: Node3D, kind: String, look: Dictionary, cap := true) -
 	drv.play("Driving", 0.0)
 	drv.anim.advance(0.01)
 	var seat: Vector3 = Koneet.C_SEAT if kind == "puimuri" else Koneet.T_SEAT
-	drv.position = seat + Vector3(0, 0.08, 0.04) - drv.bone_position("pelvis")
+	drv.position = seat + Vector3(0, 0.095 if kind == "puimuri" else 0.08, 0.04) - drv.bone_position("pelvis")  # pakara painuu 1–2 cm pehmusteeseen
 	# Jalat IK:lla: traktorissa astinlaudoille vaihteistokotelon sivuille (kotelo on istuimen edessä keskellä),
 	# puimurissa tasanteelle ohjausakselin molemmin puolin. Polvet eteen ja hieman ulos, jalkapohja Drivingin asennossa.
 	var inv := drv.transform.affine_inverse()
-	for side in ["_l", "_r"]:
+	var pohja: float = Pose.FOOT_H + float(drv.shoe_sole) + 0.004  # nilkan korkeus, kun kengänpohja on lattiassa
+	for side: String in ["_l", "_r"]:
 		var sx := signf(drv.bone_position("thigh" + side).x)
-		# Jalkapohjat astinlaudan urien päällä (nilkka 14 cm laudan yllä, pohja n. 1 cm urien yllä; traktorissa varpaat kuormaimen tornien
-		# sisäpuolella), puimurissa tasanteella.
-		var foot := Vector3(sx * 0.36, Koneet.T_PLATE_Y + 0.14, -0.13) if kind == "traktori" else Vector3(sx * 0.2, 2.44, -0.98)
+		# Jalkapohjat astinlaudan urien päällä (1,2 cm; traktorissa varpaat kuormaimen tornien sisäpuolella), puimurissa tasanteella.
+		var foot := Vector3(sx * 0.36, Koneet.T_PLATE_Y + 0.012 + pohja, -0.13) if kind == "traktori" else Vector3(sx * 0.2, Koneet.C_DECK_Y + pohja, -0.98)
 		var knee := foot + Vector3(sx * 0.25, 0.6, -0.5)
 		var fb := Contact.foot_basis(drv, side, false)
 		drv.set_ik("leg" + side, "thigh" + side, "calf" + side, "foot" + side, inv * foot, inv * knee)
 		drv.set_ik_orient("leg" + side, fb, 1.0)
-		# Kädet ratille "kymmentä vaille kaksi": otteet kehällä ratin tasossa (traktori ja puimuri eri korkeudella),
-		# kyynärpäät alas ja sivulle. Driving-animaation kädet ovat traktorin ratin kohdalla, puimurin ratti on alempana.
-		var ax := signf(drv.bone_position("upperarm" + side).x)
-		var wc: Vector3 = Koneet.T_WHEEL if kind == "traktori" else Koneet.C_WHEEL
-		var tilt: float = Koneet.T_WHEEL_TILT if kind == "traktori" else Koneet.C_WHEEL_TILT
-		var grip := wc + Basis(Vector3.RIGHT, tilt) * Vector3(ax * 0.165, 0.0, -0.09)
-		var elbow := grip + Vector3(ax * 0.3, -0.35, 0.3)
-		drv.set_ik("arm" + side, "upperarm" + side, "lowerarm" + side, "hand" + side, inv * grip, inv * elbow)
+		# Kädet ratin yläosaan, vajaa 50° vaakatason yläpuolelle (alempana ranteet vääntyvät 10–20° yli rajan tai kyynärpäät nousevat
+		# siiviksi): sormet kehän ympäri (Ote.tartu), kämmen painaa ulkoa napaa kohti ja eteen,
+		# kyynärpäät alas ja sivulle. Kehän keskisäde 0,185 m ja paksuus 3 cm (kaisua_koneet.gd _rim).
+		var taso := Basis(Vector3.RIGHT, Koneet.T_WHEEL_TILT if kind == "traktori" else Koneet.C_WHEEL_TILT)
+		var akseli := taso * Vector3.UP
+		var hx := signf(drv.bone_position("upperarm" + side).x)
+		var ulos := taso * Vector3(hx * cos(0.85), 0.0, -sin(0.85))
+		var ote: Vector3 = (Koneet.T_WHEEL if kind == "traktori" else Koneet.C_WHEEL) + ulos * 0.185
+		var olka: Vector3 = drv.transform * drv.bone_position("upperarm" + side)
+		var kyynar := (olka + ote) / 2.0 + Vector3(hx * 0.2, -0.25, 0.05)
+		Ote.tartu(drv, side, 0.015, inv * ote, inv.basis * akseli.cross(ulos), inv.basis * (-ulos * 0.8 - akseli * 0.6), inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar)
 	return drv
 
 
@@ -394,6 +399,8 @@ func _animate(delta: float, throttle: float) -> void:
 			_model.rear_spin[i].rotation.x -= dist / 0.42
 		if working:
 			_model.reel.rotation.x -= delta * 2.2
+			for lapa: Node3D in _model.bats:  # ohjattu kela: piikit osoittavat aina alas
+				lapa.rotation.x = -_model.reel.rotation.x
 			_model.auger.rotation.x -= delta * 7.0
 		(_model.grain as MeshInstance3D).scale.y = maxf(0.01, tank / TANK_MAX * 0.75)
 		(_model.grain as MeshInstance3D).position.y = 2.96 + (_model.grain as MeshInstance3D).scale.y * 0.5
@@ -569,6 +576,8 @@ func hitch(id: String, node: Node3D, parts: Dictionary) -> void:
 	implement = node
 	implement_id = id
 	implement_parts = parts
+	if parts.has("tuki"):
+		(parts.tuki as Node3D).position.y = 0.34  # seisontatuki ylös
 	_lift = 1.0
 	if Koneet.IMPLEMENTS[id].mount == "nostin":
 		var keep := node.global_transform
@@ -584,6 +593,8 @@ func unhitch(parent: Node3D) -> Node3D:
 	if node == null:
 		return null
 	set_working(false)
+	if implement_parts.has("tuki"):
+		(implement_parts.tuki as Node3D).position.y = 0.0
 	if Koneet.IMPLEMENTS[implement_id].mount == "nostin":
 		var keep := node.global_transform
 		_visual.remove_child(node)
@@ -591,6 +602,9 @@ func unhitch(parent: Node3D) -> Node3D:
 		node.global_transform = keep
 		var y := node.global_transform.basis.get_euler().y
 		node.global_rotation = Vector3(0, y, 0)
+		Koneet.Tyokoneet.nosta(_model.nostin, 0.0, 0.36, Vector3.ZERO)
+		if implement_parts.has("akseli"):
+			Koneet.Karhotin.akselin_asento(implement_parts, Koneet.Karhotin.AKSELI_PARKISSA)
 	_settle(node)
 	implement = null
 	implement_id = ""
@@ -620,20 +634,24 @@ func hitch_point() -> Vector3:
 	return _visual.to_global(Koneet.T_HITCH)
 
 
+const SYVYYS := {"aura": 0.18, "aes": 0.06, "kylvokone": 0.045}  # työsyvyys + 2 cm kytkennän väli
+
+
 func _update_implement(delta: float) -> void:
 	if implement == null:
 		return
 	var info: Dictionary = Koneet.IMPLEMENTS[implement_id]
 	_lift = move_toward(_lift, 0.0 if working else 1.0, 1.5 * delta)
 	if info.mount == "nostin":
-		# Aura painuu töissä vannasten syvyydelle (18 cm), muut koneet maan pintaan.
-		var sink := 0.18 if implement_id == "aura" else 0.0
+		# Aura, äes ja kylvökone painuvat töissä vannasten tai piikkien syvyydelle, muut koneet maan pintaan.
+		var sink: float = SYVYYS.get(implement_id, 0.0)
 		implement.position = Vector3(0, _lift * 0.35 + 0.02 - sink * (1.0 - _lift), Koneet.T_LINK.z)
 		implement.rotation = Vector3.ZERO
 		for w in implement_parts.get("wheels", []):
-			(w as Node3D).rotation.x -= speed * delta / 0.33 * (1.0 - _lift)
+			(w as Node3D).rotation.x -= speed * delta / float((w as Node3D).get_meta("sade", 0.33)) * (1.0 - _lift)
 		if implement_parts.has("bar"):
 			_float_bar(implement_parts.bar as Node3D)
+		Koneet.Tyokoneet.kytke(_model.nostin, implement_parts, implement.position.y)
 	else:
 		# Perävaunu: aisan silmä koukussa, akseli seuraa (aisa osoittaa akselilta koukulle), kone maan tasolla.
 		var hp := hitch_point()
@@ -649,17 +667,19 @@ func _update_implement(delta: float) -> void:
 				implement.global_rotation.y = lerp_angle(implement.global_rotation.y, global_rotation.y, clampf(delta * 3.0, 0.0, 1.0))
 		implement.global_position = _ground_at(hp)
 		for w in implement_parts.get("wheels", []):
-			(w as Node3D).rotation.x -= speed * delta / 0.4
+			(w as Node3D).rotation.x -= speed * delta / float((w as Node3D).get_meta("sade", 0.4))
 	var spin_rate := 6.0 if working else 0.0
 	_spin += spin_rate * delta
 	for s in implement_parts.get("spin", []):
 		var n := s as Node3D
 		if implement_id == "karhotin":
-			n.rotation.y = _spin * (1.0 if n.position.x > 0.0 else -1.0) * 0.5
+			break
 		elif implement_id == "niittokone":
 			n.rotation.y = _spin * 4.0
 		else:
 			n.rotation.x = -_spin
+	if implement_id == "karhotin" and working:
+		Koneet.Karhotin.varret(implement_parts, _spin * 0.5)
 	_dust.emitting = working and speed > 0.5 and implement_id in ["aes", "kylvokone", "aura"]
 
 
@@ -684,6 +704,7 @@ func _float_bar(bar: Node3D) -> void:
 		dy = clampf(gi + BAR_CLEAR + BAR_BOTTOM * cos(a) - BAR_BASE.y, BAR_RISE.x, BAR_RISE.y)
 	bar.position = BAR_BASE + Vector3(0, dy * (1.0 - _lift), 0)
 	bar.rotation.z = lerpf(a, 1.35, _lift)
+	Koneet.Tyokoneet.sylinteri(implement_parts)
 
 
 ## Työalue pellolle (koneen kehyksestä mökin paikalliseen) ja work_fn.

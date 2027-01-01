@@ -204,11 +204,11 @@ func _vaiheet() -> void:
 	await _kuva("6_pusku")
 	g._ohj = {"liike": Vector2.ZERO, "spurtti": false, "potku": false, "hyppy": false}
 	await _odota(0.9)
-	# Liika voima: yli maalin ja rajan.
+	# Liika voima: yli maalin ja rajan. Lähtö omalta puolelta: latauksen aikana juostaan 1,6 m, ja alle 3 metristä vahti yltää vielä palloon.
 	g._phase = "peli"
 	g._vahdilla = -1
 	_tila(1, Vector2(-4.4, -1.6), Vector2(1, 0))
-	_tila(0, Vector2(0.4, 0.8), Vector2(1, 0), 0)
+	_tila(0, Vector2(-0.8, 0.8), Vector2(1, 0), 0)
 	g._ohj = {"liike": Vector2(1, 0), "spurtti": false, "potku": true, "hyppy": false}
 	await _odota(0.9)
 	await _kuva("7_liikaa")

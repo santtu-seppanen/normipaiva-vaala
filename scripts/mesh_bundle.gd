@@ -101,10 +101,14 @@ static func _pura(polku: String) -> MeshBundle:
 ## Lähdetiedoston (skripti tai aineisto) tiiviste välimuistin avaimeen: kun lähde muuttuu, lasketaan uudelleen. Vientipaketissa
 ## skriptin lähdettä (.gd) ei ole, vain käännetty .gdc, ja tiiviste on tyhjä: valmiin välimuistin avain ei koskaan täsmännyt
 ## (selain laski mökin maaston 6 s). Leivonta tallentaa siksi tiivisteet (LAHTEET) selainpaketin mukaan, myös aineistosta,
-## jota paketissa ei ole (puut.bin). Työpöytäpaketissa tyhjä tiiviste jää (V-927).
+## jota paketissa ei ole (puut.bin). Työpöytäpaketissa tiiviste on .gdc-tiedostosta: ilman sitä pelkkä laskentatavan muutos ei
+## vaihtanut avainta, ja päivitetty peli käytti vanhaa mökin maastoa (V-927).
 static func lahde_md5(polku: String) -> String:
 	if not selaimelle():
-		return FileAccess.get_md5(polku) if FileAccess.file_exists(polku) else ""
+		for p: String in [polku, polku + "c"]:  # .gd tai paketin .gdc
+			if FileAccess.file_exists(p):
+				return FileAccess.get_md5(p)
+		return ""
 	if Lukko.on(lahteet, polku):  # myös taustasäie kysyy (mökin metsä)
 		return Lukko.hae(lahteet, polku)
 	var m := ""

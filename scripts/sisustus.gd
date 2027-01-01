@@ -1660,6 +1660,7 @@ static func televisio(c := Color(0.11, 0.11, 0.12)) -> Node3D:
 	for sx: float in [-1.0, 1.0]:
 		laatikko(n, Vector3(0.05, 0.44, 0.02), Vector3(sx * 0.285, 0.3, 0.006), muovi)
 	var kuva := osa(n, B.sphere(0.5, 32), Vector3(0, 0.292, 0.0), K.emali(Color(0.07, 0.1, 0.1)))
+	kuva.name = "Kuvaruutu"
 	kuva.scale = Vector3(0.6, 0.49, 0.045)
 	var e := Era.new()
 	for i in 14:

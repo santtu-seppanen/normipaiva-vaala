@@ -336,7 +336,7 @@ static func _syvyys_palassa(tri: TriangleMesh, lp: Vector3, upl: Vector3, tol: f
 ## hahmojen paistetut pinnat, maa ja lattia) ja ilmoittaa jokaisen, jonka sisällä on vähintään SOLID_MIN_PTS pistettä
 ## (SOLID_DEPTH sisempänä pintaa; ylöspäin osoittava pinta +SOLID_TOP). Hahmon omat lapset (pipo, kassi) ohitetaan.
 ## Palauttaa läpimenevien kappaleiden määrän. Ilman näyttöä (headless) ei paisteta eikä tarkisteta.
-static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
+static func solids(ch: Node3D, space: Node3D, radius := 2.0, vain := []) -> int:
 	var skel: Skeleton3D = ch.skeleton
 	var bones := []
 	for i in skel.get_bone_count():
@@ -388,7 +388,7 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 		var lbox := xf * m.get_aabb()
 		if mi.skin != null:
 			continue  # hahmojen iho käsitellään erikseen (_chars_touch)
-		if not lbox.intersects(box):
+		if not lbox.intersects(box) or not (vain.is_empty() or vain.any(func(v: Node3D) -> bool: return v.is_ancestor_of(mi))):
 			continue
 		var prim := m is BoxMesh or m is CylinderMesh or m is SphereMesh or m is CapsuleMesh
 		var rengas := m as TorusMesh  # ratti: ohut kehä, syvyys kehän akselista (pystysäde liioittelee pystyssä kehässä)
@@ -431,8 +431,9 @@ static func solids(ch: Node3D, space: Node3D, radius := 2.0) -> int:
 		if n >= SOLID_MIN_PTS:
 			found += 1
 			print("LÄPI %s %s -> %s [%s %s] pisteitä %d syvin %.3f m, ryhmät %s, pisteiden alue %s .. %s" % [ch.name, ch.global_position.snapped(Vector3.ONE * 0.01), str(root.get_path_to(mi)), m.get_class(), lbox, n, deepest, str(gcount), vlo.snapped(Vector3.ONE * 0.01), vhi.snapped(Vector3.ONE * 0.01)])
-	found += _ground(ch, space, bones)
-	found += _chars_touch(ch, space, gp, bones, root)
+	if vain.is_empty():
+		found += _ground(ch, space, bones)
+		found += _chars_touch(ch, space, gp, bones, root)
 	print("LÄPI %s: %d kappaletta tarkistettu, %d läpimenoa" % [ch.name, tested, found])
 	return found
 

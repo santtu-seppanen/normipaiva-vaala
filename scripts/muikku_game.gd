@@ -12,6 +12,8 @@ signal finished(r: Dictionary)
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Soutuvene := preload("res://scripts/soutuvene.gd")
+const Kala := preload("res://scripts/kala3d.gd")
+const Pikku := preload("res://scripts/pikkuesineet.gd")
 
 const MAX_SPEED := 2.8
 const ROW_ACCEL := 1.7
@@ -64,8 +66,6 @@ var _net_strip: MeshInstance3D
 var _strip_floats: Array[Node3D] = []
 var _pile: MeshInstance3D
 var _box_fish: Node3D
-var _fish_mat: StandardMaterial3D
-var _back_mat: StandardMaterial3D
 var _net_mat: StandardMaterial3D
 var _ui: CanvasLayer
 var _hint: Control
@@ -77,14 +77,6 @@ var _drip: CPUParticles3D
 
 func _ready() -> void:
 	seed(hash("muikku-%d" % seed_day))
-	_fish_mat = StandardMaterial3D.new()
-	_fish_mat.albedo_color = Color(0.86, 0.88, 0.9)
-	_fish_mat.metallic = 0.6
-	_fish_mat.roughness = 0.25
-	_back_mat = StandardMaterial3D.new()
-	_back_mat.albedo_color = Color(0.32, 0.4, 0.42)
-	_back_mat.metallic = 0.4
-	_back_mat.roughness = 0.35
 	_net_mat = StandardMaterial3D.new()
 	_net_mat.albedo_texture = _net_texture()
 	_net_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -319,48 +311,18 @@ func _net_texture() -> ImageTexture:
 
 ## Kalalaatikko perätuhdon takana: puulaatikko, jäämurskaa pohjalla.
 func _build_box() -> void:
-	var wood := Color(0.55, 0.38, 0.22)
 	var at := Vector3(-0.15, Soutuvene.LATTIA + 0.022, 0.98)  # soutu- ja perätuhdon välissä
-	B.mesh(_boat, B.boxm(Vector3(0.6, 0.04, 0.42)), at, wood.darkened(0.2))
-	for s in [-1.0, 1.0]:
-		B.mesh(_boat, B.boxm(Vector3(0.6, 0.2, 0.03)), at + Vector3(0, 0.1, s * 0.2), wood)
-		B.mesh(_boat, B.boxm(Vector3(0.03, 0.2, 0.42)), at + Vector3(s * 0.29, 0.1, 0), wood)
-	var ice := B.mesh(_boat, B.boxm(Vector3(0.54, 0.05, 0.36)), at + Vector3(0, 0.04, 0), Color(0.88, 0.95, 1.0))
-	ice.material_override = B.unshaded(Color(0.86, 0.93, 0.98))
+	var laatikko := Pikku.kalalaatikko()
+	laatikko.position = at - Vector3(0, 0.02, 0)
+	_boat.add_child(laatikko)
 	_box_fish = Node3D.new()
 	_box_fish.position = at + Vector3(0, 0.08, 0)
 	_boat.add_child(_box_fish)
 
 
-## Kala: hopeinen vatsa, tumma selkä, pyrstö ja silmä (keula -Z). Ahven vihertävä raidoin, kiiski ruskea.
+## Kala (kala3d.gd kevyt): keula -Z, selkä +Y. Muikku, ahven tai kiiski.
 func _fish_node(kind: String) -> Node3D:
-	var g := Node3D.new()
-	var len := 0.2 if kind == "muikku" else (0.24 if kind == "ahven" else 0.15)
-	var belly := MeshInstance3D.new()
-	belly.mesh = B.sphere(0.5, 10)
-	belly.scale = Vector3(len * 0.2, len * 0.24, len)
-	belly.material_override = _fish_mat
-	g.add_child(belly)
-	var back := MeshInstance3D.new()
-	back.mesh = B.sphere(0.5, 10)
-	back.scale = Vector3(len * 0.17, len * 0.14, len * 0.9)
-	back.position = Vector3(0, len * 0.07, 0)
-	back.material_override = _back_mat
-	g.add_child(back)
-	if kind != "muikku":
-		var col := Color(0.45, 0.55, 0.2) if kind == "ahven" else Color(0.45, 0.35, 0.2)
-		belly.material_override = B.mat(col.lightened(0.3))
-		back.material_override = B.mat(col)
-		if kind == "ahven":
-			for i in 4:
-				B.mesh(g, B.boxm(Vector3(len * 0.21, len * 0.18, len * 0.05)), Vector3(0, len * 0.02, -len * 0.25 + i * len * 0.15), Color(0.15, 0.2, 0.08))
-			B.mesh(g, B.boxm(Vector3(0.005, len * 0.18, len * 0.3)), Vector3(0, len * 0.16, -len * 0.05), Color(0.6, 0.25, 0.15))  # selkäevä
-		else:
-			B.mesh(g, B.boxm(Vector3(0.005, len * 0.16, len * 0.4)), Vector3(0, len * 0.14, 0), Color(0.3, 0.25, 0.15))
-	B.mesh(g, B.boxm(Vector3(0.006, len * 0.3, len * 0.16)), Vector3(0, 0, len * 0.55), Color(0.4, 0.45, 0.48))  # pyrstö
-	for s in [-1.0, 1.0]:
-		B.mesh(g, B.sphere(len * 0.04, 6), Vector3(s * len * 0.08, len * 0.04, -len * 0.38), Color(0.05, 0.05, 0.05))
-	return g
+	return Kala.kevyt(kind, {"muikku": 0.2, "ahven": 0.24}.get(kind, 0.15))
 
 
 # ---------- Ohjaus ----------

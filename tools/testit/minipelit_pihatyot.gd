@@ -163,7 +163,7 @@ func _ranni() -> void:
 					_ok(t.hp < ennen, "%s ei irronnut" % laji)
 					if t.hp == ennen:
 						return
-				await _wait(0.13)
+				await _wait(0.27 if laji == "lehti" else 0.13)  # koura perillä, harja keskellä vetoa
 				_kadet("harja")
 				await _kuva("ranni_" + laji)
 				await _wait(0.6)
