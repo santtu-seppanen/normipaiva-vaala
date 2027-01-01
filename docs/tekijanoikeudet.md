@@ -172,6 +172,11 @@
   jaeta). Kansiossa on `.gdignore`, joten kuva ei tule pelin mukaan.
 - Kajaanin talojen ulkonäön esikuvina (kuvia ei ole pelissä eikä repossa): KartaView-katukuvat 2017 (alexletov,
   **CC BY-SA 4.0**, kartaview.org) ja Kajaanin kaupungin WMS-ilmakuvat 1974–2021.
+- Kajaanin kujat ja Seurahuoneen julkisivu (`scripts/kajaani_kujat.gd`) on tehty itse. Esikuvina katsottu Wikimedia Commonsin kuvia
+  (ei käytetty pelissä eikä repossa): `Bar_alley_in_the_city_center_on_Kajaani.jpg`, `City-passage_in_Kajaani.jpg`,
+  `Discotheque_Club_96_in_Kajaani.jpg`, `Kauppakatu_11_Kajaani_20210421.jpg` ja `Kauppakatu_15_Kajaani_20210421.jpg`. Talojen pohjien
+  kulmat on mitattu Kajaanin kaupungin kantakartasta (WMS, karttaa ei ole pelissä eikä repossa) ja korkeudet MML:n
+  laserkeilauksista 2016 ja 2020 (CC BY 4.0).
 - Mantan Grillin (Sudenpolku 15) kioskin esikuvina (kuvia ei ole pelissä eikä repossa): Sluurpy-sivuston kokoamat
   Google- ja Tripadvisor-käyttäjien kuvat (2010-luku) ja Kalevan artikkelin kuva 23.4.2006; ruokalistan lähteinä Kaleva
   2006, Suomi24 2009 ja 2016 sekä Sluurpy 2025 (vain annosnimet ja kuvaukset, ei tekstiä sellaisenaan).

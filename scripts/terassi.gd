@@ -165,7 +165,7 @@ static func _poyta(bt: B.Batch, p: Vector3) -> void:
 
 
 ## Aurinkovarjo: kahdeksan kaistaa, jotka painuvat ruoteiden välissä, ja aaltoileva helma. Jalka betonia.
-static func _varjo(bt: B.Batch, st: SurfaceTool, p: Vector3, kierto: float) -> void:
+static func _varjo(bt: B.Batch, st: SurfaceTool, p: Vector3, kierto: float, kangas := KANGAS) -> void:
 	bt.add(B.cyl(0.017, 0.017, 2.5, 10), Transform3D(Basis(), p + Vector3(0, 1.25, 0)), Color(0.78, 0.78, 0.76))
 	bt.add(B.cyl(0.19, 0.22, 0.09, 20), Transform3D(Basis(), p + Vector3(0, 0.045, 0)), Color(0.5, 0.5, 0.49, B.PINTA_BETONI))
 	bt.add(B.cyl(0.03, 0.03, 0.14, 10), Transform3D(Basis(), p + Vector3(0, 0.16, 0)), Color(0.3, 0.3, 0.31))
@@ -183,7 +183,7 @@ static func _varjo(bt: B.Batch, st: SurfaceTool, p: Vector3, kierto: float) -> v
 	for i in 8 * JAKO:
 		var a0 := i * TAU / (8.0 * JAKO)
 		var a1 := (i + 0.9999) * TAU / (8.0 * JAKO)
-		st.set_color(KANGAS)
+		st.set_color(kangas)
 		for k in KEHIA:
 			var r0 := maxf(0.02, float(k) / KEHIA)
 			var r1 := float(k + 1) / KEHIA
@@ -195,7 +195,7 @@ static func _varjo(bt: B.Batch, st: SurfaceTool, p: Vector3, kierto: float) -> v
 		var e1: Vector3 = piste.call(a1, 1.0)
 		var l0 := 0.115 + 0.03 * absf(sin(i * PI / 3.0))
 		var l1 := 0.115 + 0.03 * absf(sin((i + 1) * PI / 3.0))
-		for vali: Array in [[0.0, 0.0, l0, l1, KANGAS.darkened(0.08)], [l0, l1, l0 + 0.014, l1 + 0.014, Color(0.78, 0.76, 0.70)]]:
+		for vali: Array in [[0.0, 0.0, l0, l1, kangas.darkened(0.08)], [l0, l1, l0 + 0.014, l1 + 0.014, Color(0.78, 0.76, 0.70)]]:
 			st.set_color(vali[4])
 			var h := [e0 - Vector3(0, vali[0], 0), e1 - Vector3(0, vali[1], 0), e1 - Vector3(0, vali[3], 0), e0 - Vector3(0, vali[2], 0)]
 			for j: int in [0, 1, 2, 0, 2, 3]:
