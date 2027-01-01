@@ -200,9 +200,9 @@ func _laituri() -> void:
 		Input.action_press("forward")
 		await _fys(8)
 		if hyppy:
-			Input.action_press("jump")
+			Input.action_press("hop")
 			await _fys(2)
-			Input.action_release("jump")
+			Input.action_release("hop")
 		var syvin := 0.0
 		var kuvattu := false
 		for f in 150:

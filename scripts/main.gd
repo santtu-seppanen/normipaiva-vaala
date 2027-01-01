@@ -23951,6 +23951,20 @@ func _maybe_screenshot() -> void:
 				await vpt.run()
 			get_tree().quit()
 			return
+		"mokkiliikkuminen", "mokkiliikkuminen_vene", "mokkiliikkuminen_ralli":
+			# Kävely, FPS-näkymä, mopo, muskelivene ja ralliauto oikeilla näppäimillä ja hiirellä (tools/testit/liikkuminen.gd).
+			var lkt: Node = load("res://tools/testit/liikkuminen.gd").new()
+			lkt.main = self
+			lkt.shot_dir = path.get_base_dir()
+			add_child(lkt)
+			if scene == "mokkiliikkuminen_vene":
+				await lkt.vene()
+			elif scene == "mokkiliikkuminen_ralli":
+				await lkt.ralli()
+			else:
+				await lkt.run()
+			get_tree().quit()
+			return
 		"valikko_peru":
 			# Esinevalikon peruutus Q:lla joka valikossa (tools/testit/valikko_peru.gd).
 			var vpe: Node = load("res://tools/testit/valikko_peru.gd").new()
@@ -25387,6 +25401,7 @@ func _maybe_screenshot() -> void:
 				print("KALLE myynti %d: pontikka %d rahaa %.2f viesti '%s'" % [k, pontikka, money, _msg.text])
 		"mokkivaalajalan":
 			# Moposta jalan (F) lavan pihassa, kävely ovelle (vihje), rantaan (ei veteen), takaisin mopolle ja selkään.
+			Settings.values["walk_mode"] = 1  # botti kääntää kävelijää A/D:llä (vanha tapa)
 			_start_mopo()
 			var vl: Node3D = mopo_trip.vaala
 			var mp: CharacterBody3D = mopo_trip.mopo
