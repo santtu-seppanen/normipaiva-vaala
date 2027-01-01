@@ -361,6 +361,19 @@ const KAIKKI := {
 }
 
 
+## Kuva pelkästä käyttöliittymästä valinnalla --rivikuvat (--nopea pitää 3D:n pois). Ensimmäinen piirto vie ohjelmallisella piirrolla minuutteja ja
+## gigatavuja, koska koko maailma viedään silloin näytönohjaimelle (varuskunta yli 7 Gt).
+func _rivikuva(nimi: String) -> void:
+	if shot_dir == "" or not "--rivikuvat" in OS.get_cmdline_user_args():
+		return
+	var piirto := RenderingServer.render_loop_enabled
+	RenderingServer.render_loop_enabled = true
+	await _ruudut(2)
+	await Ruutu.piirra(self)
+	get_viewport().get_texture().get_image().save_png(shot_dir.path_join("lopetus_rivi_%s.png" % nimi))
+	RenderingServer.render_loop_enabled = piirto
+
+
 ## Pelin ohjerivi: näkyvät osat, ja asetusten mukaan lisätty hiiri vain, jos klikkaus on juuri nyt toiminto (ikkunassa).
 func _ohjerivi(nimi: String) -> void:
 	for k in get_tree().root.find_children("*", "Control", true, false):
@@ -375,9 +388,11 @@ func _ohjerivi(nimi: String) -> void:
 			_ok(oma or Settings.hiiri_nyt(), "%s: ohjeen hiiren nappi toimii (lukko %d, sisällä %s, alla %s)" % [nimi, Input.mouse_mode, CamCtl.indoors,
 				get_viewport().gui_get_hovered_control()])
 		elif Settings.cap("interact") in k._text or Settings.cap("jump") in k._text:
-			_ok(not Settings.hiiri_nyt(), "%s: hiiren nappi puuttuu ohjeesta, vaikka se toimii" % nimi)
+			_ok(not Settings.hiiri_nyt(), "%s: ohjeessa pelkkä näppäin, eikä hiiren nappi toimi" % nimi)
 	if ikkuna:
-		await _kuva("rivi_" + nimi)
+		if nimi == "lintu":
+			_ok(await Ohjerivi.oikea_nostaa(self, _skriptilla("lintu_game.gd")), "lintu: hiiren oikea nostaa kiikarin")
+		await _rivikuva(nimi)
 
 
 func _kaikki(paikka: String) -> void:

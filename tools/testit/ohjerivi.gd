@@ -38,6 +38,26 @@ func _rivi(k: Control, t: String) -> Array:
 	return osat(k._rows)
 
 
+## Nostaako hiiren oikea nappi pohjassa kiikarin tai etsimen (pelin g._zoom), ja laskeeko päästäminen sen? Vain ikkunassa.
+static func oikea_nostaa(n: Node, g: Node) -> bool:
+	var tulos := true
+	for alas: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_RIGHT
+		e.pressed = alas
+		e.button_mask = MOUSE_BUTTON_MASK_RIGHT if alas else 0
+		e.position = n.get_viewport().get_visible_rect().size / 2.0
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		var t := 0.0
+		while t < 4.0 and (g._zoom < 0.9 if alas else g._zoom > 0.1):
+			await n.get_tree().process_frame
+			t += n.get_process_delta_time()
+		print("OR oikea nappi %s: zoom %.2f (%.1f s, hiiri %d)" % ["pohjassa" if alas else "ylhäällä", g._zoom, t, Input.mouse_mode])
+		tulos = tulos and t < 4.0
+	return tulos
+
+
 func _ruudut(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
@@ -65,6 +85,7 @@ func run() -> void:
 	k.queue_free()
 	await _maailma()
 	await _galleria()
+	await _sisalla()
 	print("TESTI %s ohjerivi: vikoja %d" % ["OK" if vikoja == 0 else "VIKA", vikoja])
 
 
@@ -160,6 +181,27 @@ func _maailma() -> void:
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 	_ok(not Input.is_action_pressed("interact"), "nappi ylös vapauttaa")
+
+
+## Sisällä kursori on näkyvissä: ohjeen hiiren nappi toimii, kun kursorin alla ei ole käyttöliittymää.
+func _sisalla() -> void:
+	main._enter_mokki()
+	for i in 600:
+		if main.state == "in_mokki" and CamCtl.indoors and not main.cutscene.busy:
+			break
+		await get_tree().process_frame
+	for tila: Array in [["vapaa kursori", false], ["hiiri ohjaa sisällä", true]]:
+		Settings.values.mouse_steer_indoor = tila[1]
+		await _ruudut(20)
+		_ok(CamCtl.napit_pelissa(), "sisällä, %s: ohje näyttää hiiren" % tila[0])
+		if not ikkuna:
+			continue
+		var koko := get_viewport().get_visible_rect().size
+		for p: Vector2 in [Vector2(0.5, 0.5), Vector2(0.25, 0.4), Vector2(0.8, 0.3), Vector2(0.5, 0.8)]:
+			Input.warp_mouse(koko * p)
+			await _ruudut(3)
+			_ok(Settings.hiiri_nyt(), "sisällä, %s: klikkaus toimii kohdassa %s (lukko %d, alla %s)" % [tila[0], p, Input.mouse_mode,
+				get_viewport().gui_get_hovered_control()])
 
 
 ## Kaikki kuvat kolmessa koossa yhteen ruutuun.

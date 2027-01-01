@@ -882,7 +882,8 @@ Peli lisätään ryhmään `minipeli` (Esc avaa tauon). Lista tai kuva, jonka Es
 pelissä on `create_timer(x, false)`, jotta se seisoo tauolla. Testissä lopetus: `await load("res://tools/testit/pida.gd").f(get_tree())`.
 `tools/testit/aja.sh [--headless] scene mokkiohjerivi` (`tools/testit/ohjerivi.gd`, noin minuutti): ohjerivillä hiiri ensin ja näppäin toisena, hiiri vain silloin, kun sen nappi toimii, omat näppäimet
 ja puhevihje. Ilman `--headless` (`--nopea`) myös oikea klikkaus ja kuvat kaikista hiiren kuvista. `mokkilopetus --osa=mokki|kajaani|varuskunta|vaala` tulostaa jokaisen pelin rivin (`OHJERIVI`) ja
-vertaa ikkunassa ohjeen hiiren nappia hiiren oikeaan lukkoon (`Settings.hiiri_nyt`).
+vertaa ikkunassa (`--ei-kuvia ... --nopea`) ohjeen hiiren nappia hiiren oikeaan lukkoon (`Settings.hiiri_nyt`). Kaksi ikkuna-ajoa samalla X-näytöllä kilpailee hiiren lukosta: aja ne eri näytöillä tai peräkkäin.
+`tscn tools/testit/kuvakirkko_kuvat.tscn --osa=oikea` ja `karhukatko_kuvat.tscn --osa=oikea`: hiiren oikea nappi nostaa kiikarin ja etsimen (`Ohjerivi.oikea_nostaa`).
 
 **Ohjerivin teksti:** kirjoita `Settings.cap("interact")`; `hint_bar.gd` lisää hiiren napin kuvan eteen (`scripts/nappain.gd`), jos nappi tekee saman asetusten mukaan (`Settings.hiiri_napille`). Jos peli
 lukee klikkaukset itse, kerro se: `Settings.cap("interact", "Hiiri vasen")` yhdelle napille tai `_keys.oma_hiiri = {"interact": "Hiiri vasen"}` koko riville; `{}` = klikkaus tekee muuta kuin näppäimet

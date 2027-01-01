@@ -70,6 +70,14 @@ func _ready() -> void:
 			await _hae_vakaa()
 		"video":
 			await _video()
+		"oikea":  # hiiren oikea nappi nostaa kiikarin, ja ohjerivi näyttää sen
+			_peli()
+			g.testi_zoom = -1
+			await _frames(30)
+			await _snap("ohjerivi")
+			if not await load("res://tools/testit/ohjerivi.gd").oikea_nostaa(self, g):
+				vikoja += 1
+				print("TESTI VIKA hiiren oikea nappi ei nosta kiikarin")
 		"vaiheet":
 			await _vaiheet()
 	print("KG valmis, vikoja %d, kuvat %s" % [vikoja, out])
