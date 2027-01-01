@@ -4,6 +4,7 @@ extends RefCounted
 ## sisältä) ja lopuksi avoin kuva järven tai kaupungin suuntaan. Tekstit kuuluvat kuviin, eivät kelloon. Matkan voi ohittaa
 ## (interact, Esc tai Enter); kohdekartan rakentumista odotetaan silti (ready). Kuvaus: docs/kehitys.md (Matkojen välianimaatiot).
 
+const LASI := preload("res://shaders/auto_lasi.gdshader")
 const B := preload("res://scripts/build.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -275,6 +276,17 @@ func _ohiajo(sec: float, vauhti: float, sivu: float, ylos: float, y: float, fov0
 func _kirkkaat_lasit(auto: Node3D) -> void:
 	for mi: MeshInstance3D in auto.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count() if mi.mesh != null else 0:  # auton osat on yhdistetty pinnoiksi (vehicles.gd _merge_parts)
+			var lasi := mi.get_active_material(i) as ShaderMaterial
+			if lasi != null and lasi.shader == LASI:
+				var kl: ShaderMaterial = lasi.duplicate()
+				kl.set_shader_parameter("peitto", 0.1)
+				var lika: Variant = lasi.get_shader_parameter("lika")
+				kl.set_shader_parameter("lika", 0.3 * float(lika if lika != null else 0.0))  # pölykalvon reuna ei peitä kasvoja
+				if mi.material_override != null:
+					mi.material_override = kl
+				else:
+					mi.set_surface_override_material(i, kl)
+				continue
 			var mat := mi.get_active_material(i) as StandardMaterial3D
 			if mat == null or mat.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or mat.albedo_color.a > 0.95 or mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 				continue
@@ -473,8 +485,8 @@ func _takapiha(mokki: Node3D, rivit: Array) -> void:
 	var auto := Node3D.new()
 	ank.add_child(auto)
 	var a := tie_a + pois * 6.5
-	auto.position = maa.call(a.x, a.z)
-	auto.rotation.y = B.yaw_to(pois)
+	var auto_yaw := B.yaw_to(pois)
+	Vehicles.maan_mukaan(auto, a, auto_yaw, Mk.h)  # piha on rinteessä: auto maan mukaan kallelleen
 	var pyorat: Array = Vehicles.taxi(auto)
 	Vehicles.kuski(auto, "mercedes", Looks.TAXI_DRIVER)
 	_ajovalot(auto, VALOT.mercedes)
@@ -494,7 +506,7 @@ func _takapiha(mokki: Node3D, rivit: Array) -> void:
 	while s < 5.0 and not _ohitus():
 		var k := clampf((s - 1.8) / 4.6, 0.0, 1.0)
 		var p := a + pois * 20.0 * k * k
-		auto.position = maa.call(p.x, p.z)
+		Vehicles.maan_mukaan(auto, p, auto_yaw, Mk.h)
 		_pyorita(pyorat, 20.0 * k * k, 0.31)
 		cs._cam.global_position = kam + Vector3(0, s * 0.03, 0)
 		if s > hyvasti:

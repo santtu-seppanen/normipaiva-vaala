@@ -10,6 +10,7 @@ extends Control
 ## (viimeksi katsotulta); jo auki ollessa R / O vaihtaa sivua ja saman sivun näppäin sulkee. Vihko, tauko ja Esc ovat tässä.
 ## Mikään ei paljastu etukäteen. Peli on tauolla auki ollessa. Hiiri: välilehdet ja rulla, näppäimet 1–6, Esc / O sulkee.
 
+const B := preload("res://scripts/build.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Korkit := preload("res://scripts/korkit.gd")
 const KorkkiKuva := preload("res://scripts/korkki_kuva.gd")
@@ -31,7 +32,7 @@ var _book := Rect2()
 var _scroll := 0.0
 var _alkuun := true  # Tarina-sivu avautuu nykyisen luvun kohdalta (_draw_story laskee vierityksen, kun kirjan koko tiedetään)
 var _lisaa := false  # sivulla on vielä vieritettävää alaspäin (rulla ei vie tyhjälle sivulle)
-var _hand: SystemFont
+var _hand: Font
 var _hover_tab := -1
 var _keys: Control  # näppäinohjeet hattuina alareunassa (hint_bar.gd)
 
@@ -41,9 +42,8 @@ func _ready() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_hand = SystemFont.new()
-	_hand.font_names = PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
-		"Noteworthy", "sans-serif"])
+	_hand = B.sys_font(PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
+		"Noteworthy", "sans-serif"]))
 	_keys = preload("res://scripts/hint_bar.gd").new()
 	_keys.ikkuna = true
 	_keys.compact = true

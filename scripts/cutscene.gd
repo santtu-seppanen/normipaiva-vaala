@@ -95,9 +95,7 @@ func _rect(root: Control, col: Color) -> ColorRect:
 
 func _text(root: Control, size: int) -> Label:
 	var l := Label.new()
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Impact", "Arial Black", "Helvetica Neue"]) if size > 60 else PackedStringArray(["Helvetica Neue", "Arial"])
-	f.font_weight = 900 if size > 60 else 600
+	var f := B.sys_font(PackedStringArray(["Impact", "Arial Black", "Helvetica Neue"]), 900) if size > 60 else B.sys_font(PackedStringArray(["Helvetica Neue", "Arial"]), 600)
 	l.add_theme_font_override("font", f)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -6634,6 +6632,12 @@ func helena_kiulu(pelaaja: Dictionary, done: Callable) -> void:
 func helena_aamu(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
 	helena_hetki = HelenaKohtaukset.new(self)
 	helena_hetki.aamu(huone, pelaaja, done)
+
+
+## Yö Helenan vieressä Kajaanin kämpässä: suudelma, valo pois ja häivytys aamuun (done).
+func helena_ilta(huone: Node3D, pelaaja: Dictionary, done: Callable) -> void:
+	helena_hetki = HelenaKohtaukset.new(self)
+	helena_hetki.ilta(huone, pelaaja, done)
 var _hl_tolppa := Vector3.INF  # lipputangon juuri (ei törmäystä): _hl_vapaa estää näkymän sen läpi
 
 

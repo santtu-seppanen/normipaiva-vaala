@@ -2,6 +2,7 @@ extends Control
 ## Aamulappu: päivän alun ohjeet keltaisena muistilappuna ruudun vasemmalla (vinossa, teippi yläreunassa,
 ## käsialafontti, allekirjoitus; kauppalistan tuotteet värikynillä). Häipyy itsestään; show_note() korvaa edellisen.
 
+const B := preload("res://scripts/build.gd")
 const PAPER := Color(1.0, 0.95, 0.55)
 const INK := Color(0.16, 0.18, 0.42)
 const WIDTH := 400.0
@@ -19,15 +20,14 @@ var _box: VBoxContainer
 var _tw: Tween
 var _tape: ColorRect
 var _width := WIDTH
-var _font: SystemFont
+var _font: Font
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_font = SystemFont.new()
-	_font.font_names = PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
-		"Noteworthy", "sans-serif"])
+	_font = B.sys_font(PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
+		"Noteworthy", "sans-serif"]))
 	_paper = PanelContainer.new()
 	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()

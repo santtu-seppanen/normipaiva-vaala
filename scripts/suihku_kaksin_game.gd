@@ -1,10 +1,10 @@
 extends Node3D
 ## Suihku kaksin Kajaanin kämpän kylpyhuoneessa (main.gd _talo_suihku, loppu 6): samat säännöt kuin mökin suihkussa (suihku_game.gd),
-## mutta vesi riittää kerralla vain yhdelle. Suihkuverhon yläosa on kirkas (kasvot, hartiat ja kädet) ja alaosa maitomainen: läpi erottuu vain epätarkka varjo.
+## mutta vesi riittää kerralla vain yhdelle. Suihkuverhon yläosa on kirkas (kasvot ja hartiat) ja alaosa umpinainen maitomainen muovi.
 ##
 ## Toista pestään, ei itseä: sankari pesee Helenan ja Helena sankarin tukan, hartiat ja yläselän (selkää pestessä pestävä
-## kääntyy). Alapesu (myös pallien alta) tehdään toiselle samalla tavalla, mutta sitä ei näytetä: kamera rajautuu
-## hartioista ylöspäin eikä käsiä animoida. Valitse [W/S] ja saippuoi pitämällä [E] pohjassa (sankarin kohdissa Helena pesee); saippua ei tartu
+## kääntyy). Alapesu (myös pallien alta) tehdään toiselle samalla tavalla, mutta sitä ei näytetä: verho
+## peittää kaiken hartioiden alapuolelta, eikä käsiä animoida. Valitse [W/S] ja saippuoi pitämällä [E] pohjassa (sankarin kohdissa Helena pesee); saippua ei tartu
 ## siihen, joka on suihkun alla. [Välilyönti] vaihtaa vuoroa. Kohta on pesty, kun se on ollut vaahdossa ja huuhdeltu.
 ## Lämpö [A/D]: Helena tykkää kuumasta ja sankari haaleasta, ja molemmat viihtyvät vain kapealla alueella (YHTEINEN). Naapurin
 ## hana vie välillä lämpimän veden. Lopetus: lopetus.gd.
@@ -97,7 +97,6 @@ var _vaahto: Array = []
 var _max: Array = []
 var _pesty: Array = []
 var _selin := {"me": 0.0, "he": 0.0}  # 1 = selkä pesijään päin
-var _rajaus := 0.0  # 1 = alapesu, kuva hartioista ylöspäin
 var _malli := ""  # kohta, josta Helena näyttää mallia
 var _malli_t := 0.0
 var _naytetty := {}
@@ -141,7 +140,7 @@ func _ready() -> void:
 	_cam.fov = 40.0
 	add_child(_cam)
 	# Vinosti ylhäältä oikealta kuten yhden hengen suihkussa (suihku_game.gd _rajaa); verho on kameran ja ammeen välissä.
-	_rajaa(0.0)
+	_rajaa()
 	_cam.current = true
 	_alusta_tulo()
 	_kupla = B.bubble(self, Vector3.ZERO, Color.WHITE, 0.55, false)
@@ -154,10 +153,8 @@ func _ready() -> void:
 	_aani = Sfx.loop_on(self, "hana_vesi", -7.0)
 
 
-## Alapesun ajaksi kuva nousee hartioista ylöspäin (u = 1).
-func _rajaa(u: float) -> void:
-	_cam.fov = lerpf(40.0, 18.0, u)
-	_cam.look_at_from_position(to_global(Vector3(0.88, 1.8, 1.85)), to_global(Vector3(-0.12, lerpf(1.4, 1.74, u), -0.5)), Vector3.UP)
+func _rajaa() -> void:
+	_cam.look_at_from_position(to_global(Vector3(0.88, 1.8, 1.85)), to_global(Vector3(-0.12, 1.4, -0.5)), Vector3.UP)
 
 
 ## Vaahto luussa pieninä kuplina: tukassa päälaen mukaan, hartioilla kummallakin puolella.
@@ -383,9 +380,6 @@ func _process(delta: float) -> void:
 				return
 	_puhe(delta)
 	_asento(delta)
-	var ala := _pestava() != "" and _pestava_osa() == "ala"
-	_rajaus = move_toward(_rajaus, 1.0 if ala else 0.0, delta * 2.5)
-	_rajaa(smoothstep(0.0, 1.0, _rajaus))
 
 
 func _ohjaus(delta: float) -> void:

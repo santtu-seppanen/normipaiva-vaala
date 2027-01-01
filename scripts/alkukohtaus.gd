@@ -201,6 +201,9 @@ func _rain(parent: Node3D, center: Vector3) -> void:
 	var m := BoxMesh.new()
 	m.size = Vector3(0.006, 0.38, 0.006)
 	var mat := B.unshaded(Color(0.86, 0.91, 1.0, 0.28))
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # aivan kameran edessä pisara olisi leveä valkoinen palkki
+	mat.distance_fade_min_distance = 0.8
+	mat.distance_fade_max_distance = 2.4
 	m.material = mat
 	p.mesh = m
 	p.preprocess = 1.0
@@ -1053,9 +1056,9 @@ func _piha() -> void:
 	anchor.add_child(cab)
 	var start := road_a + away * 6.5
 	var stop := road_a + away * 26.0
-	cab.position = gp.call(start.x, start.z)
-	cab.rotation.y = B.yaw_to(away)
-	Vehicles.taxi(cab)
+	var cab_yaw := B.yaw_to(away)
+	Vehicles.maan_mukaan(cab, start, cab_yaw, Mokki.h)  # piha on rinteessä: auto maan mukaan kallelleen
+	var pyorat: Array = Vehicles.taxi(cab)
 	Vehicles.kuski(cab, "mercedes", Looks.TAXI_DRIVER)
 	var cam: Vector3 = mk.to_global(gp.call(5.8, -5.4) + Vector3(0, 2.0, 0))  # sivummalla: sankari kokonaan ja kassi näkyvissä
 	var look: Vector3 = mk.to_global(gp.call(-0.8, -11.5) + Vector3(0, 0.25, 0))
@@ -1068,7 +1071,9 @@ func _piha() -> void:
 		var t := u * 7.5
 		var k := clampf((t - 2.0) / 5.0, 0.0, 1.0)
 		var p: Vector3 = start.lerp(stop, k * k)
-		cab.position = gp.call(p.x, p.z)
+		Vehicles.maan_mukaan(cab, p, cab_yaw, Mokki.h)
+		for w: Node3D in pyorat:
+			w.rotation.x = -p.distance_to(start) / 0.31
 		if t > float(edellinen[0]):
 			var dt: float = t - float(edellinen[0])
 			Moottori.aja(kone, p.distance_to(edellinen[1]) / dt, 0.8 if t > 2.0 and t < 6.5 else 0.0, dt)

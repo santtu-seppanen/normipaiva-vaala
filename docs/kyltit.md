@@ -46,6 +46,10 @@ nykyajan logoja.
 Fontit ovat kansiossa `assets/fontit` (vapaat lisenssit, `docs/tekijanoikeudet.md`), ja `Kyltit.fontti(nimi)` antaa ne etäisyyskenttäfonttina: teksti
 on terävä läheltä ja kaukaa, eikä koneen omilla fonteilla ole väliä.
 
+Otsikot, tekstitykset ja käsiala (päiväkirja, aamulappu, matkaopas, valikot, korkit) käyttävät koneen omaa fonttia (`B.sys_font`: Impact,
+Bradley Hand, Segoe Print...). Jos koneessa ei ole yhtäkään niistä (selain aina, Linux usein), tilalle tulee pelin oma vastine
+(`build.gd OMAT_FONTIT`), eikä teksti putoa tavalliseksi perusfontiksi.
+
 | Nimi | Käyttö |
 |---|---|
 | `virallinen` | Viranomaiset, opasteet, kadunnimet, pysäkit (Helvetican tapainen) |
