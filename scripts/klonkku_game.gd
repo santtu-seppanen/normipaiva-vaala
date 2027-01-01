@@ -701,7 +701,7 @@ func _draw_lanes(vs: Vector2, font: Font) -> void:
 		var cx := x0 + col_w / 2.0
 		_ui.draw_circle(Vector2(cx, hit_y), 17.0, Color(lane_cols[i], 0.35 + 0.5 * _press_flash[i]))
 		_ui.draw_arc(Vector2(cx, hit_y), 17.0, 0, TAU, 24, Color(1, 1, 1, 0.6), 2.0)
-		_ui.draw_string(font, Vector2(x0, r.end.y - 28), "%s %s" % [Settings.cap(LANE_ACTIONS[i]), LANE_NOTES[i]], HORIZONTAL_ALIGNMENT_CENTER, col_w, 16, Color.WHITE)
+		_ui.draw_string(font, Vector2(x0, r.end.y - 28), "%s %s" % [Settings.teksti(LANE_ACTIONS[i]), LANE_NOTES[i]], HORIZONTAL_ALIGNMENT_CENTER, col_w, 16, Color.WHITE)
 		_ui.draw_string(font, Vector2(x0, r.end.y - 9), LANE_OWNER[i], HORIZONTAL_ALIGNMENT_CENTER, col_w, 13, Color(1, 0.9, 0.75, 0.8))
 	_ui.draw_line(Vector2(r.position.x + 6, hit_y), Vector2(r.end.x - 6, hit_y), Color(1, 1, 1, 0.35), 2.0)
 	if _phase == "soitto":

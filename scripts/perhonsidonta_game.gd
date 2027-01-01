@@ -334,6 +334,9 @@ func _valitse() -> void:
 	if bot:
 		return
 	var vanha := [_row, _sel.duplicate()]
+	kursori(true)
+	if Syote.rulla() != 0:
+		_sel[_row] = posmod(_sel[_row] - Syote.rulla(), 3)
 	if Input.is_action_just_pressed("forward"):
 		_row = (_row + 1) % 3  # rivit ovat pöydällä: sulka kauimpana
 	if Input.is_action_just_pressed("back"):
@@ -346,7 +349,25 @@ func _valitse() -> void:
 		_soi("napsu", -20.0, 1.0 + 0.1 * _row)
 
 
+## Tarvikkeen klikkaus valitsee sen, ja valitun klikkaus aloittaa sidonnan (kuten E). Klikkaus ohi ei tee mitään.
+func _klikkaa(_p: Vector2) -> bool:
+	if _vaihe != "valinta":
+		return false
+	var pisteet := []
+	for r in 3:
+		for i in 3:
+			pisteet.append((osat.valinnat[r][i] as Node3D).global_position)
+	var k := Syote.osoitettu(_cam, pisteet, 60.0)
+	if k < 0 or _sel[k / 3] == k % 3 and _row == k / 3:
+		return k < 0
+	_row = k / 3
+	_sel[_row] = k % 3
+	_soi("napsu", -20.0, 1.0 + 0.1 * _row)
+	return true
+
+
 func _aloita_sidonta() -> void:
+	kursori(false)
 	_koukku = T.koukun_paikka(_hook())
 	_perho = Malli.new()
 	add_child(_perho)
@@ -1148,7 +1169,7 @@ func _ohjeteksti() -> String:
 	var f := "   %s lopeta" % Lopetus.cap()
 	match _vaihe:
 		"valinta":
-			return "%s rivi   %s vaihtoehto   %s sitomaan" % [Settings.pair("forward", "back"), Settings.pair("left", "right"), e] + f
+			return "[Hiiri] tai %s rivi   [Rulla] tai %s vaihtoehto   %s sitomaan" % [Settings.pair("forward", "back"), Settings.pair("left", "right"), e] + f
 		"pohja":
 			return "%s kun pidin on vihreällä" % e + f
 		"sulka":

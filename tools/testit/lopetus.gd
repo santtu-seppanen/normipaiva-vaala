@@ -361,6 +361,51 @@ const KAIKKI := {
 }
 
 
+## Peli: [teko, mitta, näppäin tai hiiren nappi (rulla), Shift mukana]. Pelin muuttujan pitää muuttua (V-1006, V-1008): pelit, joita
+## pelisyote.tscn ei voi avata ilman paikkaansa. Muut: pelisyote.gd.
+const TEOT := {
+	"terva": [["W tähtää", "_pitch", KEY_W, false], ["Shift + D tähtää", "_yaw", KEY_D, true]],
+	"lauteet": [["D tähtää", "_yaw", KEY_D, false], ["W tähtää", "_pitch", KEY_W, false]],
+	"laituri": [["D tähtää", "_yaw", KEY_D, false]], "kivet": [["D tähtää", "_yaw", KEY_D, false]], "kiuas": [["D tähtää", "_yaw", KEY_D, false]],
+	"ovi": [["D tähtää", "_yaw", KEY_D, false]], "rappana": [["D tähtää", "_yaw", KEY_D, false]], "ampiaiset": [["D tähtää", "_yaw", KEY_D, false]],
+	"pa": [["W tähtää", "_pitch", KEY_W, false]], "tervahauta": [["Shift + D tähtää", "_yaw", KEY_D, true]], "ranni": [["W tähtää", "_pitch", KEY_W, false]],
+	"keitto": [["rulla säätää liekkiä", "_flame", MOUSE_BUTTON_WHEEL_UP, false], ["hiiren oikea perkaa", "_gut_step", MOUSE_BUTTON_RIGHT, false]],
+	"cooper": [["rulla säätää vauhtia", "_pace", MOUSE_BUTTON_WHEEL_UP, false]],
+}
+
+
+func _teot(nimi: String) -> void:
+	for t: Array in TEOT.get(nimi, []):
+		var g: Variant = main._cooper_game if nimi == "cooper" else _ryhmasta()
+		if g == null:
+			_ok(false, "%s: %s: peliä ei löydy" % [nimi, t[0]])
+			return
+		var n := 0
+		if nimi == "cooper":
+			while g._phase != "juoksu" and n < 1200:  # lähtökäskyt ensin
+				await get_tree().process_frame
+				n += 1
+		var ennen: Variant = g.get(t[1])
+		if t[3]:
+			_nappain(KEY_SHIFT, true)
+		if t[2] < 10:
+			for alas: bool in [true, false]:
+				var ev := InputEventMouseButton.new()
+				ev.button_index = t[2] as MouseButton
+				ev.pressed = alas
+				Input.parse_input_event(ev)
+				await _ruudut(1)
+			await _s(0.2)
+		else:
+			_nappain(t[2], true)
+			await _s(0.25)
+			_nappain(t[2], false)
+		if t[3]:
+			_nappain(KEY_SHIFT, false)
+		await _ruudut(2)
+		_ok(g.get(t[1]) != ennen, "%s: %s (%s -> %s)" % [nimi, t[0], ennen, g.get(t[1])])
+
+
 ## Kuva pelkästä käyttöliittymästä valinnalla --rivikuvat (--nopea pitää 3D:n pois). Ensimmäinen piirto vie ohjelmallisella piirrolla minuutteja ja
 ## gigatavuja, koska koko maailma viedään silloin näytönohjaimelle (varuskunta yli 7 Gt).
 func _rivikuva(nimi: String) -> void:
@@ -389,10 +434,31 @@ func _ohjerivi(nimi: String) -> void:
 				get_viewport().gui_get_hovered_control()])
 		elif Settings.cap("interact") in k._text or Settings.cap("jump") in k._text:
 			_ok(not Settings.hiiri_nyt(), "%s: ohjeessa pelkkä näppäin, eikä hiiren nappi toimi" % nimi)
+	await _ohjaimen_rivi(nimi)
 	if ikkuna:
 		if nimi == "lintu":
 			_ok(await Ohjerivi.oikea_nostaa(self, _skriptilla("lintu_game.gd")), "lintu: hiiren oikea nostaa kiikarin")
 		await _rivikuva(nimi)
+
+
+## Sama rivi peliohjaimella: jokaisella ohjeen teolla on ohjaimen nappi, eikä riville jää näppäimistön tai hiiren nimiä.
+func _ohjaimen_rivi(nimi: String) -> void:
+	Syote.ohjain = true
+	await _ruudut(4)
+	var nappaimet := ["A/D", "W/S", "WASD", "Välilyönti", "Hiiri", "Rulla"]
+	for r in Settings.KEY_ROWS:
+		nappaimet.append(Settings.action_key(r[0][0]))
+	for k in get_tree().root.find_children("*", "Control", true, false):
+		if k.get_script() != HintBar or not (k as Control).is_visible_in_tree() or k._text == "":
+			continue
+		var o := _tekstit(k)
+		var huonot := o.filter(func(t: String) -> bool: return t in nappaimet or t.begins_with("<") and not t.begins_with("<("))
+		print("OHJAINRIVI %s (%s): %s" % [nimi, Syote.tila(), " ".join(o)])
+		_ok(huonot.is_empty(), "%s: ohjaimen ohjeissa vain ohjaimen nappeja %s" % [nimi, huonot])
+	if "--ohjainkuvat" in OS.get_cmdline_user_args():
+		await _rivikuva(nimi + "_ohjain")
+	Syote.ohjain = false
+	await _ruudut(3)
 
 
 func _kaikki(paikka: String) -> void:
@@ -431,6 +497,7 @@ func _kaikki(paikka: String) -> void:
 			eivat.append("%s (tila %s, '%s')" % [nimi, main.state, main._msg.text.left(60)])
 			continue
 		await _ohjerivi(nimi)
+		await _teot(nimi)
 		var kesken: bool = Lopetus.kesken()
 		await _napauta(KEY_F)
 		await _s(0.4)

@@ -642,7 +642,7 @@ func tick(tt: float, dt: float) -> void:
 		t._pieleen("Nauha loppui kesken. Etene aina, kun konstaapeli kävelee.")
 		return
 	_cop_tick(o, dt, tt > 1.0)
-	var pohjassa := Input.is_action_pressed("jump")
+	var pohjassa := Input.is_action_pressed("jump") or Input.is_action_pressed("interact")
 	var liikkuu := false
 	match o.vaihe:
 		"hiivi":
@@ -753,7 +753,7 @@ func toisto_tick(u: float) -> void:
 # --- Käyttöliittymä (temput.gd _ui_draw) -------------------------------------------------------------------------------
 
 func nappaimet() -> String:
-	return "%s pohjassa: etene   Päästä irti, kun konstaapeli pysähtyy" % Settings.cap("jump")
+	return "%s pohjassa: etene   Päästä irti, kun konstaapeli pysähtyy" % Settings.cap("interact")
 
 
 ## Konstaapelin tila (silmä: kiinni vihreä, raollaan keltainen, auki punainen) ylhäällä keskellä ja etenemispalkki

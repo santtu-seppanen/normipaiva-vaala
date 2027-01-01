@@ -372,7 +372,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sens: float = MOUSE_SENS * Settings.get_v("mouse_sens_fps")
 		var inv := -1.0 if Settings.get_v("invert_y") else 1.0
 		mouse_look(CamCtl.liike(event) * Vector2(sens, sens * inv))
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	elif Settings.klikkaus(event):
 		_click = true
 
 
@@ -1333,7 +1333,7 @@ func _draw_top() -> void:
 			var t := _poke_target()
 			var bp := _w2s(_butt(npcs[t].pos, npcs[t].ang))
 			var behind: bool = _fwd(npcs[t].ang).dot((me.pos - npcs[t].pos).normalized()) < -0.15
-			_top.draw_string(ThemeDB.fallback_font, bp + Vector2(-60, -26), "[%s] TÖKKÄÄ" % Settings.action_key("interact") if behind
+			_top.draw_string(ThemeDB.fallback_font, bp + Vector2(-60, -26), "[%s] TÖKKÄÄ" % Settings.napin_nimi("interact") if behind
 				else "väärä pää…", HORIZONTAL_ALIGNMENT_CENTER, 120, 18, Color(1, 0.9, 0.4) if behind else Color(0.7, 0.7, 0.7))
 	if _mode == "nimi":
 		_draw_name_menu()

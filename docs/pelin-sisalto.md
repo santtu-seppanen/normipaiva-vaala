@@ -2185,8 +2185,8 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
   (`ampumarata.gd`). Alku: vääpeli Kyllönen varustaa (M91-puku, kypärä, kuulosuojaimet, Q päähän). Kolme tulitehtävää, kukin
   viisi laukausta: **300 m makuulta, 150 m makuulta ja 50 m pystystä**. Komennot PAIKOILLENNE (ampujat makuulle tai seisomaan),
   LATAA (E), TULTA ja LOPETA TULI. Tähtäys RK 62:n diopterin läpi: jyvä ja suojarengas kameran edessä, diopterin reikä
-  ruudulla; nuolet tähtäävät (Shift hitaasti), Välilyönti pidättää hengityksen (huojunta pienenee, yli 7 s alkaa vapista ja
-  sen jälkeen hengästyttää), E laukaisee (tähtäyksen liike juuri ennen laukausta nykäisee). Sivutuuli siirtää osumaa (liput
+  ruudulla; hiiri tai liikenäppäimet tähtäävät (Shift hitaasti), hiiren oikea tai Välilyönti pidättää hengityksen (huojunta pienenee, yli 7 s alkaa vapista ja
+  sen jälkeen hengästyttää), hiiren vasen tai E laukaisee (tähtäyksen liike juuri ennen laukausta nykäisee). Sivutuuli siirtää osumaa (liput
   radan varrella, tilanneruudussa nopeus ja suunta). Vääpeli katsoo osuman kaukoputkella ("kasi, kello kolmessa"). Sarjan
   jälkeen "Taululle!": osumat näkyvät taulussa yksi kerrallaan ja pisteet. Tehtävien välissä ruotu, lopuksi loppuruotu:
   vähintään Hyvä (100/150) = vääpeli kiinnittää mitalin rintaan, muuten huuti (vääpeli huutaa naama kiinni, sylki
@@ -2617,4 +2617,4 @@ valitsee `scripts/taytto.gd` pohjasta. Täyttö on vain Vaalassa (`vaala.gd`).
   riitä, ylärinteen puoli uppoaa maahan.
 
 
-- **Ammunta:** tähtäys diopterin läpi (FPS): nuolet tähtäävät, Shift hitaasti, Välilyönti pidättää hengitystä, E laukaisee.
+- **Ammunta:** tähtäys diopterin läpi (FPS): hiiri tai liikenäppäimet tähtäävät, Shift hitaasti, hiiren oikea tai Välilyönti pidättää hengitystä, hiiren vasen tai E laukaisee.

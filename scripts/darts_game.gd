@@ -161,12 +161,12 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused or _phase == "end" or Touch.active:
 		return
-	if _phase == "drink" and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if _phase == "drink" and Settings.klikkaus(event):
 		_kulauta()
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_move_aim(CamCtl.liike(event))
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	elif Settings.klikkaus(event):
 		_throw()
 
 
@@ -181,6 +181,8 @@ func _move_aim(rel: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _phase != "drink":
+		_aim = (_aim + Syote.tahtays(delta) * Vector2(1.0, -1.0) * SENS).limit_length(R_BOARD + 0.1)  # myös liikenäppäimillä (V-1006)
 	if _phase != "end" and Lopetus.pyydetty(_phase != "valmis"):
 		_end(true)
 		return
@@ -190,7 +192,7 @@ func _process(delta: float) -> void:
 		elif _phase == "drink":
 			_kulauta()
 	# Keskittyminen: oikea nappi pohjassa rauhoittaa, mutta vain hetken (sitten käsi alkaa täristä).
-	var hold: bool = (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Touch.aim) and _phase == "aim"
+	var hold: bool = (Settings.hiiri_alhaalla("jump") or Input.is_action_pressed("jump") or Touch.aim) and _phase == "aim"
 	if hold and _focus_left > 0.0:
 		_focus = move_toward(_focus, 1.0, delta * 3.0)
 		_focus_left -= delta
@@ -231,7 +233,8 @@ func _nappaimet() -> void:
 	if _phase == "drink":
 		_keys.set_text(("%s kulauta kerralla   " % Settings.cap("interact", "Hiiri vasen") if beers > 0 else "") + lopeta)
 	else:
-		_keys.set_text("%s heitä   [Hiiri oikea] keskity (pidä pohjassa, hetken)   %s" % [Settings.cap("interact", "Hiiri vasen"), lopeta])
+		_keys.set_text("%s heitä   %s keskity (pidä pohjassa, hetken)   %s" % [Settings.cap("interact", "Hiiri vasen"),
+			Settings.cap("jump", "Hiiri oikea"), lopeta])
 
 
 ## Heittovuoro, ellei ole kaljan aika: kaljat jaetaan tasaisesti heittojen väliin (ensimmäinen ennen ensimmäistä).

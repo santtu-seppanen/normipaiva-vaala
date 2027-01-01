@@ -145,6 +145,7 @@ var _heads: Array[Vector3] = []
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	Syote.kursori_peliin(self)
 	layer = 7
 	if seed_value != 0:
 		_rng.seed = seed_value
@@ -175,6 +176,7 @@ func _ready() -> void:
 	_keys = preload("res://scripts/hint_bar.gd").new()
 	_keys.compact = true
 	_keys.centered = true
+	_keys.oma_hiiri = {"interact": "Hiiri vasen", "jump": "Hiiri oikea"}
 	_hud.add_child(_keys)
 	_frame_cam()
 	_say("Kamina on kylmä. Joku on antanut vuoron sulle: tuli pitää saada ja pitää.", 5.0)
@@ -577,7 +579,7 @@ func _process(delta: float) -> void:
 		"tend":
 			_tick_tend(delta)
 		"end":
-			if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump"):
+			if Syote.painettu("interact") or Syote.painettu("jump"):
 				_end(false)
 	if _phase in ["pick", "burn", "tend"] and _shift_t >= SHIFT:
 		_finish_shift()
@@ -609,13 +611,13 @@ func _tick_pick(_delta: float) -> void:
 	_tinder_node.visible = not _sel.is_empty()
 	if _raapaisu:  # tikku on matkalla sytykkeeseen
 		return
-	if Input.is_action_just_pressed("left"):
+	if Input.is_action_just_pressed("left") or Syote.rulla() > 0:
 		_cursor = (_cursor - 1 + TINDER.size()) % TINDER.size()
 		Sfx.nappi("liike")
-	elif Input.is_action_just_pressed("right"):
+	elif Input.is_action_just_pressed("right") or Syote.rulla() < 0:
 		_cursor = (_cursor + 1) % TINDER.size()
 		Sfx.nappi("liike")
-	if Input.is_action_just_pressed("interact"):
+	if Syote.painettu("interact"):
 		if _cursor in _sel:
 			_sel.erase(_cursor)
 		elif _stock[_cursor] == 0:
@@ -625,7 +627,7 @@ func _tick_pick(_delta: float) -> void:
 		else:
 			_sel.append(_cursor)
 			Sfx.nappi("poiminta", -3.0)
-	if Input.is_action_just_pressed("jump"):
+	if Syote.painettu("jump"):
 		_strike()
 
 
@@ -667,7 +669,7 @@ func _sytytys() -> void:
 		_tinder_len = _tinder_t
 		_kindle = 0
 		_tinder_node.visible = true
-		_say("Syttyi! Pilkkeet pesään nyt (%s), ennen kuin sytyke palaa loppuun." % Settings.cap("interact"), 4.0)
+		_say("Syttyi! Pilkkeet pesään nyt (%s), ennen kuin sytyke palaa loppuun." % Settings.teksti("interact"), 4.0)
 		if is_havut:
 			_smoke = 4.0
 	else:
@@ -683,7 +685,7 @@ func _sytytys() -> void:
 
 func _tick_burn(delta: float) -> void:
 	_tinder_t -= delta
-	if (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")) and _vahti.ehtii():
+	if (Syote.painettu("interact") or Syote.painettu("jump")) and _vahti.ehtii():
 		_kindle += 1
 		_fuel += 0.12
 		_vahti.tee("pilke")
@@ -693,8 +695,8 @@ func _tick_burn(delta: float) -> void:
 		_temp = maxf(_temp, 18.0)
 		_tinder_node.visible = false
 		_sel.clear()
-		_say("Kamina syttyi! Nyt pidetään kipinää: halko %s, pilke %s, venttiili %s/%s." % [Settings.cap("interact"), Settings.cap("jump"),
-			Settings.cap("forward"), Settings.cap("back")], 5.0)
+		_say("Kamina syttyi! Nyt pidetään kipinää: halko %s, pilke %s, venttiili %s/%s." % [Settings.teksti("interact"), Settings.teksti("jump"),
+			Settings.teksti("forward"), Settings.teksti("back")], 5.0)
 		Sfx.palaute("onnistuminen")
 		return
 	if _tinder_t <= 0.0:
@@ -734,12 +736,17 @@ func _add_log(big: bool) -> void:
 		_smoke = 3.0
 
 
+## Venttiilin säätö -1..1: W/S tai rulla.
+func _venttiili() -> float:
+	return clampf(Input.get_axis("back", "forward") + Syote.rullan_veto(), -1.0, 1.0)
+
+
 func _tick_tend(delta: float) -> void:
 	_tend_t += delta
-	_air = clampf(_air + Input.get_axis("back", "forward") * delta * 0.6, 0.05, 1.0)
-	if Input.is_action_just_pressed("interact") and _vahti.ehtii():
+	_air = clampf(_air + _venttiili() * delta * 0.6, 0.05, 1.0)
+	if Syote.painettu("interact") and _vahti.ehtii():
 		_add_log(true)
-	if Input.is_action_just_pressed("jump") and _vahti.ehtii():
+	if Syote.painettu("jump") and _vahti.ehtii():
 		_add_log(false)
 	if Input.is_action_just_pressed("bell"):
 		_next_log = "mänty" if _next_log == "koivu" else "koivu"
@@ -754,7 +761,7 @@ func _tick_tend(delta: float) -> void:
 		_lit = false
 		_outs += 1
 		if _temp >= T_EMBER:
-			_say("Puut loppui! Hiillos vielä hehkuu: lisää puuta heti (%s)." % Settings.cap("interact"), 3.5)
+			_say("Puut loppui! Hiillos vielä hehkuu: lisää puuta heti (%s)." % Settings.teksti("interact"), 3.5)
 		else:
 			_say("Kamina sammui!", 3.0)
 		Sfx.palaute("virhe")
@@ -818,7 +825,7 @@ func _end(quit: bool) -> void:
 
 
 func _animate(delta: float) -> void:
-	_vahti.paivita(delta, _phase in ["pick", "burn"], _phase == "tend" and absf(Input.get_axis("back", "forward")) > 0.1, _air)
+	_vahti.paivita(delta, _phase in ["pick", "burn"], _phase == "tend" and absf(_venttiili()) > 0.1, _air)
 	var f := _flame
 	if _phase == "burn":
 		f = clampf(0.25 + 0.15 * _kindle, 0.0, 0.7)
@@ -869,12 +876,12 @@ func _animate(delta: float) -> void:
 func _update_keys() -> void:
 	match _phase:
 		"pick":
-			_keys.set_text("%s valitse sytyke   %s ota / pois   %s raaputa tulitikku   %s lopeta" % [Settings.pair("left", "right"),
+			_keys.set_text("%s tai [Rulla] valitse sytyke   %s ota / pois   %s raaputa tulitikku   %s lopeta" % [Settings.pair("left", "right"),
 				Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()])
 		"burn":
 			_keys.set_text("%s pilke pesään (%d/%d)   %s lopeta" % [Settings.cap("interact"), _kindle, KINDLE_NEED, Lopetus.cap()])
 		"tend":
-			_keys.set_text("%s halko   %s pilke   %s venttiili auki / kiinni   %s vaihda halko   %s lopeta" % [Settings.cap("interact"),
+			_keys.set_text("%s halko   %s pilke   %s tai [Rulla] venttiili   %s vaihda halko   %s lopeta" % [Settings.cap("interact"),
 				Settings.cap("jump"), Settings.pair("forward", "back"), Settings.cap("bell"), Lopetus.cap()])
 		"end":
 			_keys.set_text("%s jatka" % Settings.cap("interact"))

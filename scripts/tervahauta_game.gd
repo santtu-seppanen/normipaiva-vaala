@@ -483,9 +483,9 @@ func _ray_dist(p: Vector3) -> float:
 
 
 func _pressed() -> bool:
-	if not Input.is_action_pressed("interact") and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if not Input.is_action_pressed("interact") and not Settings.hiiri_alhaalla():
 		_armed = true  # aloittava E pitää päästää ennen kuin E toimii
-	var real := (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or (_armed and Input.is_action_pressed("interact"))) \
+	var real := (Settings.hiiri_alhaalla() or (_armed and Input.is_action_pressed("interact"))) \
 		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	return real or sim_press
 

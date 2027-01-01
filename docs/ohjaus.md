@@ -1,6 +1,6 @@
 # Ohjaus
 
-Ehdotus ohjauksen yhtenäistämisestä ja peliohjaimen tuesta (valintapyörä ja liikkuminen on tehty, muu ei vielä): [ohjaus-suunnitelma.md](ohjaus-suunnitelma.md).
+Näppäimistö ja hiiri on pääohjaus, ja peliohjain käy kaikkeen. Perustelut ja esikuvat: [ohjaus-suunnitelma.md](ohjaus-suunnitelma.md).
 
 ## Valintapyörä (Tab)
 
@@ -50,6 +50,39 @@ Kuten GTA V:ssä ja Red Dead Redemption 2:ssa (`scripts/cam_ctl.gd`).
 Ennen muutosta tallennetut valinnat säilyvät: jos "hiiri ohjaa kulkusuuntaa" oli päällä, kävelyksi tulee "hiiri kääntää hahmoa" ja ajossa hiiri ohjaa.
 Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntumaa.
 
+## Asetukset
+
+- **Jokaisen näppäimen saa vaihtaa** (*Asetukset → Näppäimet*), myös tauon (Esc), vihkon sivut ja hedelmäpelin lukot (1–6) ja hiiren napit. Ohjeet näyttävät aina valitun
+  napin. Jos tauolta poistaa kaikki näppäimet, Esc jää silti käyttöön. Ennen päivitystä vaihdetut näppäimet säilyvät.
+- **X ja Z ovat rulla ylös ja alas** kaikkialla, missä rulla toimii. Kannettavan ohjauslevyllä kahden sormen vieritys on sama asia. X on ajossa edelleen hiirellä ohjaaminen.
+- **Peli menee tauolle, kun ikkuna vaihtuu.** Sen saa pois: *Asetukset → Ohjaus → Tauko, kun ikkuna vaihtuu*.
+
+## Peliohjain
+
+Xbox-, PlayStation- ja Nintendo-ohjaimet toimivat suoraan (`scripts/syote.gd`). Ohjeet vaihtuvat ohjaimen nappien kuviin, kun ohjainta käyttää, ja takaisin, kun koskee näppäimistöön
+tai hiireen. Jokaisen napin saa vaihtaa (*Asetukset → Peliohjain*); jos nappi on jo käytössä, napit vaihtavat paikkaa. Samalla sivulla ovat ohjaimen herkkyys ja napit päälle tai pois.
+
+| Nappi (Xbox) | Jalan | Ajossa | Minipelissä |
+|---|---|---|---|
+| Vasen tatti | kävele, mitä enemmän sitä nopeammin | ohjaa portaattomasti | sama kuin liikenäppäimet, tähtäyspeleissä portaaton |
+| Oikea tatti | kamera | kamera | hiiri: tähtää tai siirrä kursoria |
+| A | toiminto | toiminto | pääteko |
+| X | toinen vaihtoehto (Q) | tööttää | toinen teko (Välilyönti, hiiren oikea) |
+| Y | mopon selkään | pois kyydistä | kolmas teko (Q) |
+| B | takaisin | | pidä pohjassa: lopeta |
+| RB | hyppy | käsijarru | lisätoiminto |
+| LB | valintapyörä, napautus reppu | sama | |
+| RT / LT | toiminto / – | kaasu / jarru | hiiren vasen / oikea: ammu ja tarkenna |
+| L3 / R3 | juoksu / katso taakse | | |
+| Ristiohjain | kartta, vinkki, kello, syö | sama | sama kuin liikenäppäimet tai rulla |
+| Menu / View | tauko / kamera | sama | tauko |
+
+- Valikoissa tatti ja ristiohjain selaavat, A valitsee, B peruu, LB ja RB vaihtavat välilehteä. Kartalla RT ja LT zoomaavat ja vihkossa LB ja RB kääntävät sivua.
+- Juoksu lähtee L3:sta ja loppuu, kun tatti palaa keskelle.
+- Tappelussa X lyö, A potkaisee, Y on kassi-isku ja RB hyppää. Hedelmäpelissä X, Y ja LB lukitsevat rullat. Dronessa A kuvaa, RB nousee, LB laskee ja Y palaa kotiin.
+- Liipaisimet näkyvät ohjeissa vain peleissä, joissa tähdätään; muissa samat teot ovat A, X ja Y.
+- ATK-kurssilla A kirjoittaa seuraavan kirjaimen, koska ohjaimella ei ole kirjaimia.
+
 ## Näppäimet
 
 | Kävellessä ja mopolla | |
@@ -92,6 +125,17 @@ oranssi: vasen nappi tekee saman kuin E ja oikea saman kuin Välilyönti (kotapi
 - Jos näppäimen tai hiiren napin vaihtaa asetuksista, ohjeet vaihtuvat mukana.
 - Karhun kuvauksessa, kuvakirkossa ja lintubongauksessa hiiren oikea nappi pohjassa nostaa etsimen tai kiikarin kuten Välilyönti.
 - Viesteissä ja valikoissa on sama järjestys: *Pidä hiiren vasen tai E pohjassa: kelaa*, *Klikkaus, E tai Enter valitsee*.
+
+## Minipelit: hiiri, rulla ja näppäimet
+
+Jokaista peliä voi pelata hiirellä, pelkällä näppäimistöllä ja ohjaimella. Vanhat näppäimet toimivat rinnalla.
+
+- **Hiiren vasen tekee saman kuin E ja oikea pelin toisen teon**, esim. yövahdissa puhu rauhassa ja lisää halko, vaalihuoneessa anna lippu ja käännytä, Mega Mantassa haukkaa ja juo.
+- **Kohteet voi klikata:** torimyynnin tarjous, Radio Kajauksen kortit, kirjastoauton kirjat, perhonsidonnan tarvikkeet, sotilaskodin tuotteet ja hedelmäpelin napit.
+- **Rulla selaa tai säätää:** golfin maila, lintukirjan laji, Cooperin vauhti, radion antenni, taulun naru, kaminan sytykkeet ja venttiili, keiton liekki ja tuparien volyymi.
+- **Hiirellä voi tähdätä** myös golfissa, kertausharjoituksen ammunnassa, penkkareissa ja turnajaisissa.
+- **Näppäimillä voi tähdätä** siellä, missä hiiri tähtää (tikka, metsästys, pihatyöt, rönttöset): WASD siirtää tähtäintä, Shift hidastaa. Jos WASD kävelee tai siirtää, pidä Shift
+  pohjassa, niin samat näppäimet tähtäävät. Horizonin maalauksessa Shift ja WASD siirtävät suihkua ja Q maalaa.
 
 ## Minipelin lopetus
 
@@ -188,17 +232,17 @@ Kaikki minipelit loppuvat samoin:
 | F (valinnassa) | kiitä ja lähde |
 
 Tappelun alussa peli pysähtyy: alareunan paneelissa on liikkuminen (napit näppäimistön järjestyksessä, oletuksena W / A S D;
-asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (ohjaus on eri kuin muualla pelissä; yhdistelmät näkyvät ottelun aikana alareunan palkissa), ja tappelu alkaa lyöntinapista (J), jonka jälkeen ROUND 1 ja FIGHT! (`fight.gd` vaihe `ohjeet`).
+asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (ohjaus on eri kuin muualla pelissä; yhdistelmät näkyvät ottelun aikana alareunan palkissa), ja tappelu alkaa lyöntinapista (hiiren vasen tai J), jonka jälkeen ROUND 1 ja FIGHT! (`fight.gd` vaihe `ohjeet`).
 
 | Tappelussa | |
 |---|---|
 | A / D | liiku |
 | W | hyppy |
 | S | torju |
-| J | lyönti |
-| K | potku |
-| L | kassi-isku (tekee kovaa vahinkoa, rikkoo yhden kaljan) |
-| eteen + L | heitä kalja: tölkki lentää kaaressa, osuma kaataa (vie kaljan pysyvästi; hyppy väistää, S torjuu) |
+| Hiiren vasen tai J | lyönti |
+| Hiiren oikea tai K | potku |
+| Q tai L | kassi-isku (tekee kovaa vahinkoa, rikkoo yhden kaljan) |
+| eteen + Q | heitä kalja: tölkki lentää kaaressa, osuma kaataa (vie kaljan pysyvästi; hyppy väistää, S torjuu) |
 | S + J | pystykoukku (nostaa ilmaan) |
 | S + K | jalkapyyhkäisy |
 | eteen + K | kiertopotku |
@@ -206,10 +250,10 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 
 | Kertausharjoituksen ammunnassa | |
 |---|---|
-| E | jatka, lataa, laukaise; ohita taulu ja ruotu |
+| Hiiren vasen tai E | jatka, lataa, laukaise; ohita taulu ja ruotu |
 | Q | kuulosuojaimet päähän / pois |
-| Nuolet / WASD | tähtää (Shift hitaasti) |
-| Välilyönti (pidä) | pidätä hengitystä |
+| Hiiri tai WASD | tähtää (Shift hitaasti) |
+| Hiiren oikea tai Välilyönti (pidä) | pidätä hengitystä |
 | F | lopeta |
 
 | Sulkeisissa | |
@@ -233,8 +277,8 @@ asetuksissa valitut napit näkyvät, nuolinäppäimet nuolina) ja perusiskut (oh
 |---|---|
 | A / D | liiku |
 | W | hyppy |
-| J | lyönti (ja syöttö) |
-| K | smash: kova ja matala, onnistuu vain korkeasta pallosta |
+| Hiiren vasen tai J | lyönti (ja syöttö) |
+| Hiiren oikea tai K | smash: kova ja matala, onnistuu vain korkeasta pallosta |
 | eteen / taakse + lyönti | pitkä / lyhyt pallo |
 | F | lopeta |
 

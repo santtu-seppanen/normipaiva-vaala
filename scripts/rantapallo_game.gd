@@ -24,6 +24,8 @@ const Pose := preload("res://scripts/pose.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const Huutelu := preload("res://scripts/huutelu.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 const WIN_AT := 3
 const PX := Paikka.PUOLI.x

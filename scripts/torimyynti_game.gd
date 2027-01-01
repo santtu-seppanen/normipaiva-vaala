@@ -206,6 +206,7 @@ static func _irrota_teksti(plate: Node3D, k: float) -> void:
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	Syote.kursori_peliin(self)
 	if seed_value != 0:
 		_rng.seed = seed_value
 	else:
@@ -364,7 +365,7 @@ func _process(delta: float) -> void:
 		return
 	if _over:
 		_busy = maxf(0.0, _busy - delta)
-		if Input.is_action_just_pressed("interact") and _busy <= 0.0:
+		if (Input.is_action_just_pressed("interact") or Syote.klikattu()) and _busy <= 0.0:
 			_end(false)
 		_tick_lahtevat(delta)
 		_hud_c.queue_redraw()
@@ -372,6 +373,15 @@ func _process(delta: float) -> void:
 	for a in ["forward", "back", "interact", "jump", "bell"]:
 		if Input.is_action_just_pressed(a):
 			press(a)
+	# Hiiri: rulla säätää pyyntöä, paneelin rivin klikkaus hyväksyy tarjouksen tai myy pyynnöllä, oikea nappi hylkää.
+	if Syote.rulla() != 0:
+		press("forward" if Syote.rulla() > 0 else "back")
+	if Syote.klikattu():
+		var rivi := _paneelin_rivi(_hud_c.size)
+		if rivi != "":
+			press(rivi)
+	elif Syote.klikattu("jump"):
+		press("bell")
 	_sim(delta)
 	_update_view()
 	_hud_c.queue_redraw()
@@ -532,6 +542,23 @@ func press(action: String) -> void:
 			_lahde(false)
 
 
+## Tinkimispaneelin paikka ruudulla.
+func _paneeli(sz: Vector2) -> Rect2:
+	return Rect2((sz.x - 520.0) / 2.0, sz.y - 168.0, 520.0, 104.0)
+
+
+## Kursorin alla oleva paneelin rivi: "jump" = tarjous (hyväksy), "interact" = oma pyyntö (myy), "" = ei kumpikaan.
+func _paneelin_rivi(sz: Vector2) -> String:
+	for r: Array in [["jump", 36.0], ["interact", 68.0]]:
+		if _rivin_alue(_paneeli(sz), r[1]).has_point(Syote.kohta()):
+			return r[0]
+	return ""
+
+
+func _rivin_alue(pr: Rect2, y: float) -> Rect2:
+	return Rect2(pr.position + Vector2(24.0, y), Vector2(pr.size.x - 48.0, 29.0))
+
+
 func _askel() -> float:
 	return STEP_KALLIS if float(REILU[_c.laji]) > 10.0 else STEP
 
@@ -655,10 +682,10 @@ func _update_view() -> void:
 		var sk := minf(1.0, r_in / (r_top - 0.012))
 		sis.scale = Vector3(sk, 1.0, sk)
 	if _over:
-		_keys.set_text("%s pöydän takaa pois" % Settings.cap("interact"))
+		_keys.set_text("%s pöydän takaa pois" % Settings.cap("interact", "Hiiri vasen"))
 	elif not _c.is_empty() and _c.tila == "poydalla":
-		_keys.set_text("%s pyyntö   %s myy pyynnöllä   %s hyväksy tarjous   %s ei kauppaa   %s pakkaa pöytä" % [
-			Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("jump"), Settings.cap("bell"), Lopetus.cap()])
+		_keys.set_text("%s tai [Rulla] pyyntö   %s myy pyynnöllä   %s hyväksy tarjous   %s ei kauppaa   %s pakkaa pöytä" % [
+			Settings.pair("forward", "back"), Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump"), Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()])
 	else:
 		_keys.set_text("%s pakkaa pöytä" % Lopetus.cap())
 
@@ -779,8 +806,13 @@ func _draw_hud() -> void:
 	# Tinkimispaneeli alhaalla: tarjous ja oma pyyntö litralta ja yhteensä.
 	var pw := 520.0
 	var off := Vector2(sin(_shake * 40.0) * 8.0 * _shake, 0)
-	var pr := Rect2((sz.x - pw) / 2.0 + off.x, sz.y - 168.0, pw, 104.0)
+	var pr := _paneeli(sz)
+	pr.position += off
 	_panel(pr)
+	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:  # klikattava rivi kursorin alla korostuu
+		var kohdalla := _paneelin_rivi(sz)
+		if kohdalla != "":
+			_panel(_rivin_alue(pr, 36.0 if kohdalla == "jump" else 68.0), Color(1, 0.9, 0.6, 0.22), 6)
 	var l: int = _c.litrat
 	_text("Asiakas haluaa %d l %s" % [l, NIMI[_c.laji]], Vector2(pr.position.x, pr.position.y + 28), 18, Color(1, 0.9, 0.6), pw,
 		HORIZONTAL_ALIGNMENT_CENTER)

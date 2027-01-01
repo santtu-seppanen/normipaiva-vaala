@@ -307,7 +307,7 @@ func run() -> void:
 	_ok(kj.hint.contains("iltaporukka"), "porukan puhepiste")
 	main._on_kajaani_acted("manta_porukka")
 	await _snap("28_porukka_puhe")
-	for i in 16:
+	for i in 90:  # juoru arvotaan 13:sta: 16 yritystä jäi ilman noin 7 %:ssa ajoista
 		main._talk_who = "manta_porukka"
 		main._talk_choose("juttu")
 	main._talk_box.close()

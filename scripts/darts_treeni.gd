@@ -173,7 +173,7 @@ func _nappaimet() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _phase == "valmis":
 		if not get_tree().paused and not Touch.active and _valmis_t > 0.6 and event is InputEventMouseButton and event.pressed \
-				and event.button_index == MOUSE_BUTTON_LEFT:
+				and event.button_index == Settings.hiiren("interact"):
 			_alusta()
 		return
 	super(event)

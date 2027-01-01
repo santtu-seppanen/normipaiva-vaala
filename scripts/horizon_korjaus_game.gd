@@ -388,7 +388,7 @@ func _mouse_moved(rel: Vector2) -> void:
 func _painettu() -> bool:
 	if testi_alas >= 0:
 		return testi_alas == 1
-	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed("interact")
+	return Settings.hiiri_alhaalla() or Input.is_action_pressed("interact")
 
 
 func _vapaa() -> bool:

@@ -631,7 +631,7 @@ func _aim_hint() -> void:
 
 func _tervaa(delta: float) -> void:
 	var down := pensseli_pohjassa or (not testi and (Input.is_action_pressed("interact")
-		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)))
+		or Settings.hiiri_alhaalla()))
 	if not down:
 		_pensseli_solu = Vector2i(-1, -1)
 		return

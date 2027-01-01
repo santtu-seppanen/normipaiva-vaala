@@ -265,7 +265,7 @@ func _uusi_vaihe(v: int) -> void:
 # --- Toiminnot --------------------------------------------------------------------------------------------------------
 
 func _painettu() -> bool:
-	return pohjassa or (not has_meta("testi") and (Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)))
+	return pohjassa or (not has_meta("testi") and (Input.is_action_pressed("interact") or Settings.hiiri_alhaalla()))
 
 
 func _action() -> void:

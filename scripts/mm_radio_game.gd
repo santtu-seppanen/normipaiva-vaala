@@ -250,7 +250,7 @@ func _process(delta: float) -> void:
 	var ck := clock_at(_t)
 	var input := steer
 	if not bot:
-		input = Input.get_axis("left", "right")
+		input = clampf(Input.get_axis("left", "right") - Syote.rullan_veto(), -1.0, 1.0)  # rulla alas = oikealle, kuten valinnoissa
 		if Lopetus.pyydetty(_phase != "loppu"):
 			_finish(_phase != "loppu")  # ottelun jälkeen lopetus ei ole kesken lähtö (V-763)
 			return
@@ -472,7 +472,7 @@ func _build_hud() -> void:
 
 
 func _update_hud(ck: Array) -> void:
-	var k := "%s käännä antennia" % Settings.pair("left", "right")
+	var k := "%s tai [Rulla] käännä antennia" % Settings.pair("left", "right")
 	if _phase == "tauko" and _asked_coffee and not _coffee and ck[1] == 1:
 		k += "   %s keitä kahvit" % Settings.cap("interact")
 	if _phase == "loppu":

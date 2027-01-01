@@ -24,6 +24,8 @@ const Rajahdys := preload("res://scripts/rajahdys.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 ## Kaksi konetta joka kerralla: [korkeus maasta, etäisyys tykistä linjan keskellä, nopeus m/s, linjan vinous rad, lähtöviive s].
 ## Päivä valitsee linjat (siemen): eri korkeudet ja suunta eri päivinä.
@@ -171,7 +173,7 @@ func _input(ev: InputEvent) -> void:
 		var s: float = 0.0022 * Settings.get_v("mouse_sens_fps")
 		var liike := CamCtl.liike(ev)
 		_tahtaa(-liike.x * s, -liike.y * s * (-1.0 if Settings.get_v("invert_y") else 1.0))
-	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT \
+	elif Settings.klikkaus(ev) \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_ammu()
 

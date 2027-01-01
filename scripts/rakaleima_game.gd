@@ -23,6 +23,8 @@ const Roiskeet := preload("res://scripts/roiskeet.gd")
 const Riemu := preload("res://scripts/riemu.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const IHO := preload("res://shaders/leima_iho.gdshader")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 const ALKU_T := 1.9
 const DRY_T := 26.0  # tuoreen musteen kuivumisaika (s)
@@ -434,9 +436,9 @@ func _process(delta: float) -> void:
 	if Lopetus.pyydetty(_end_t < 0.0):
 		_finish(_end_res if _end_t >= 0.0 else {"ok": false, "caught": false, "aborted": true})
 		return
-	_alas = (testi_alas == 1) if testi_alas >= 0 else (Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+	_alas = (testi_alas == 1) if testi_alas >= 0 else (Input.is_action_pressed("interact") or Settings.hiiri_alhaalla())
 	if _phase == "kopio":
-		if Input.is_action_just_pressed("jump"):
+		if Input.is_action_just_pressed("jump") or Syote.klikattu("jump"):
 			kostuta()
 		if Input.is_action_just_pressed("bell"):
 			harhauta()
@@ -444,7 +446,7 @@ func _process(delta: float) -> void:
 		_kopio(delta)
 	elif _phase == "peili":
 		_peilaus(delta)
-		if Input.is_action_just_pressed("jump"):
+		if Input.is_action_just_pressed("jump") or Syote.klikattu("jump"):
 			accept()
 	else:
 		_end_t += delta
@@ -972,12 +974,12 @@ func _ohje() -> void:
 	var pois := "%s lopeta" % Lopetus.cap()
 	match _phase:
 		"kopio":
-			var t := "[Hiiri] vie kämmen leimalle   %s pidä pohjassa: paina   %s kostuta kämmen" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump")]
+			var t := "[Hiiri] vie kämmen leimalle   %s pidä pohjassa: paina   %s kostuta kämmen" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump", "Hiiri oikea")]
 			if _harha_n < HARHAT.size():
 				t += "   %s harhauta" % Settings.cap("bell")
 			_keys.set_text(t + "   " + pois)
 		"peili":
-			_keys.set_text("%s pidä pohjassa: käsi toiseen käteen, irrota vihreällä   %s jätä peilikuvaksi   %s" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump"), pois])
+			_keys.set_text("%s pidä pohjassa: käsi toiseen käteen, irrota vihreällä   %s jätä peilikuvaksi   %s" % [Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump", "Hiiri oikea"), pois])
 		_:
 			_keys.set_text("%s jatka" % Settings.cap("interact") if _end_t > 0.8 else "")
 

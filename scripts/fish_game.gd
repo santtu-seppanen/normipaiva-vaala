@@ -17,6 +17,8 @@ const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Soutuvene := preload("res://scripts/soutuvene.gd")
 const Vapa := preload("res://scripts/vapa.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 const MAX_SPEED := 2.4
 const ROW_ACCEL := 1.8
@@ -85,6 +87,7 @@ var dock_dir := Vector2(0, 1)
 
 
 func _ready() -> void:
+	add_to_group("ohjain")
 	_lake = Mokki.water_at(dock.x + dock_dir.x * 2.0, dock.z + dock_dir.y * 2.0)
 	_wl = Mokki.water_level(_lake) if _lake >= 0 else Mokki.water_y()
 	var sd := dock_dir.orthogonal()
@@ -122,7 +125,7 @@ func _ready() -> void:
 	_spawn_shoals()
 	_build_ui()
 	_say("Soutuvene Likasella. %s/%s airot, %s/%s käännös. Soutele kalaparven kohdalle (renkaat pinnalla)." % [
-		Settings.action_key("forward"), Settings.action_key("back"), Settings.action_key("left"), Settings.action_key("right")], 4.5)
+		Settings.napin_nimi("forward"), Settings.napin_nimi("back"), Settings.napin_nimi("left"), Settings.napin_nimi("right")], 4.5)
 
 
 func _spawn_shoals() -> void:

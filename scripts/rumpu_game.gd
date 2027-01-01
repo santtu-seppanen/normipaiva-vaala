@@ -11,6 +11,8 @@ extends CanvasLayer
 signal finished(score: float, result: Dictionary)
 
 const MG := preload("res://scripts/mg_draw.gd")
+## Peliohjaimen poikkeukset (syote.gd): A basso, X virveli, Y hi-hat; ristiohjain toimii myös.
+const OHJAIN := {"paa": "jump", "toinen": "left", "kyyti": "right"}
 const BPM := 112.0
 const BARS := 8
 const LEAD := 3.0  # alku ennen ensimmäistä iskua (s): 4 iskun sisäänlaskenta

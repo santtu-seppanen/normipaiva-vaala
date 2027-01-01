@@ -15,6 +15,8 @@ const Looks := preload("res://scripts/looks.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Pikku := preload("res://scripts/pikkuesineet.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 const W := 480
 const H := 320
 const SIZE := Vector2(2.4, 1.6)  # m
@@ -235,7 +237,7 @@ func _gui(e: InputEvent) -> void:
 		if hit != null:
 			_noz = wall_to_px(hit as Vector3).clamp(Vector2(4, 4), Vector2(W - 4, H - 4))
 			_mouse_on = true
-	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+	elif e is InputEventMouseButton and e.button_index == Settings.hiiren("interact"):
 		_mouse_on = true
 
 
@@ -255,7 +257,7 @@ func _place_cam(k: float) -> void:
 func spraying() -> bool:
 	if _phase != "maalaa":
 		return false
-	return test_spraying or Input.is_action_pressed("interact") or (_mouse_on and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+	return test_spraying or Input.is_action_pressed("interact") or (_mouse_on and Settings.hiiri_alhaalla())
 
 
 func _process(delta: float) -> void:
@@ -288,7 +290,7 @@ func _process(delta: float) -> void:
 		_noz += mv * delta * 150.0
 	_noz += Vector2(sin(_t * 2.1), cos(_t * 1.7)) * drunk * delta * 40.0
 	_noz = _noz.clamp(Vector2(4, 4), Vector2(W - 4, H - 4))
-	if Input.is_action_just_pressed("jump"):
+	if Input.is_action_just_pressed("jump") or Syote.klikattu("jump"):
 		_paine = minf(1.0, _paine + 0.35)
 		Sfx.play("tolkki", 1.0)
 		_me.play("Interact", 0.1)
@@ -314,7 +316,7 @@ func _process(delta: float) -> void:
 		Sfx.palaute("onnistuminen")
 		_say_line("Valmis. Kajaanin linnan muurissa on nyt mulkku. Legendaarinen hetki.", 4.0)
 	_keys.set_text("[Hiiri] tai %s suutin   %s suihkuta   %s ravista   %s lopeta" % [Settings.cap("forward") + Settings.pair("left", "right"),
-		Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump"), Lopetus.cap()])
+		Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump", "Hiiri oikea"), Lopetus.cap()])
 	_hud_c.queue_redraw()
 
 

@@ -28,6 +28,7 @@ CamCtl="*res://scripts/cam_ctl.gd"
 Settings="*res://scripts/settings.gd"
 Touch="*res://scripts/touch_controls.gd"
 Lopetus="*res://scripts/lopetus.gd"
+Syote="*res://scripts/syote.gd"
 
 [debug]
 

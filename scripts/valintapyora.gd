@@ -183,11 +183,18 @@ func _input(event: InputEvent) -> void:
 				_rulla(1)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				_rulla(-1)
-	elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
+	elif event.is_action_pressed("pause"):
 		sulje()
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Ohjaimen tatti (syote.gd): suunta suoraan tatin asennosta. Kun tatin päästää, valinta jää.
+func osoita_suoraan(v: Vector2) -> void:
+	if auki:
+		_liike = Vector2.ZERO
+		_osoita(v.normalized() * LIIKE_MAX)
 
 
 func _osoita(d: Vector2) -> void:
@@ -243,7 +250,7 @@ func _animoi(d: float) -> void:
 
 ## Näppäinohje alareunassa: mitä päästäminen tekee ja mitä rulla säätää.
 func _ohje() -> void:
-	var peru := "   [Esc] peru"
+	var peru := "   [%s] peru" % Settings.action_key("pause")
 	if valittu < 0 or not saatavilla(valittu):
 		_keys.set_text("[Hiiri] osoita" + peru)
 		return
@@ -383,7 +390,7 @@ func _teksti() -> void:
 	var y := _keskita(f, KOHDAT[valittu][1], -60.0, 25, Tyyli.MUSTE, 48.0)
 	_keskita(f, _tieto(valittu), y, 16, Tyyli.TEKSTI if saatavilla(valittu) else Tyyli.PUNAKYNA, 58.0 - y)
 	var nappi := Settings.action_key(KOHDAT[valittu][0])
-	if nappi != "—":
+	if nappi != "—" and not Syote.ohjain:  # ohjaimella useimmilla kohdilla ei ole omaa nappia
 		var w := maxf(f.get_string_size(nappi, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14.0, 24.0)
 		var r := Rect2(-w / 2.0, 62.0, w, 22.0)
 		var sb := StyleBoxFlat.new()

@@ -229,7 +229,7 @@ func _striker(delta: float) -> void:
 		_change()
 	if Input.is_action_just_pressed("forward"):
 		_collect()
-	if _coin_state == "free" and not _ohi and Input.is_action_just_pressed("kick"):
+	if _coin_state == "free" and not _ohi and (Input.is_action_just_pressed("kick") or Input.is_action_just_pressed("bell")):
 		_nudge()
 	if _coin_state == "insert":
 		_insert_t += delta
@@ -904,7 +904,7 @@ func _ohjeteksti() -> String:
 	elif _coin_state in ["ready", "insert"]:
 		t = "%s pidä = jännitä sormea, päästä = lyö   %s peukalotuki   %s saatto" % [e, Settings.cap("jump"), Settings.cap("back")] + pois
 	elif not _ohi:
-		t = "%s tönäise konetta (TILT!)" % Settings.cap("kick") + pois
+		t = "%s tönäise konetta (TILT!)" % Settings.cap("bell") + pois
 	else:
 		t = "%s seuraava kolikko" % e + pois
 	return t

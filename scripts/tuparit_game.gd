@@ -376,9 +376,9 @@ func _process(delta: float) -> void:
 
 
 func _ohjaus() -> void:
-	if Input.is_action_just_pressed("forward") or Input.is_action_just_pressed("right"):
+	if Input.is_action_just_pressed("forward") or Input.is_action_just_pressed("right") or Syote.rulla() > 0:
 		volyymi(1)
-	if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("left"):
+	if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("left") or Syote.rulla() < 0:
 		volyymi(-1)
 	if Input.is_action_just_pressed("jump"):
 		hys()
@@ -680,7 +680,7 @@ func _rakenna_hud() -> void:
 	_keys.compact = true
 	_keys.centered = true
 	_hud.add_child(_keys)
-	_keys.set_text("%s volyymi   %s hys!   %s kiellä Jonia   %s lopeta" % [Settings.pair("forward", "back"), Settings.cap("jump"),
+	_keys.set_text("%s tai [Rulla] volyymi   %s hys!   %s kiellä Jonia   %s lopeta" % [Settings.pair("forward", "back"), Settings.cap("jump"),
 		Settings.cap("interact"), Lopetus.cap()])
 
 
@@ -830,4 +830,4 @@ func _piirra_loppu(s: Vector2) -> void:
 	var c := Color(0.3, 0.14, 0.06, a)
 	_hud_c.draw_string(f, r.position + Vector2(0, 46), ots, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 30, c)
 	_hud_c.draw_string(f, r.position + Vector2(0, 84), "Tunnelma %d %%   Huomautuksia %d   Rikki %d" % [roundi(tunnelma * 100.0), varoitukset, rikki], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 20, c)
-	_hud_c.draw_string(f, r.position + Vector2(0, 124), Settings.cap("interact") + " Siitariin", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, Color(0.45, 0.3, 0.16, a))
+	_hud_c.draw_string(f, r.position + Vector2(0, 124), Settings.teksti("interact") + " Siitariin", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, Color(0.45, 0.3, 0.16, a))

@@ -135,6 +135,7 @@ func _ready() -> void:
 	_keys = HintBar.new()
 	_keys.compact = true
 	_keys.centered = true
+	_keys.oma_hiiri = {"interact": "Hiiri vasen", "jump": "Hiiri oikea"}
 	_ui.add_child(_keys)
 	_huutelu.rivit = HUUDOT
 	_huutelu.yla_raja = 92.0
@@ -390,13 +391,13 @@ func _nappaimet() -> void:
 	if Lopetus.pyydetty(malli.vaihe != "loppu"):
 		_lopeta()
 		return
-	var toiminto := Input.is_action_just_pressed("interact")
-	var hyppy := Input.is_action_just_pressed("jump")
+	var toiminto := Syote.painettu("interact")
+	var hyppy := Syote.painettu("jump")
 	match String(malli.u[0].vaihe):
 		"lauta":
 			if (hyppy or toiminto) and _t > 0.3:
 				malli.jannita(true)
-			elif not Input.is_action_pressed("jump") and not Input.is_action_pressed("interact"):
+			elif not Syote.pohjassa("jump") and not Syote.pohjassa("interact"):
 				malli.jannita(false)
 		"liuku", "uinti":
 			if hyppy:
@@ -937,7 +938,7 @@ func _piirra_happi(c: Control, r: Rect2, p: Dictionary, f: Font) -> void:
 	if p.pyynto or p.henki > 0.0:
 		c.draw_string(f, r.position + Vector2(0, 25), "henkeä…", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 16, 16, Color(0.7, 0.92, 1.0))
 	elif vajaa:
-		c.draw_string(f, r.position + Vector2(0, 25), "%s hengitä!" % Settings.action_key("jump"), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 16, 16, Color(1.0, 0.75, 0.5).lerp(Color.WHITE, vilkku))
+		c.draw_string(f, r.position + Vector2(0, 25), "%s hengitä!" % Settings.napin_nimi("jump"), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 16, 16, Color(1.0, 0.75, 0.5).lerp(Color.WHITE, vilkku))
 	var q := Rect2(r.position + Vector2(16, 35), Vector2(r.size.x - 32, 13))
 	MG.box(c, q.grow(2), Color(0.03, 0.05, 0.08), 5)
 	var vari := Color(0.4, 0.75, 0.92) if p.happi > 0.45 else (Color(0.95, 0.75, 0.28) if p.happi > 0.25 else Color(0.93, 0.35, 0.25))
@@ -973,7 +974,7 @@ func _piirra_tahti(c: Control, p: Dictionary, f: Font, keski: Vector2) -> Rect2:
 		var a := 1.0 if nyt else 0.42
 		c.draw_circle(at, 27.0, Color(0.04, 0.07, 0.11, 0.6 * a))
 		MG.box(c, Rect2(at - Vector2(20, 19), Vector2(40, 38)), Color(KERMA, a), 8, 0, Color(SINI, a), 3)
-		c.draw_string(f, at + Vector2(-20, 9), Settings.action_key(["left", "right"][k]), HORIZONTAL_ALIGNMENT_CENTER, 40, 22, Color(INK, a))
+		c.draw_string(f, at + Vector2(-20, 9), Settings.napin_nimi(["left", "right"][k]), HORIZONTAL_ALIGNMENT_CENTER, 40, 22, Color(INK, a))
 		if nyt:
 			var osuu := u >= 1.0 and not myohassa
 			c.draw_arc(at, 30.0, 0.0, TAU, 44, Color(0.5, 0.92, 0.42, 1.0 if osuu else 0.55), 5.0, true)

@@ -20,6 +20,8 @@ const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
 const Pontto := preload("res://scripts/pontto.gd")
 const Huutelu := preload("res://scripts/huutelu.gd")
+## Peliohjaimen poikkeukset (syote.gd): X ja RB ovat jarrun näppäin.
+const OHJAIN := {"toinen": "brake", "hyppy": "brake", "analogi": true}
 
 signal finished(mode: String, result: Dictionary)
 signal comment(text: String)
