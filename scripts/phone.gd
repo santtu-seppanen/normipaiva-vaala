@@ -109,6 +109,13 @@ func volume_up() -> void:
 	_bump("vol")
 
 
+## Valintapyörän rulla: pykälä kovemmalle (1) tai hiljemmalle (-1), ei kierrä ympäri kuten U.
+func saada(d: int) -> void:
+	volume = clampi(volume + d, 0, VOLUMES.size() - 1)
+	_player.volume_db = _taso()
+	_bump("vol")
+
+
 func _taso() -> float:
 	return VOLUMES[volume] + (AJOSSA_DB if ajossa else 0.0)
 

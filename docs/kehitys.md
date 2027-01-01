@@ -859,6 +859,9 @@ seuraavana päivänä (luottamus +2). Rivit `MARJA`. Tallennus palautetaan lopuk
 näppäinpainalluksella. Kumisaappaat mökissä (E matolla, Q, kävely) ja sitten jokainen valikkotila: tilat luetaan `main.gd`:n
 koodista (`_menu_mode = "..."`), joten uusi valikko tulee mukaan itsestään. Valikko kiinni, ohjaus takaisin, sisätila vapaa.
 Rivit `VP`. Valikon rivin kolmas arvo `false` (`["kisa", "Kisa …", false]`) näyttää rivin himmeänä, eikä sitä voi valita.
+`tools/testit/aja.sh --headless scene mokkipyora` (`tools/testit/valintapyora.gd`, noin 1 min; kuvat `scene mokkipyora --nopea`): valintapyörä oikeilla näppäin- ja
+hiiritapahtumilla: napautus ja pito, hidastus ja paluu, kahdeksan valintaa, klikkaus, peruutukset (keskelle, Esc, ikkunan vaihto), rulla, puuttuvat
+tavarat, kamera paikallaan, kävely, mopo, sisätila, vaihdettu näppäin ja vanhat tallennetut näppäimet. Rivit `PYORA`. `scene mokkipyora_paikat`: sama Kaisuan traktorissa ja Kajaanissa.
 `--scene=nuotio` (`tools/testit/nuotio.gd`): pihan nuotio. Tyhjin käsin vihje eikä tulta, syli halkoja sytyttää (kantamus pois,
 paloaika `NUOTIO_SYLI`), lisäys rajaan `NUOTIO_MAX`, liekit, savu ja ääni palaessa sekä sammuminen. Mitataan myös
 kaivonrenkaan törmäys neljästä suunnasta ja sorakehän korkeus hiekkaan nähden. Kuvat `_paiva`, `_lahi`, `_ilta`, `_sammunut`,

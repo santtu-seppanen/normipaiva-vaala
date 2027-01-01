@@ -1,5 +1,28 @@
 # Ohjaus
 
+Ehdotus ohjauksen yhtenäistämisestä ja peliohjaimen tuesta (valintapyörä on tehty, muu ei vielä): [ohjaus-suunnitelma.md](ohjaus-suunnitelma.md).
+
+## Valintapyörä (Tab)
+
+Pidä Tab pohjassa: pyörä aukeaa, ja peli hidastuu (nopeus 0,15). Osoita hiirellä ja päästä Tab tai napsauta vasenta nappia.
+
+| Kohta | Mitä tapahtuu | Oma näppäin |
+|---|---|---|
+| Kartta, Reppu, Päiväkirja, Matkaopas | aukeaa; opas vasta, kun sen on saanut | M, I, O, B |
+| Vinkki | näyttää seuraavan askeleen | R |
+| Puhelin | soita / taskuun; rulla säätää voimakkuutta | P, U |
+| Walkman | soita / seis; rulla vaihtaa kasetin | H, N |
+| Syö | avaa eväsvalikon | T |
+
+- Tabin lyhyt napautus avaa ja sulkee repun.
+- Ruudun alareunan näppäinrivillä on vain pyörä, syö, reppu, kartta ja vinkki. Päiväkirjan, Walkmanin ja puhelimen näppäimet toimivat kuten ennen ja näkyvät pyörässä.
+- Hiiri takaisin keskelle tai Esc peruu. Rullalla säädetty laite jää soimaan, kun Tabin päästää.
+- Himmeä kohta tarkoittaa, ettei tavaraa vielä ole.
+- Pyörä toimii jalan, mopolla, Kaisuan koneissa ja sisätiloissa, kun hahmo on vapaana. Minipeleissä, keskusteluissa ja valikoissa se ei aukea, ja Tab avaa repun kuten ennen.
+- Näppäimen voi vaihtaa (*Asetukset → Näppäimet → Valintapyörä*). Ennen pyörää vaihdetut näppäimet säilyvät: Tab siirtyy repulta pyörälle, mutta jos Tabille oli valittu
+  muu toiminto, se pitää sen, ja pyörälle pitää valita oma näppäin.
+
+## Näppäimet
 
 | Kävellessä ja mopolla | |
 |---|---|
@@ -15,7 +38,8 @@
 | R | vinkki: mitä tehdä seuraavaksi, että päätarina etenee |
 | M | kartta: sen kartan alue, jolla olet (Neittävä tai Vaala; rajalla merkki "Vaalaan"/"Neittävälle"; rulla tai Q/E zoomaa, WASD tai vetäminen siirtää; klikkaus asettaa oman kohteen kompassiin, oikea painike tai klikkaus kohteen päälle poistaa, ja se poistuu kartalta lähdettäessä) |
 | B | matkaopas (kun sen on saanut taksikuskilta): retkikohteet, hinnat, kestot ja leimat; A/D tai nuolet selaavat, Esc / B sulkee |
-| I / Tab, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–6 tai ←/→ (4 = Korkit, korkkikansio; 6 = Riskit, huumekaupan riskit) |
+| Tab pohjassa | valintapyörä (yllä) |
+| I tai Tabin napautus, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–6 tai ←/→ (4 = Korkit, korkkikansio; 6 = Riskit, huumekaupan riskit) |
 | G | kellon kiihdytys päälle / pois (kello kulkee 8-kertaisella nopeudella; välikuvat ja minipelit sammuttavat) |
 | V | FPS-näkymä / kolmas persoona |
 | Hiiri | kamera (Esc vapauttaa hiiren valikkoon) |

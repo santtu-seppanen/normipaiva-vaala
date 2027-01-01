@@ -2438,7 +2438,7 @@ reunasta sisään; jokeen ei kävellä, sillat (myös Linnansilta raunioiden yli
 
 ## Esineet ja asut
 
-- **Reppu (I tai Tab):** sama nahkakantinen kierrevihko kuin Normipäiväkirja. Oikealla sivulla on 4 × 4 taskua (16):
+- **Reppu (I tai Tabin napautus):** sama nahkakantinen kierrevihko kuin Normipäiväkirja. Oikealla sivulla on 4 × 4 taskua (16):
   tavarat, kaljat, ostokset, sienet, kalat, saaliit, eväät (T, klikkaus syö tai juo), lääkkeet, huumeet ja klaffipöytä
   pikselikuvakkeina ja pinoina. Täyden repun viimeisessä taskussa näkyy "+N"-lappu. Vasemmalla sivulla ovat rahat, päivän
   tilanne, tehtävät käsin kirjoitettuina sekä polaroid pelaajan 3D-hahmosta. Pitkä vasen sivu (esim. Santun hommat
