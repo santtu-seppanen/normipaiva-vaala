@@ -236,7 +236,8 @@ laske varjostimessa, kuinka suuren osan kuvapisteestä rako peittää (`fwidth`)
 kaistat, käyttö `torikioski.gd`), saumat myös `kyltti.gdshader`.
 
 **Savu, höyry ja pöly:** `tupru.gd pue(hiukkaset, halkaisija, väri)`, ei läpikuultavia palloja. Täplä on pehmeä ja saa valon ympäristöstä (yöllä tumma), ja se
-häipyy maan ja seinän pinnassa. Puunsavu on harmaata (noin 0,46): vaaleampi palaa auringossa valkoiseksi. Yksittäinen kivi tehdään `B.kivi`:llä.
+häipyy maan ja seinän pinnassa. Puunsavu on harmaata (noin 0,46): vaaleampi palaa auringossa valkoiseksi. Koneiden pakokaasu, pöly, ruumenet ja
+jyväsuihku: `kaisua_ajoneuvo.gd _pilvi`. Pölyn on oltava maata vaaleampaa, muuten se ei erotu pellosta. Yksittäinen kivi tehdään `B.kivi`:llä.
 
 **Hiukkaset:** `BILLBOARD_PARTICLES`-materiaaliin aina myös `billboard_keep_scale = true`. Ilman sitä `scale_amount_*` ja kokokäyrä
 eivät vaikuta, ja vielä syntymättömät hiukkaset (koko 0, väri musta) piirtyvät efektin alussa täysikokoisina alkupisteeseen (V-908).

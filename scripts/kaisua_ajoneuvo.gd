@@ -17,6 +17,7 @@ const Terrain := preload("res://scripts/terrain.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Contact := preload("res://scripts/contact.gd")
+const Tupru := preload("res://scripts/tupru.gd")
 
 const GRAVITY := 20.0
 const TANK_MAX := 2200.0  # kg, puimurin viljasäiliö
@@ -116,22 +117,9 @@ func _ready() -> void:
 	_engine = Sfx.loop_on(self, "traktori", -6.0)
 	_engine.pitch_scale = KIERROS_TYHJA
 	_engine.stream_paused = true
-	_smoke = _particles(Vector3(0.6, 3.8, 2.9) if kind == "puimuri" else Vector3(0.17, 2.32, -1.5), Color(0.2, 0.2, 0.2, 0.5), 0.35, Vector3.UP, 1.2)
 	# Pakokaasu laajenee ja vaalenee noustessaan (pöllähdys), tuuli vie sitä hieman taakse.
-	var grow := Curve.new()
-	grow.max_value = 3.0  # ennen pisteitä: pisteet rajataan arvoalueeseen
-	grow.add_point(Vector2(0, 0.5))
-	grow.add_point(Vector2(1, 3.0))
-	_smoke.scale_amount_curve = grow
-	# Billboard ohittaa hiukkasen koon ilman billboard_keep_scale-asetusta (kasvukäyrä ei näkyisi).
-	(_smoke.mesh.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	(_smoke.mesh.material as StandardMaterial3D).billboard_keep_scale = true
-	# Väri ja peittävyys tulevat liukumasta; materiaalin oma väri (0,2 harmaa, alfa 0,5) kertoisi ne melkein näkymättömiksi.
-	(_smoke.mesh.material as StandardMaterial3D).albedo_color = Color.WHITE
-	_smoke.scale_amount_min = 0.9  # 0,4 m:n neliö: pöllähdys alkaa noin 0,2 m:stä ja kasvaa yli metriin
-	_smoke.scale_amount_max = 1.5
-	_smoke.amount = 32
-	_smoke.lifetime = 1.6
+	_smoke = _pilvi(Vector3(0.6, 3.8, 2.9) if kind == "puimuri" else Vector3(0.17, 2.32, -1.5), Color.WHITE, 0.45, Vector3.UP, 1.6, 32)
+	_smoke.scale_amount_curve = _kasvu(0.5, 3.0)
 	_smoke.damping_min = 0.4
 	_smoke.damping_max = 0.8
 	var sg := Gradient.new()
@@ -139,16 +127,29 @@ func _ready() -> void:
 	sg.set_color(1, Color(0.6, 0.6, 0.6, 0.0))
 	sg.add_point(0.35, Color(0.32, 0.32, 0.32, 0.6))
 	_smoke.color_ramp = sg
-	_dust = _particles(Vector3(0, 0.3, 2.0), Color(0.45, 0.36, 0.25, 0.45), 0.9, Vector3(0, 0.4, 1), 2.2)
+	# Mullan pöly nousee koko koneen leveydeltä sen takaa ja jää leijumaan.
+	_dust = _pilvi(Vector3(0, 0.15, 3.2), Color(0.70, 0.62, 0.50, 0.55), 0.8, Vector3(0, 0.5, 1), 2.6, 40)
+	_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_dust.emission_box_extents = Vector3(1.3, 0.05, 0.3)
+	_dust.scale_amount_curve = _kasvu(0.5, 2.2)
 	if kind == "puimuri":
-		_chaff = _particles(Vector3(0, 1.4, 4.5), Color(0.85, 0.75, 0.45, 0.8), 0.25, Vector3(0, -0.2, 1), 1.6)
-		_stream = _particles(Vector3.ZERO, Color(0.86, 0.74, 0.42, 1.0), 0.12, Vector3.DOWN, 0.9, _model.spout_tip)
+		_chaff = _pilvi(Vector3(0, 1.2, 4.6), Color(0.80, 0.72, 0.55, 0.5), 0.6, Vector3(0, -0.2, 1), 1.8, 40)
+		_chaff.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_chaff.emission_box_extents = Vector3(0.6, 0.15, 0.1)
+		_chaff.gravity = Vector3(0, -1.2, 0)  # kevyt ruumen leijailee, ei putoa kuin kivi
+		_chaff.scale_amount_curve = _kasvu(0.5, 2.0)
+		_stream = _pilvi(Vector3.ZERO, Color(0.80, 0.64, 0.32, 1.0), 0.20, Vector3.DOWN, 0.75, 90, _model.spout_tip)  # jyvät yhtenäisenä suihkuna
+		_stream.spread = 3.0
+		_stream.gravity = Vector3(0, -9.0, 0)
+		_stream.initial_velocity_min = 1.2
+		_stream.initial_velocity_max = 1.5
 
 
-func _particles(pos: Vector3, col: Color, size: float, dir: Vector3, life: float, parent: Node3D = null) -> CPUParticles3D:
+## Savu-, pöly- tai jyväsuihku: pehmeä täplä (tupru.gd), halkaisija metreinä.
+func _pilvi(pos: Vector3, col: Color, koko: float, dir: Vector3, life: float, maara: int, parent: Node3D = null) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.position = pos
-	p.amount = 24
+	p.amount = maara
 	p.lifetime = life
 	p.emitting = false
 	p.local_coords = false
@@ -156,46 +157,20 @@ func _particles(pos: Vector3, col: Color, size: float, dir: Vector3, life: float
 	p.spread = 25.0
 	p.initial_velocity_min = 0.6
 	p.initial_velocity_max = 1.6
-	p.gravity = Vector3(0, 0.3, 0) if dir.y >= 0.0 else Vector3(0, -9.0, 0)
-	p.scale_amount_min = size * 0.6
-	p.scale_amount_max = size * 1.4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.albedo_texture = _soft_dot()
-	m.vertex_color_use_as_albedo = true
-	var q := QuadMesh.new()
-	q.size = Vector2(0.4, 0.4)
-	q.material = m
-	p.mesh = q
-	var g := Gradient.new()
-	g.set_color(0, col)
-	g.set_color(1, Color(col.r, col.g, col.b, 0.0))
-	p.color_ramp = g
+	p.gravity = Vector3(0, 0.3, 0)
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.3
+	Tupru.pue(p, koko, col)
 	(parent if parent != null else _visual).add_child(p)
 	return p
 
 
-static var _dot: Texture2D
-
-
-## Pehmeä pyöreä täplä (pöly, savu ja jyvät): reunat läpinäkyviksi, ettei partikkeli näy neliönä.
-static func _soft_dot() -> Texture2D:
-	if _dot == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(0.5, 0.0)
-		t.width = 32
-		t.height = 32
-		_dot = t
-	return _dot
+static func _kasvu(alku: float, loppu: float) -> Curve:
+	var c := Curve.new()
+	c.max_value = loppu  # ennen pisteitä: pisteet rajataan arvoalueeseen
+	c.add_point(Vector2(0, alku))
+	c.add_point(Vector2(1, loppu))
+	return c
 
 
 # --- main.gd:n pelaajarajapinta ------------------------------------------------------------------------------------
