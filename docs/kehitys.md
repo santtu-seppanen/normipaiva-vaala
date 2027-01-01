@@ -42,6 +42,9 @@ itse, skriptivirheitä ei ole, testi ei löytänyt vikoja ja kuvia syntyi (kuvat
 Useampi samanaikainen ajo (esim. aliagentit) jonotetaan `tools/testit/godot_jono.sh <godot-argumentit>`:llä: ajot
 jakavat pelaajan tallennuksen ja user://-kansion, joten vain yksi saa olla käynnissä kerrallaan.
 
+**Testi ei koske pelaajan tallennukseen:** `aja.sh` antaa jokaiselle ajolle oman tallennuskansion (`HOME`, Windowsissa myös `APPDATA` ja
+`LOCALAPPDATA`, joista Godot siellä lukee `user://`-kansion; V-922).
+
 **Testi-ikkuna ei ota näppäimistöä:** `aja.sh` kirjoittaa testikodin `override.cfg`:hen `window/size/no_focus=true`, joten kesken muun työn
 painettu Esc tai M ei mene testiin eikä pysäytä sitä (V-520). Testien omat painallukset (`Input.parse_input_event`, `action_press`) toimivat
 kuten ennen. `AJO_FOKUS=1` antaa ikkunalle näppäimistön, kun testiä ohjataan käsin.
@@ -1803,6 +1806,7 @@ skriptillä `tools/selain_valimuistit.gd`, joka rakentaa Neittävän ja mökin (
 `valmis_valimuisti/` (ei gitissä, ei työpöytäpaketeissa: `export_presets.cfg` exclude_filter) zstd-pakattuina (`MeshBundle.pakkaa`). Mukana ovat
 myös raivatut puut (`forest.gd tallenna_valmis`) ja vesi, joten raaka puudata ei ole selainpaketissa. Avaimen tiiviste
 lähdetiedostosta otetaan aina `MeshBundle.lahde_md5`:llä: viedyssä pelissä `.gd` on tavukoodia ja `FileAccess.get_md5` antaisi tyhjän.
+Työpöydän paketissa tiiviste lasketaan `.gdc`-tiedostosta, joten päivitys laskee muuttuneen maaston kerran uudelleen (V-927).
 Jos puihin tai veteen alkaa vaikuttaa uusi tiedosto tai skripti, se lisätään avaimeen (`vaala.gd _build_trees`, `_build_terrain`,
 `mokki.gd _lataa_metsa`). Vientiversio lukee ne, kun oma
 välimuisti puuttuu tai sen avain ei täsmää (`MeshBundle.kayta_valmista`; editorin Godotilla `-- --valmis-valimuisti`).
@@ -2897,6 +2901,10 @@ loput hakevat käsille otteet ja hartioiden paikat.
 `scene klaffipoyta [-- --osa=piha|tupa|vaala|kajaani|yo|syote|video]`: sama peli oikeassa maailmassa. `vaala` poimii salkun
 Zabukin luukulta, `syote` ajaa oikeat näppäimet ja hiiren ja tarkistaa ahtaan paikan, `video` (`--video`) pelaa koko pelin.
 Osat `kiinteat`, `reunat`, `syote` ja `video` eivät ota kuvia, joten `aja.sh` tulostaa niistä `VIKA`, vaikka `testin_löydöt=0`.
+`scene sammuminen_peleissa --nopea [-- --sp=huussi|siitari|kajaani]`: kännissä sammuminen ja yön raja odottavat pelin loppuun myös peleissä,
+jotka ovat huoneen lapsia (pitsahaaste, lottoarvonta, ATK-kurssi, filmin liimaus, huussi; V-995). Uusi huoneen peli: aseta huoneen `busy`
+pelin ajaksi, niin `main.gd _minigame_open` tunnistaa sen.
+
 `scene siitaripelit`: pajatso ja hedelmäpeli Siitarissa (vuoron kysyminen, voitto, tuplaus, kouru, rahojen täsmääminen).
 `tscn tools/potti_taide.tscn`: piirtää koneen paneelin ja rullien symbolit (`assets/potti/`) voittotaulusta `hedelma_voitot.gd`.
 `tscn tools/testit/vessa.tscn [-- --osa=mallit,pontto,huussi,asut]`: vessa ja huussi (`wc_game.gd`) ilman koko peliä.

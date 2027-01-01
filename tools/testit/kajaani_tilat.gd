@@ -82,6 +82,5 @@ func run() -> void:
 		var m := Vector2(k.mopo.position.x - p0.x, k.mopo.position.z - p0.z).length()
 		print("KT mopo nurmelle: matka %.1f m, ajettava katu lopussa %s" % [m, k.drivable(k.mopo.position.x, k.mopo.position.z)])
 		_ok(m > 8.0, "T5 mopo ei pysähdy nurmikon reunaan (%.1f m / 4 s)" % m)
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(shot_dir.path_join("kajaani_tilat_nurmi.png"))
+		await load("res://tools/testit/ruutu.gd").kuva(self, shot_dir.path_join("kajaani_tilat_nurmi.png"))
 	print("KT valmis, vikoja %d" % vikoja)
