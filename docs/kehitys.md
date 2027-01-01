@@ -339,7 +339,7 @@ viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korki
 korjaavalla kuskilla (suunnan heitto, nykäykset, eteneminen).
 
 `aja.sh --kiintea tscn tools/testit/kipina_peli.tscn`: kipinävuoron vahdin kädet (`kipina_vahti.gd`): tikku, pilke, halko, kansi,
-venttiili ja jono; mittaa, että käsi on kosketuksissa paikallaan (alle 12 mm), ei hyppää eikä mene kaminan sisään. Osat:
+venttiili ja jono; mittaa, että käsi on kosketuksissa paikallaan (alle 12 mm), ei hyppää eikä mene kaminan sisään. Aja ikkunassa: `--headless` antaa vääriä "käsi ei hyppää" -vikoja. Osat:
 `--osa=lapi` (läpimenot), `--osa=loppu` (lopetus kesken ja palanut teltta), `--osa=ruudut` (varoitus ja puhekupla eri ruutukooilla),
 `--osa=vuoro --tapa=huolellinen|torkku|hosuja` (koko vuoro näppäimillä; nopeammin `AJO_KIINTEA_FPS=20`), `--jalki=halko_r` (yhden
 käden kulku ruutu ruudulta) ja asentojen hakuun `--osa=haku|reitti|polvi`.

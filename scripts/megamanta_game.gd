@@ -17,6 +17,7 @@ extends Node3D
 signal finished(bites: int, reason: String)
 
 const MG := preload("res://scripts/mg_draw.gd")
+const OHJAIN := {"paa": "jump", "toinen": "forward"}  # peliohjain: A haukkaa, X limua (tatti pureskelee)
 const Tupru := preload("res://scripts/tupru.gd")
 const Room := preload("res://scripts/ilta_room.gd")
 const Legenda := preload("res://scripts/megamanta_legenda.gd")

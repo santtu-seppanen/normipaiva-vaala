@@ -21,6 +21,7 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const Kyltit := preload("res://scripts/kyltit.gd")
+const OHJAIN := {"kyyti": "back"}  # peliohjain: X leimaa ja Y käännyttää
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")

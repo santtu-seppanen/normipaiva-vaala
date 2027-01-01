@@ -13,6 +13,7 @@ signal finished(r: Dictionary)
 
 const B := preload("res://scripts/build.gd")
 const Kyltit := preload("res://scripts/kyltit.gd")
+const OHJAIN := {"hyppy": "back"}  # peliohjain: RB lisää lientä (tatti säätää liekkiä)
 const Looks := preload("res://scripts/looks.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
 
