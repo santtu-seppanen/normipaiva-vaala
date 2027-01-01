@@ -16396,9 +16396,13 @@ func _on_talo_acted(kind: String) -> void:
 	talo_int.block_interact()
 	match kind:
 		"sanky":
-			Sfx.play("cloth", -3.0)
-			var kt: Array = KOTI_TEKSTI[talo_int.variant]
-			_talo_morning(kt[2], kt[3] % _hhmm(DAY_START), talo_int.variant)
+			if talo_int.variant == "kerrostalo" and talo_int.guest_at("ikkuna") != null and rikos_osa("muutto_kajaani").helena_kotona():
+				_interior_busy(true)
+				talo_int.walker.controls_enabled = false
+				_menu_mode = "helena_yo"
+				_item_menu.open([["viereen", "Mennään yhessä nukkumaan"], ["nuku", "Nukutaan vaan, oon ihan poikki"]], "Helena: \"Tuukko jo nukkumaan?\"")
+			else:
+				_talo_nuku()
 		"puhelin":
 			_show_message("Puhelin tuuttaa. Kenelle sää soittaisit? Kaikki tärkeät soittaa itte.", 2.5)
 		"nojatuoli":
@@ -16424,6 +16428,38 @@ func _on_talo_acted(kind: String) -> void:
 			tilat.add("vireys", 0.15)
 			tilat.add("humala", -0.1)
 			_show_message("Oma sauna lämpesi puolessa tunnissa. Löylyt, pesu ja jäähyt rappusilla.", 4.0)
+
+
+func _talo_nuku() -> void:
+	Sfx.play("cloth", -3.0)
+	var kt: Array = KOTI_TEKSTI[talo_int.variant]
+	_talo_morning(kt[2], kt[3] % _hhmm(DAY_START), talo_int.variant)
+
+
+## Sängyn valinta, kun Helena on kotona: "viereen" = ilta (cutscene.gd helena_ilta: suudelma, valo pois, musta ruutu) ja aamu
+## yhdessä, "nuku" = tavallinen yö. Peruutus jättää hereille.
+func _on_helena_yo(id: String) -> void:
+	_menu_mode = "give"
+	if id != "viereen":
+		_talo_nuku()
+		return
+	if clock_min > 6.0 * 60.0:
+		clock_min = maxf(clock_min, 22.5 * 60.0)  # ikkunan takana on ilta; päivä vaihtuu kohtauksen lopussa
+	state = "cutscene"
+	_hud.visible = false
+	_hint.text = ""
+	var piiloon: Array = [talo_int.walker, talo_int.guest_at("ikkuna")]
+	cutscene.hide_nodes.append_array(piiloon)
+	cutscene.helena_ilta(talo_int, Looks.player(), func() -> void:
+		for n in piiloon:
+			cutscene.hide_nodes.erase(n)
+		_talo_morning("Nukuit Helenan vieressä. Sänky on yhdelle, peitto Helenalle.\n",
+			"Helena: \"Huomenta. Sää kuorsaat ku Talbot.\" Kello %s." % _hhmm(DAY_START), "kerrostalo")
+		tilat.add("moraali", 0.2)
+		tilat.add("stressi", 0.2)
+		tilat.first("helena_yo", 0.3)
+		quests.tarina.muuta("helena", 1.0)
+		_save_game())
 
 
 ## Kajaanin kämpän suihku. Kun Helena on kotona (loppu 6), kerran päivässä yhdessä ja sen jälkeen aamukahvit (cutscene.gd
@@ -22730,6 +22766,8 @@ func _build_hud() -> void:
 			_on_juna_menu(id)
 		elif _menu_mode == "bussi":
 			_on_bussi_menu(id)
+		elif _menu_mode == "helena_yo":
+			_on_helena_yo(id)
 		elif _menu_mode == "tikka":
 			_on_tikka_menu(id))
 	_item_menu.cancelled.connect(func() -> void:
