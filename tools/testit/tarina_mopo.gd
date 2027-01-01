@@ -1,7 +1,7 @@
 extends Node
 ## Mopon avaimet ja näytös I jalan (#160, docs/tarinarunko.md). Ajo: aja.sh scene tarina_mopo
 ## Tarkistaa: näytöksessä 1 mopoon ei nouse eikä Santun lavakyyti, taksi ja juna eivät lähde (raha ja kello ennallaan),
-## avainten ehto (luvut, luottamus 49/50, tynnyrisaunan väliaikainen vakio), Santun avaimet kerran ja "Melekein",
+## avainten ehto (luvut, luottamuksesta riippumatta, tynnyrisaunan väliaikainen vakio), Santun avaimet kerran,
 ## tallennus ja vanha tallennus (V-193: Vaalassa käyneen luvut ohitetuiksi, mopo auki), Santtu vastaan kerran (prologi),
 ## sammuminen ja _lose kuistille sekä häätö latoon (näytös 1) viimeisenä. Luvut TM-riveinä.
 
@@ -131,9 +131,9 @@ func run() -> void:
 	q.tarina.aseta_lippu("tynnyrisauna_tehty")
 	tulos["ei väliaik. + lippu, 50"] = q.mopo_avaimet_ehto(arki + kaisua, sauna, false)
 	print("TM ehto: ", tulos, " TYNNYRI_VALIAIKAINEN=", Quests.TYNNYRI_VALIAIKAINEN)
-	_ok(tulos.values() == ["luvut", "luottamus", "ok", "luvut", "luvut", "luvut", "ok"] and Luottamus.RAJA_MOPO == 50.0,
+	_ok(tulos.values() == ["luvut", "ok", "ok", "luvut", "luvut", "luvut", "ok"],
 		"K7/K8 ehto %s" % [tulos.values()])
-	# 4) K9, K13: Santun avaimet kerran ja Melekein. Pelin tila täyteen (palautetaan lopuksi).
+	# 4) K9, K13: Santun avaimet kerran, luottamuksesta riippumatta. Pelin tila täyteen (palautetaan lopuksi).
 	for x in arki + kaisua:
 		if not x in main.tilat.firsts:
 			main.tilat.firsts.append(x)
@@ -147,18 +147,12 @@ func run() -> void:
 		if r.hello("santtu") != "":
 			rikos_voittaa = true
 	var hello := func() -> String: return main._santtu_trust_hello() if rikos_voittaa else main._talk_hello("santtu")
-	_t().aseta("luottamus", 49.0)
-	var h1: String = hello.call()
-	var h2: String = hello.call()
-	var naytos49: int = _t().naytos
-	_t().aseta("luottamus", 50.0)
+	_t().aseta("luottamus", 0.0)
 	var h3: String = hello.call()
 	var h4: String = hello.call()
-	print("TM avaimet: 49 '%s' / '%s', 50 '%s' / '%s', lippu %s, näytös %d (49: %d)" % [
-		h1, h2.left(30), h3.left(40), h4.left(30), _t().lippu("mopo_avaimet"), _t().naytos, naytos49])
-	_ok(h1 == main.SANTTU_MELEKEIN and h2 != main.SANTTU_MELEKEIN and naytos49 == 1, "K9 luottamus 49: Melekein kerran päivässä")
+	print("TM avaimet: '%s' / '%s', lippu %s, näytös %d" % [h3.left(40), h4.left(30), _t().lippu("mopo_avaimet"), _t().naytos])
 	_ok(h3 == main.SANTTU_AVAIMET and h4 != main.SANTTU_AVAIMET and _t().lippu("mopo_avaimet") and _t().naytos == 2,
-		"K9 luottamus 50: avaimet kerran, lippu ja näytös 2")
+		"K9 luottamus 0: avaimet kerran, lippu ja näytös 2")
 	main._mount_mopo()
 	var mp = main.mopo_trip.mopo if main.mopo_trip != null else null
 	_ok(mp != null and main.player == mp, "K13 avainten jälkeen samassa istunnossa mopon selkään: player %s" % main.player.name)

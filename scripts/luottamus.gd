@@ -37,7 +37,6 @@ const SYYT := {
 
 const RAJA_LAMPENEE := 25.0
 const RAJA_KERTOO := 50.0  # ylitys alhaalta ylös: Santun LINE_50 kerran pelissä (lippu luottamus_50)
-const RAJA_MOPO := 50.0  # mopon avainten raja (#160, quests.mopo_avaimet_ehto); eri merkitys kuin RAJA_KERTOO
 
 const HELLO := {
 	"epaluuloinen": ["Jaa, sinä. Mitä nyt?", "No? Kerkesitkö jo jotaki tehä?", "Kato että tavarat pysyy paikoillaan.",
@@ -47,7 +46,7 @@ const HELLO := {
 		"Siinähän se mun paras apumies.", "Hyvä ku tulit. Sulle tätä uskaltaa jo näyttää."],
 }
 const RIVI := {"epaluuloinen": "Santtu: epäluuloinen", "lampeneva": "Santtu: lämpenevä", "luottaa": "Santtu: luottaa sinuun"}
-const LINE_50 := "Tiiäkkö mitä. Sää oot ollu ihan luotettava. Mopo on lähempänä ku luulet."
+const LINE_50 := "Tiiäkkö mitä. Sää oot ollu ihan luotettava. Ei oo kaikki vieraat ollu."
 ## Kerran pelissä, kun ansioista harmaan/huumeen osuus >= 0,15 ja ansaittu >= 100 mk (main.ansio, #159).
 const LINE_TIE := "Kylillä puhutaan, mistä sää rahas saat. Mää en tykkää siitä suunnasta."
 

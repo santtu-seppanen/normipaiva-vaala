@@ -62,6 +62,12 @@ const HOMMIA_N := [2, 3, 4]
 const HELPOT := ["puut", "nurmi", "kahvi", "palju"]
 ## Lisähomman palkka (mk): Santtu maksaa heti, Vaalassa ollessaan palatessa (main.gd _paluu_maksut).
 const LISA_PALKKA := 3.0
+## Vapaat hommat (vapaa): kun luku 1 Arki on tehty ja Kaisua aukeaa (tai Vaalassa on käyty), pihahommat eivät ole enää
+## tarinaa. Ei listaa, hermoja, häätöä, tähtiä eikä luottamusta: jokaisesta hommasta rahaa ja mainetta (main.gd
+## _hommat_vapaus, _hommat_lisa_tehty).
+const VAPAA_PALKKA := 5.0
+const VAPAA_MAINE := 1.0
+var vapaa := false
 ## Lisähommista lasketaan luottamukseen (luottamus.gd lisahomma, illan arviossa vähintään 3 tähdellä) enintään näin
 ## monta päivässä.
 const LISA_LUOTTAMUS_MAX := 3
@@ -306,8 +312,16 @@ func start_day(paiva := -1) -> void:
 	beer_used = false
 	snitched = false
 	_hermo_level = -1
-	active = nights >= 1
+	active = nights >= 1 or vapaa
 	if not active:
+		return
+	if vapaa:
+		hermo = 0.0
+		if not sauna_fixed:
+			tasks = ["saunakorjaus"]  # ohitettu luku 1: saunan voi yhä korjata
+		for k in kunnossa.keys():
+			if paiva >= 0 and int(kunnossa[k]) < paiva:
+				kunnossa.erase(k)
 		return
 	var ids: Array = TASKS.keys()
 	ids.erase("saunakorjaus")
@@ -331,6 +345,17 @@ func start_day(paiva := -1) -> void:
 	for k in kunnossa.keys():
 		if paiva >= 0 and int(kunnossa[k]) < paiva:
 			kunnossa.erase(k)  # lepo ohi
+
+
+## Hommat vapautuvat kesken päivän: tekemätön lista ja hermot pois, tehdyt jäävät tehdyiksi.
+func vapauta() -> void:
+	vapaa = true
+	tasks = done.duplicate()
+	if active and not sauna_fixed and not "saunakorjaus" in tasks:
+		tasks.append("saunakorjaus")
+	hermo = 0.0
+	carry = 0.0
+	_hermo_level = -1
 
 
 ## Hommat pois (lähtö, aamu muualla). kunnossa ja lisa_kertyma säilyvät: piha pysyy tehtynä ja Santtu maksaa.
@@ -415,6 +440,8 @@ func ehdotus(paiva: int) -> String:
 	var auki := lisa_avoimet(paiva)
 	if auki.is_empty():
 		return LISA_VALMIS
+	if vapaa:
+		return "Jos huvittaa, %s. Maksan viis markkaa, ja kylillä puhutaan hyvää." % LISA_EHDOTUS[auki[0]]
 	return "Lista on tehty. Jos vielä jaksat, %s – maksan erikseen." % LISA_EHDOTUS[auki[0]]
 
 
@@ -431,6 +458,8 @@ var poissa_fn := Callable()
 
 
 func add_hermo(v: float) -> void:
+	if vapaa:
+		return
 	if v > 0.0 and poissa_fn.is_valid() and poissa_fn.call():
 		return
 	hermo = clampf(hermo + v, 0.0, HERMO_MAX)
@@ -438,7 +467,7 @@ func add_hermo(v: float) -> void:
 
 ## Hermot kiristyvät tekemättömien hommien mukaan. Palauttaa uuden hermotason, jos raja ylittyi (muuten -1).
 func tick(delta: float) -> int:
-	if not active:
+	if not active or vapaa:
 		return -1
 	hermo = minf(HERMO_MAX, hermo + HERMO_RATE * undone().size() * delta)
 	var lv := level()

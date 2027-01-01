@@ -282,7 +282,8 @@ const BROKEN_HEAT := 0.55
 const BROKEN_SMOKE := 1.8
 ## Viinakätköt mökin ympäröivässä metsässä geokätköjen tapaan: kompassi ja HUD näyttävät lähimmän löytämättömän
 ## kätkön suunnan ja matkan (main.gd _viina_logic). Paikat arvotaan kiinteällä siemenellä (viina_positions);
-## "at" = kiinteä paikka (rosvo: viski Ranta-Rosvon patsaan takana), nämä listan lopussa.
+## "at" = kohteen mukana (rosvo: viski patsaan takana; rosvo_metsa ja laavu_metsa: metsässä VIINA_KAUKO_R:n päässä
+## Ranta-Rosvosta ja tynnyrisaunan laavusta), nämä listan lopussa, viski viimeisenä.
 const VIINA := [
 	{"id": "kossu", "desc": "Koskenkorva 0,5 l", "spot": "kivikasan alta"},
 	{"id": "jallu", "desc": "Jaloviina 0,5 l", "spot": "kaatuneen kuusen juurakosta"},
@@ -290,10 +291,18 @@ const VIINA := [
 	{"id": "salmari", "desc": "Salmiakkikossu 0,5 l", "spot": "kannon kolosta"},
 	{"id": "lakka", "desc": "Lakkalikööri 0,5 l", "spot": "kiven kupeesta"},
 	{"id": "pontikka", "desc": "Pontikkapullo 0,7 l", "spot": "risukasan alta"},
+	{"id": "gini", "desc": "Gini 0,5 l", "spot": "kuusen juurelta Rosvon metsästä", "at": "rosvo_metsa"},
+	{"id": "vodka", "desc": "Vodka 0,5 l", "spot": "sammalkiven alta Rosvon metsästä", "at": "rosvo_metsa"},
+	{"id": "rommi", "desc": "Rommi 0,5 l", "spot": "varpujen seasta Rosvon metsästä", "at": "rosvo_metsa"},
+	{"id": "konjakki", "desc": "Konjakki 0,5 l", "spot": "kiven kolosta tynnyrisaunan metsästä", "at": "laavu_metsa"},
+	{"id": "likoori", "desc": "Mesimarjalikööri 0,5 l", "spot": "kivien alta tynnyrisaunan rannan tuntumasta", "at": "laavu_metsa"},
+	{"id": "punssi", "desc": "Punssi 0,7 l", "spot": "kivikasasta tynnyrisaunan metsästä", "at": "laavu_metsa"},
 	{"id": "viski", "desc": "Viskipullo 0,7 l", "spot": "Ranta-Rosvon takaa", "at": "rosvo"},
 ]
 const VIINA_R := Vector2(45.0, 220.0)  # etäisyys mökistä (min, max)
 const VIINA_GAP := 45.0                # kätköjen väli vähintään
+const VIINA_KAUKO_R := Vector2(22.0, 85.0)  # Rosvon ja laavun metsäkätköt: etäisyys kohteesta
+const VIINA_KAUKO_GAP := 28.0
 
 # Karttageometria (ks. minimap.gd ja paper_map.gd: mökin piha piirretään Neittävä–Vaala-kartalle).
 const YARD_CENTER := Vector2(-2.0, 10.0)
@@ -1536,7 +1545,43 @@ static func viina_positions() -> Array[Vector2]:
 	for c in fixed:
 		if c.at == "rosvo":
 			_viina_pos.append(rosvo_stash())
+		else:
+			_viina_pos.append(_viina_kauko(rng, to_local2(ROSVO_MAP if c.at == "rosvo_metsa" else LAAVU_MAP)))
 	return _viina_pos
+
+
+## Metsäkätkön paikka kohteen c ympärillä: kuivaa metsää tasaisella maalla, ei tiellä, suolla, pellolla eikä rakennuksen vieressä.
+static func _viina_kauko(rng: RandomNumberGenerator, c: Vector2) -> Vector2:
+	for yritys in 4000:
+		var p := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(VIINA_KAUKO_R.x, VIINA_KAUKO_R.y)
+		if in_field(p) or in_bog(p) or _near_building(p, VIINA_WALL_GAP):
+			continue
+		var ok := _viina_pos.all(func(q: Vector2) -> bool: return p.distance_to(q) >= VIINA_KAUKO_GAP)
+		for k in 8:  # vesi ja tie vähintään 5 m päässä, jyrkkä rinne pois
+			var q := p + Vector2.from_angle(k * TAU / 8.0) * 5.0
+			ok = ok and not in_water(q.x, q.y) and _mask(q) == 0 and absf(_dem(q.x, q.y) - _dem(p.x, p.y)) < 1.2
+		if ok:
+			return p
+	push_warning("viinakätkölle ei löytynyt paikkaa")
+	return c + Vector2(VIINA_KAUKO_R.x, 0.0)
+
+
+## Kohteen metsäkätköjen laatikot (vaala.gd _build_north: Neittävän kartta). at = "rosvo_metsa" tai "laavu_metsa".
+func build_viina_rosvo() -> void:
+	_build_viina_kauko("rosvo_metsa")
+
+
+func build_viina_laavu() -> void:
+	_build_viina_kauko("laavu_metsa")
+
+
+func _build_viina_kauko(at: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(at)
+	var pos := viina_positions()
+	for i in pos.size():
+		if VIINA[i].get("at", "") == at:
+			_viina_box(pos[i], rng.randf() * TAU, rng)
 
 
 ## Ranta-Rosvon viskikätkö: patsaan takana (katseesta poispäin), vähän sivussa.
@@ -2273,6 +2318,10 @@ func _forest_maa(clear: Dictionary) -> Dictionary:
 	clear["aukiot"] = [[Vector2(TERVA_LOCAL.x, TERVA_LOCAL.z), TERVA_AUKIO], [still_position(), 3.4]]  # tervahauta ja Korpi-Kallen leiri
 	for f: Array in forage_positions():  # marja- ja sienipaikat ovat metsän aukoissa: poimijan kamera ei jää kuusen sisään (V-647)
 		clear.aukiot.append([f[0], FORAGE_AUKIO])
+	var vp := viina_positions()
+	for i in vp.size():  # puu ei kasva Rosvon ja tynnyrisaunan viinakätkön päällä
+		if str(VIINA[i].get("at", "")).ends_with("_metsa"):
+			clear["aukiot"].append([vp[i], 1.2])
 	return clear
 
 
