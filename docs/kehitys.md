@@ -864,7 +864,7 @@ hiiritapahtumilla: napautus ja pito, hidastus ja paluu, kahdeksan valintaa, klik
 tavarat, kamera paikallaan, kävely, mopo, sisätila, vaihdettu näppäin ja vanhat tallennetut näppäimet. Rivit `PYORA`. `scene mokkipyora_paikat`: sama Kaisuan traktorissa ja Kajaanissa.
 `tools/testit/aja.sh --headless scene mokkiliikkuminen [--osa=kavely|mopo|hiiri|asetukset]` (`tools/testit/liikkuminen.gd`, osa noin 1,5 min): kävely kameran suuntaan (WASD, kääntymisaika,
 kamera paikallaan, paluu taakse), FPS-näkymä, vanhat kävelytavat, juoksun lukitus, hyppy, C, kuorma, mopon pehmeä ohjaus ja vanhojen asetusten siirto. Ilman `--headless`
-hiiri lukitaan oikeasti: silloin testataan myös hiirellä ohjaaminen (X, *Hiiri ajossa*), oikea nappi, herkkyys eri ikkunan ko'oilla ja otetaan kuvat. `scene mokkiliikkuminen_vene` ja
+hiiri lukitaan oikeasti: silloin testataan myös hiirellä ohjaaminen (X, *Hiiri ajossa*), oikea nappi, herkkyys eri ikkunan ko'oilla ja otetaan kuvat (`--ei3d`: oikea hiiri ilman 3D-kuvaa, nopea). `scene mokkiliikkuminen_vene` ja
 `mokkiliikkuminen_ralli`: muskeliveneen ja ralliauton kamera. Rivit `LIIKE`. Uusi ajoneuvo: `CamCtl.ajossa = true` ennen `update_camera`-kutsua, näppäinkääntö `CamCtl.pehmea`:lla, hiiriohjaus `vehicle_steer` ja `turned`; oman
 kameran ajoneuvo käyttää `CamCtl.kierra`:a tai `ajokatse`:tta. Lukitun hiiren liike luetaan aina `CamCtl.liike(event)`:llä, ei `event.relative`:sta. Jos testi kääntää kävelijää A:lla
 ja D:llä, aseta ensin `Settings.values["walk_mode"] = 1`.

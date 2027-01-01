@@ -25,6 +25,9 @@ func _ok(cond: bool, t: String) -> void:
 func _fys(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+	if ikkuna:  # hitaassa piirrossa ruutuun mahtuu monta askelta: veneen ja rallin kamera päivittyy vasta uudessa ruudussa
+		await get_tree().process_frame
+		await get_tree().process_frame
 
 
 func _nappain(koodi: int, alas: bool) -> void:
@@ -109,6 +112,9 @@ func _valmistele() -> void:
 		Settings.values.render_scale = 0.6
 		Settings.apply()
 		Engine.max_physics_steps_per_frame = 40  # hidas piirto ei hidasta peliaikaa
+		if "--ei3d" in OS.get_cmdline_user_args():  # oikea hiiri ilman 3D-kuvaa: nopea ohjelmistopiirrollakin
+			get_viewport().disable_3d = true
+			shot_dir = ""
 	for k: Array in [["walk_mode", 0], ["run_toggle", false], ["mouse_drive", false], ["auto_recenter", true], ["auto_recenter_walk", true],
 			["mouse_look", true], ["mouse_sens", 1.0], ["mouse_sens_fps", 1.0], ["invert_y", false]]:
 		_asetus(k[0], k[1])
@@ -534,6 +540,7 @@ func vene() -> void:
 	var k := func() -> float: return _suunta(-(v._cam as Camera3D).global_transform.basis.z)
 	var s0: float = k.call()
 	var y0: float = v._yaw
+	var lahto: Vector3 = v._pos
 	await _kuva("v1_suoraan")
 	await _hiiri(Vector2(-500, 0))
 	await _fys(20)
@@ -547,7 +554,13 @@ func vene() -> void:
 	_ok(_ero(k.call(), s0 + PI) < 0.3, "C katsoo taakse veneessä")
 	await _kuva("v3_taakse")
 	_nappain(KEY_C, false)
-	await _fys(10)
+	v._pos = lahto  # takaisin selälle: suoraan ajettu vene on jo järven reunalla, jossa se ei käänny
+	v._yaw = y0
+	v._hist.clear()
+	v._hist.append([v._pos, v._yaw])
+	CamCtl.nollaa()
+	await _fys(60)
+	_ok(v._speed > 3.0, "vene kulkee ennen hiiriohjausta (%.1f m/s)" % v._speed)
 	y0 = v._yaw
 	await _x_ohjaus(func() -> float: return angle_difference(y0, v._yaw), "venettä")
 	_nappain(KEY_W, false)
