@@ -885,6 +885,24 @@ static func kadet_rattiin(ch: Node3D, hub: Vector3, r: float, kulma := 0.0, keha
 			inv.basis * (ulos * 0.6 - akseli * 0.8), inv * kyynar, {"oblique": RATTIOTE_VINO})
 
 
+## Auto rinteeseen: korkeus ja kallistus maanpinnasta pyörien kohdalta (muuten vaakasuoran auton perä tai keula jää ilmaan).
+## p = keskikohta vanhemman kehyksessä (x ja z), yaw = suunta (keula -Z), h = maanpinnan korkeus func(x, z) -> float,
+## etu, taka ja puoli = akselien etäisyys keskikohdasta ja raideväli / 2.
+static func maan_mukaan(auto: Node3D, p: Vector3, yaw: float, h: Callable, etu := 1.4, taka := 1.4, puoli := 0.73) -> void:
+	var eteen := Vector3(-sin(yaw), 0, -cos(yaw))
+	var oikea := Vector3(cos(yaw), 0, -sin(yaw))
+	var maa := func(e: float, o: float) -> Vector3:
+		var q := Vector3(p.x, 0, p.z) + eteen * e + oikea * o
+		return Vector3(q.x, h.call(q.x, q.z), q.z)
+	var ev: Vector3 = maa.call(etu, -puoli)
+	var eo: Vector3 = maa.call(etu, puoli)
+	var tv: Vector3 = maa.call(-taka, -puoli)
+	var to: Vector3 = maa.call(-taka, puoli)
+	var z := ((tv + to) - (ev + eo)).normalized()
+	var y := z.cross((eo + to) - (ev + tv)).normalized()
+	auto.transform = Transform3D(Basis(y.cross(z), y, z), ((ev + eo) / 2.0).lerp((tv + to) / 2.0, etu / (etu + taka)))
+
+
 ## Ison auton ohjauspyörä: kehä (keskisäde r), napa, puolat ja ohjausakseli eteen alas (pituus akseli).
 static func ohjauspyora(parent: Node3D, hub: Vector3, r: float, m: Material, akseli: float) -> void:
 	var ring := TorusMesh.new()

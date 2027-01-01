@@ -485,8 +485,8 @@ func _takapiha(mokki: Node3D, rivit: Array) -> void:
 	var auto := Node3D.new()
 	ank.add_child(auto)
 	var a := tie_a + pois * 6.5
-	auto.position = maa.call(a.x, a.z)
-	auto.rotation.y = B.yaw_to(pois)
+	var auto_yaw := B.yaw_to(pois)
+	Vehicles.maan_mukaan(auto, a, auto_yaw, Mk.h)  # piha on rinteessä: auto maan mukaan kallelleen
 	var pyorat: Array = Vehicles.taxi(auto)
 	Vehicles.kuski(auto, "mercedes", Looks.TAXI_DRIVER)
 	_ajovalot(auto, VALOT.mercedes)
@@ -506,7 +506,7 @@ func _takapiha(mokki: Node3D, rivit: Array) -> void:
 	while s < 5.0 and not _ohitus():
 		var k := clampf((s - 1.8) / 4.6, 0.0, 1.0)
 		var p := a + pois * 20.0 * k * k
-		auto.position = maa.call(p.x, p.z)
+		Vehicles.maan_mukaan(auto, p, auto_yaw, Mk.h)
 		_pyorita(pyorat, 20.0 * k * k, 0.31)
 		cs._cam.global_position = kam + Vector3(0, s * 0.03, 0)
 		if s > hyvasti:
