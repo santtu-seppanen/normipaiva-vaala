@@ -303,7 +303,11 @@ func _l2() -> void:
 		cs.test_hold = true  # vasta löylyissä: saapumisen _end odottaisi muuten testiä
 		await _frames(20)
 		await _shot("tl_loyly_alku")
-		var k := _kuva_luvut("tl_loyly_alku")
+		# Katto ilman otsikkoa: sen musta ääriviiva on samassa kohdassa ja näytti läikältä (0,03).
+		cs._title.visible = false
+		await _shot("tl_loyly_katto")
+		cs._title.visible = true
+		var k := _kuva_luvut("tl_loyly_katto")
 		_ok(shot_dir == "" or k.get("tumma_yla", 1.0) < 0.02, "L2 ei mustaa läikkää saunan katossa (%.3f)" % k.get("tumma_yla", -1.0))
 		cs.test_pysayta.erase("sauna_alku")
 	if await _kunnes(func() -> bool: return cs.test_odottaa == "sauna_kauha", 4000, "kauha kiukaan yllä"):
