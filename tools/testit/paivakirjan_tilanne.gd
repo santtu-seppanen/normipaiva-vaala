@@ -114,6 +114,8 @@ func run() -> void:
 	main._testi_hud = true
 	main._hud.visible = true
 	main.mokki.ensure_built()
+	main._place_on_foot(main.mokki.santtu.global_position + Vector3(4.0, 0.3, 3.0))
+	main.walker_out.activate_camera()
 	var t = main.quests.tarina
 	var f: Array = main.tilat.firsts
 	_tekstit()
