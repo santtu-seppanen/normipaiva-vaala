@@ -97,8 +97,8 @@ func _aja() -> void:
 					print("HL huulet %d: %s" % [i, e.round()])
 			_ok(pahin.x < 8.0 and pahin.y < 8.0 and pahin.z < 8.0, "huulet kohdakkain koko suudelman (%s mm)" % pahin.round())
 		_ok(liuku < 0.05, "%s: jalat pysyvät maassa (%.0f mm)" % [v[0], liuku * 1000.0])
-		# Otteet haetaan senhetkisestä hengityksen vaiheesta: jäännös vaihtelee ajosta toiseen 12-27 mm (V-rivi docs/avoimet-viat.md).
-		_ok(kasi < 0.03, "%s: käsivarret eivät mene vartalon läpi (%.0f mm)" % [v[0], kasi * 1000.0])
+		# Otteet haetaan senhetkisestä hengityksen vaiheesta: jäännös vaihtelee ajosta toiseen 10-20 mm (V-1024).
+		_ok(kasi < 0.025, "%s: käsivarret eivät mene vartalon läpi (%.0f mm)" % [v[0], kasi * 1000.0])
 		_ok(paa < 0.012, "%s: päät eivät mene sisäkkäin (%.0f mm)" % [v[0], paa * 1000.0])
 	print("HL valmis, vikoja %d" % vikoja)
 	get_tree().quit()

@@ -220,7 +220,7 @@ func aseta(lahella: float, halaus: float, suukko: float) -> void:
 	var kohdalla := smoothstep(0.05, 0.62, suukko)
 	var kaari := 0.06 * (smoothstep(0.0, VAIHEET[2], suukko) - smoothstep(VAIHEET[2], 1.0, suukko))  # samaan tahtiin käsien kanssa (_kasi)
 	if suukko > 0.7 and _seuraa:  # hengitys liikuttaa päitä: pidetään huulet kohdakkain jo lähestyessä
-		_korjaa(0.35, kaari)
+		_korjaa(0.7, kaari)
 	var d := lerpf(ALKU, lerpf(vali, vali_suukko, kohdalla) + kaari - 0.006 * puristus, lahella)
 	a.position = keski - suunta * d / 2.0 + sivulle * huojunta
 	b.position = keski + suunta * d / 2.0 + sivulle * (lerpf(-_ohi * lahella, _sivu, kohdalla) + huojunta)
@@ -376,6 +376,7 @@ func _kasi(c: Node3D, toinen: Node3D, lr: String, w: float, suukko: float) -> vo
 	var o := []
 	for i in 5:
 		o.append(lerpf(ot[i0][i], ot[i1][i], u))
+	o[4] += 0.02 * smoothstep(0.0, 0.25, suukko) * (1.0 - smoothstep(0.8, 1.0, suukko))  # siirtymässä ote löystyy: käsi liukuu takin päällä
 	# Toinen käsi hieman jäljessä: kaikki neljä eivät liiku yhtä aikaa.
 	var viive := 0.0 if (lr == "_l") == (c == a) else 0.18
 	var t := clampf((w - viive) / 0.82, 0.0, 1.0)
