@@ -140,6 +140,7 @@ var _bot_t := 0.0
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	Syote.kursori_peliin(self)
 	layer = 7
 	if seed_value != 0:
 		_rng.seed = seed_value
@@ -722,7 +723,7 @@ func _process(delta: float) -> void:
 		if _t >= SHIFT:
 			_finish()
 	elif _phase == "loppu":
-		var press := Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")
+		var press := Syote.klikattu() or Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")
 		if (bot and _t > SHIFT + 6.0) or (not bot and press and _t > SHIFT + 1.0):
 			_end(false)
 			return
@@ -758,18 +759,31 @@ func _tick_spawn(delta: float) -> void:
 		_spawn_t = _rng.randf_range(9.0, 14.0)
 
 
+var _hiiri_kaataa := false  # kahvi valuu hiiren napista
+
+
 func _tick_input(delta: float) -> void:
 	_cooldown -= delta
 	if Input.is_action_just_pressed("left"):
 		_move_sel(-1)
 	elif Input.is_action_just_pressed("right"):
 		_move_sel(1)
+	if Syote.rulla() != 0:
+		_move_sel(-Syote.rulla())
+	# Hiiri: kursori osoittaa tuotteen, klikkaus ottaa sen. Kahvi valuu, kun nappi on pohjassa kupin päällä.
+	var osuma := Syote.osoitettu(_cam, TUOTTEET.map(func(t: Dictionary) -> Vector3:
+		return CUP_AT + Vector3(0, 0.05, 0) if t == TUOTTEET[0] else Vector3(float(t.x), SHOW_Y + 0.04, -0.06)), 70.0)
+	if osuma >= 0 and not _hiiri_kaataa and (Syote.kursori_liikkui() or Syote.klikattu()):
+		_move_sel(osuma - _sel)
+	var klik := Syote.klikattu() and osuma >= 0
 	if _sel == 0:
-		if Input.is_action_just_pressed("interact"):
+		if Input.is_action_just_pressed("interact") or klik:
+			_hiiri_kaataa = klik
 			_set_pour(true)
-		elif Input.is_action_just_released("interact"):
+		elif Input.is_action_just_released("interact") or _hiiri_kaataa and not Settings.hiiri_alhaalla():
+			_hiiri_kaataa = false
 			_set_pour(false)
-	elif Input.is_action_just_pressed("interact"):
+	elif Input.is_action_just_pressed("interact") or klik:
 		take()
 
 
@@ -1100,12 +1114,12 @@ func _animate(delta: float) -> void:
 
 func _update_keys() -> void:
 	if _phase == "loppu":
-		_keys.set_text("%s jatka" % Settings.cap("interact"))
+		_keys.set_text("%s jatka" % Settings.cap("interact", "Hiiri vasen"))
 	elif _sel == 0:
-		_keys.set_text("%s valitse   %s pohjassa: kaada kahvia (irti, kun kuppi on täynnä)   %s lopeta" % [Settings.pair("left", "right"),
-			Settings.cap("interact"), Lopetus.cap()])
+		_keys.set_text("[Hiiri] tai %s valitse   %s pohjassa: kaada kahvia (irti, kun kuppi on täynnä)   %s lopeta" % [Settings.pair("left", "right"),
+			Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()])
 	else:
-		_keys.set_text("%s valitse   %s tarjottimelle   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact"),
+		_keys.set_text("[Hiiri] tai %s valitse   %s tarjottimelle   %s lopeta" % [Settings.pair("left", "right"), Settings.cap("interact", "Hiiri vasen"),
 			Lopetus.cap()])
 
 

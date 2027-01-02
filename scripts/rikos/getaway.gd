@@ -1203,7 +1203,7 @@ func _toisto_draw(ci: Control) -> void:
 	var m := 46.0
 	var pika: bool = float(_toisto.k) > 1.15 and t >= 0.0
 	if t < 0.0:  # nimiruudussa vain ohitusohje: PLAY ja laskuri tulevat kuvan mukana
-		ci.draw_string(f, Vector2(x0 + w - m - 300, s.y - m), "%s ohita" % Settings.cap("interact"), HORIZONTAL_ALIGNMENT_RIGHT, 300, 20, Color(1, 1, 1, 0.7))
+		ci.draw_string(f, Vector2(x0 + w - m - 300, s.y - m), "%s ohita" % Settings.teksti("interact"), HORIZONTAL_ALIGNMENT_RIGHT, 300, 20, Color(1, 1, 1, 0.7))
 		return
 	# Tila vasemmassa yläkulmassa: PLAY ja kolmio (pikakelauksessa kaksi).
 	var tx := x0 + m
@@ -1218,7 +1218,7 @@ func _toisto_draw(ci: Control) -> void:
 	var laskuri := "%d:%02d:%02d" % [int(u / 3600.0), int(u / 60.0) % 60, int(u) % 60]
 	ci.draw_string(f, Vector2(x0 + w - m - 240 + 2, m + 36), laskuri, HORIZONTAL_ALIGNMENT_RIGHT, 240, 34, varjo)
 	ci.draw_string(f, Vector2(x0 + w - m - 240, m + 34), laskuri, HORIZONTAL_ALIGNMENT_RIGHT, 240, 34, white)
-	ci.draw_string(f, Vector2(x0 + w - m - 300, s.y - m), "%s ohita" % Settings.cap("interact"), HORIZONTAL_ALIGNMENT_RIGHT, 300, 20, Color(1, 1, 1, 0.7))
+	ci.draw_string(f, Vector2(x0 + w - m - 300, s.y - m), "%s ohita" % Settings.teksti("interact"), HORIZONTAL_ALIGNMENT_RIGHT, 300, 20, Color(1, 1, 1, 0.7))
 
 
 # --- Etsimen REC-ruutu ---------------------------------------------------------------------------------------------

@@ -20,6 +20,8 @@ const Huutelu := preload("res://scripts/huutelu.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Kalusteet := preload("res://scripts/kalusteet.gd")
+## Peliohjaimen poikkeukset (syote.gd): X ja RB ovat jarrun näppäin.
+const OHJAIN := {"toinen": "brake", "hyppy": "brake"}
 
 signal finished(result: Dictionary)
 signal comment(text: String)

@@ -213,7 +213,7 @@ func _mouse_moved(rel: Vector2) -> void:
 func _painettu() -> bool:
 	if testi_alas >= 0:
 		return testi_alas == 1
-	return Input.is_action_pressed("interact") or (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	return Input.is_action_pressed("interact") or (Settings.hiiri_alhaalla() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 
 
 func _tech(id: String, text: String) -> void:
@@ -527,3 +527,8 @@ static func _laske_aani(a: Array) -> AudioStreamWAV:
 	w.mix_rate = rate
 	w.data = data
 	return w
+
+
+## Peliohjaimen poikkeukset (syote.gd): valinnat askeltavat, joten tatti on suuntanäppäin.
+func ohjaimen_asettelu() -> Dictionary:
+	return {}

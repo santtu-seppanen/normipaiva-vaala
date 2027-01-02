@@ -45,6 +45,7 @@ func _ready() -> void:
 	_hand = B.sys_font(PackedStringArray(["Bradley Hand", "Segoe Print", "Comic Sans MS", "Chalkboard SE", "Marker Felt",
 		"Noteworthy", "sans-serif"]))
 	_keys = preload("res://scripts/hint_bar.gd").new()
+	_keys.ikkuna = true
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)
@@ -77,15 +78,15 @@ func _update_keys() -> void:
 		_keys.set_text("")
 	elif _tab in INV_TABS:
 		_keys.set_text(("[Hiiri vasen] soita kasetti, punainen nappi äänittää" if game._inventory._kotelo else "[Hiiri vasen] syö tai juo evästä (%s)" % Settings.action_key("eat"))
-			+ "   [←][→] välilehdet   %s päiväkirja   %s sulje" % [Settings.cap("journal"), Settings.cap("inventory", "Esc")])
+			+ "   [←][→] välilehdet   %s päiväkirja   %s sulje" % [Settings.cap("journal"), Settings.cap("inventory", Settings.action_key("pause"))])
 	else:
 		_keys.set_text("[Rulla] selaa   [←][→] välilehdet   %s reppu   %s sulje"
-			% [Settings.cap("inventory"), Settings.cap("journal", "Esc")])
+			% [Settings.cap("inventory"), Settings.cap("journal", Settings.action_key("pause"))])
 
 
 func _process(_d: float) -> void:
 	var open_ok := visible or not (get_tree().paused or CamCtl.typing)
-	if visible and (Input.is_key_pressed(KEY_ESCAPE) or Input.is_action_just_pressed("bell")):  # Q sulkee kuten muutkin valikot
+	if visible and (Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("bell")):  # Q sulkee kuten muutkin valikot
 		toggle()
 	elif Input.is_action_just_pressed("inventory") and open_ok:
 		if visible and _tab == "reppu":
@@ -100,7 +101,7 @@ func _process(_d: float) -> void:
 	if not visible:
 		return
 	for i in TABS.size():
-		if Input.is_key_pressed(KEY_1 + i) and _tab != TABS[i][0]:
+		if Input.is_action_just_pressed("num%d" % (i + 1)) and _tab != TABS[i][0]:
 			_set_tab(TABS[i][0])
 			return
 	var flip := int(Input.is_action_just_pressed("ui_right")) - int(Input.is_action_just_pressed("ui_left"))

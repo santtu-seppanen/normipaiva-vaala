@@ -253,7 +253,7 @@ func _mouse_moved(rel: Vector2) -> void:
 func _painettu() -> bool:
 	if testi_alas >= 0:
 		return testi_alas == 1
-	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed("interact")
+	return Settings.hiiri_alhaalla() or Input.is_action_pressed("interact")
 
 
 func _action() -> void:
@@ -335,7 +335,7 @@ func _mene(i: int) -> void:
 func _walk(delta: float) -> void:
 	if _loppu_t >= 0.0:
 		return
-	if _matka.is_empty() and _teko.is_empty() and _veto == "":
+	if _matka.is_empty() and _teko.is_empty() and _veto == "" and not _nappain_tahtaa:
 		if Input.is_action_just_pressed("left"):
 			_mene(_asema - 1)
 		elif Input.is_action_just_pressed("right"):
@@ -1411,3 +1411,8 @@ static func _ratina(secs: float) -> AudioStreamWAV:
 		s[i] = (randf() * 2.0 - 1.0) * (0.8 if burst > 0 else 0.05)
 		burst -= 1
 	return _wav(s, rate)
+
+
+## Peliohjaimen poikkeukset (syote.gd): ristiohjain siirtää liukua, tatin työntö siirtyy asemalta toiselle.
+func ohjaimen_asettelu() -> Dictionary:
+	return {"ristikko": "rulla"}

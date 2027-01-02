@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 	_view.queue_redraw()
 	if _done:
 		return
-	if Input.is_key_pressed(KEY_ESCAPE):
+	if Input.is_action_just_pressed("pause"):
 		_finish()
 		return
 	var adv := Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")
@@ -584,7 +584,7 @@ func _draw_text(s: Vector2, k: float) -> void:
 		MG.box(_view, sr, Color(0.06, 0.05, 0.05, 0.8), int(10 * k), 0)
 		_view.draw_string(font, sr.position + Vector2(0, 29 * k), stats, HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, int(16 * k),
 			Color(1.0, 0.9, 0.55))
-	var hint := "[%s] jatka   [Esc] ohita" % Settings.action_key("interact")
+	var hint := "[%s] jatka   [%s] ohita" % [Settings.action_key("interact"), Settings.action_key("pause")]
 	var hy := s.y - (76.0 if mode == "aamu" and stats != "" else 14.0) * k  # ruudun alalaitaan, ei oven tai hahmojen päälle
 	_view.draw_string_outline(font, Vector2(0, hy), hint, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(16 * k), 5, Color.BLACK)
 	_view.draw_string(font, Vector2(0, hy), hint, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(16 * k), Color(0.95, 0.9, 0.8))

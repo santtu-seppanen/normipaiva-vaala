@@ -130,8 +130,10 @@ static func nappi(b: Button, kala := true, sivut := 44.0) -> void:
 
 ## Vihjeteksti valikon alareunaan näppäinasetusten mukaan, hiiri ensin.
 static func ohje(toiminto: String, peru: String, riveja := 2) -> String:
-	return ("Hiiri tai ↑ ↓ selaa   ·   " if riveja > 1 else "") + "Klikkaus, %s tai Enter %s   ·   %s tai Esc %s" % [
-		Settings.action_key("interact"), toiminto, Settings.action_key("bell"), peru]
+	if Syote.ohjain:
+		return "%s %s   ·   %s %s" % [Syote.roolin_nimi("paa"), toiminto, Syote.roolin_nimi("takaisin"), peru]
+	return ("Hiiri tai ↑ ↓ selaa   ·   " if riveja > 1 else "") + "Klikkaus, %s tai Enter %s   ·   %s tai %s %s" % [
+		Settings.action_key("interact"), toiminto, Settings.action_key("bell"), Settings.action_key("pause"), peru]
 
 
 ## Valikkonäppäimet nuolilla ja Enterillä näppäinasetuksista riippumatta: -1 ylös, 1 alas, 0 ei kumpikaan.

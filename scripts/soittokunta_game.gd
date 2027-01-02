@@ -736,11 +736,11 @@ func _tick_route() -> void:
 		if b > bk - 8.0 and b < bk + 0.5:
 			_mace_up = 1.0
 			if b - get_process_delta_time() / BEAT <= bk - 8.0:
-				_say("Tamburimajuri nostaa sauvan: merkkilyönti %s kulmassa kääntää osaston." % Settings.cap("interact"), 4.0)
+				_say("Tamburimajuri nostaa sauvan: merkkilyönti %s kulmassa kääntää osaston." % Settings.teksti("interact"), 4.0)
 	var s := major_s()
 	if not _armed and s > _s_stop - STOP_ARM:
 		_armed = true
-		_say("Brahen patsas edessä: pysäytä soittokunta viivalle (%s). Osasto ottaa vielä pari askelta." % Settings.cap("interact"), 5.0)
+		_say("Brahen patsas edessä: pysäytä soittokunta viivalle (%s). Osasto ottaa vielä pari askelta." % Settings.teksti("interact"), 5.0)
 	if _halt_beat < 0 and s >= _s_stop + STOP_OVER:
 		_seis_auto = true
 		_halt_beat = ceili(b)

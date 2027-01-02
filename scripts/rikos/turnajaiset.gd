@@ -816,8 +816,8 @@ func testi(arg: String) -> void:
 	_aloita(id, 0.8)
 	await _odota(func() -> bool: return _peli._phase == "ajo")
 	await _tf(20)
-	Input.action_press("mount")
-	await _tf(2)
+	Input.action_press("mount")  # kesken ottelun lopetus vaatii pidon (lopetus.gd)
+	await _odota(func() -> bool: return false, 200)  # palaa heti, kun ottelu on loppunut
 	Input.action_release("mount")
 	await _tf(10)
 	if kaynnissa():

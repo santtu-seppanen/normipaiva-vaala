@@ -17,6 +17,7 @@ const MG := preload("res://scripts/mg_draw.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Liiketyyli := preload("res://scripts/liiketyyli.gd")
 const Fys := preload("res://scripts/golf_fysiikka.gd")
+const HIIRI := 0.0011  # rad/px: hiirellä tähtäys
 const Mallit := preload("res://scripts/golf_mallit.gd")
 const Lyonti := preload("res://scripts/golf_lyonti.gd")
 const Rata := preload("res://scripts/golf_rata.gd")
@@ -91,6 +92,7 @@ var _pisin := 0.0
 var _harj: Array = []
 var _holarit: Array = []
 var _kortti := false
+var _hiiri_tahtaa := false  # pelaajan oma tähtäys käynnissä
 var _taulu := -1  # tulostaulu näkyvissä: pelattuja väyliä
 var _uusinta := ""  # uusintaväylän voittaja (id)
 
@@ -151,11 +153,8 @@ func _build_hud() -> void:
 	add_child(_hud)
 	_hud_c = Control.new()
 	_hud_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_hud_c.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hud_c.mouse_filter = Control.MOUSE_FILTER_IGNORE  # hiiren liike tähtää (_unhandled_input), klikkaus luetaan _process:ssa
 	_hud_c.draw.connect(_draw_hud)
-	_hud_c.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			paina())
 	_hud.add_child(_hud_c)
 	_keys = preload("res://scripts/hint_bar.gd").new()
 	_keys.oma_hiiri = {"jump": "Hiiri vasen"}  # paina
@@ -443,6 +442,7 @@ func _paivita_tarve() -> void:
 func _ihminen(p: Dictionary) -> void:
 	while not _ohi:
 		_vaihe = "tahtays"
+		_hiiri_tahtaa = true
 		_painettu = false
 		_mittari = 0.0
 		_asetu(p)
@@ -452,9 +452,9 @@ func _ihminen(p: Dictionary) -> void:
 			var a := Input.get_axis("left", "right")
 			if absf(a) > 0.1:
 				suuntaa(a * dt * (0.10 if Input.is_action_pressed("sprint") else 0.34) * (0.5 if _maila == "putti" else 1.0))
-			if Input.is_action_just_pressed("forward"):
+			if Input.is_action_just_pressed("forward") or Syote.rulla() > 0:
 				vaihda_maila(-1)
-			elif Input.is_action_just_pressed("back"):
+			elif Input.is_action_just_pressed("back") or Syote.rulla() < 0:
 				vaihda_maila(1)
 			if drunk > 0.05:
 				suuntaa(sin(_t * 1.7) * drunk * dt * 0.12)
@@ -1232,7 +1232,7 @@ func _process(delta: float) -> void:
 	if Lopetus.pyydetty(_vaihe != "kortti"):
 		_lopeta(true)
 		return
-	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact"):
+	if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact") or Syote.klikattu():
 		paina()
 	_teksti_t -= delta
 	_iso_t -= delta
@@ -1256,19 +1256,27 @@ func _process(delta: float) -> void:
 	_hud_c.queue_redraw()
 
 
+## Hiiri sivulle kääntää lyönnin suuntaa (kuten GTA Onlinen golfissa), liikenäppäimet tekevät saman.
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion and _vaihe == "tahtays" and not _ohi and _hiiri_tahtaa and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
+			and not get_tree().paused and not Touch.active:
+		suuntaa(CamCtl.liike(ev).x * HIIRI * float(Settings.get_v("mouse_sens_fps")) * (0.5 if _maila == "putti" else 1.0))
+		get_viewport().set_input_as_handled()
+
+
 func _nappaimet() -> void:
 	match _vaihe:
 		"tahtays":
-			_keys.set_text("%s tähtää   %s maila   %s heilahdus käyntiin   %s lopeta" % [Settings.pair("left", "right"),
-				Settings.pair("forward", "back"), Settings.cap("jump"), Lopetus.cap()])
+			_keys.set_text("[Hiiri] tai %s tähtää   [Rulla] tai %s maila   %s heilahdus käyntiin   %s lopeta" % [Settings.pair("left", "right"),
+				Settings.pair("forward", "back"), Settings.cap("interact"), Lopetus.cap()])
 		"voima":
-			_keys.set_text("%s voima lukkoon" % Settings.cap("jump"))
+			_keys.set_text("%s voima lukkoon" % Settings.cap("interact"))
 		"osuma":
-			_keys.set_text("%s osuma viivan kohdalla" % Settings.cap("jump"))
+			_keys.set_text("%s osuma viivan kohdalla" % Settings.cap("interact"))
 		"taulu", "kortti":
-			_keys.set_text("%s jatka" % Settings.cap("jump"))
+			_keys.set_text("%s jatka" % Settings.cap("interact"))
 		_:
-			_keys.set_text("%s nopeammin   %s lopeta" % [Settings.cap("jump"), Lopetus.cap()])
+			_keys.set_text("%s nopeammin   %s lopeta" % [Settings.cap("interact"), Lopetus.cap()])
 
 
 # --- Käyttöliittymä ---------------------------------------------------------------------------------------------------

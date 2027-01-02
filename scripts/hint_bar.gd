@@ -19,6 +19,7 @@ var compact := false  # näppäinohjerivi vasemmassa alakulmassa (aseta ennen ad
 var centered := false  # compact keskelle alareunaan (tappelun ohjeet, fight.gd)
 var middle := false  # isona alareunassa keskellä (tappelun alun ohjeet ennen ROUND 1:tä, fight.gd): ei peitä tappelijoita
 var oma_hiiri: Variant = null  # peli lukee hiiren napit itse: {toiminto: "Hiiri vasen"}, {} = klikkaus tekee muuta kuin näppäimet (null = asetusten mukaan)
+var ikkuna := false  # ikkuna (vihko, opas, korttipeli): klikkaus on aina hiiren vasen, vaikka toiminnon napin olisi vaihtanut
 var left := 0.0  # vasen raja (lappu auki: main.gd _avoid_note), myös compact-rivillä
 var right := 0.0  # varattu oikealta (minikartta: main.gd _avoid_note)
 var _text := ""
@@ -208,8 +209,10 @@ func _chunk(part: Array) -> HBoxContainer:
 	h.add_theme_constant_override("separation", 8)
 	if part[0] != "":
 		if "|" in part[0]:
-			h.add_child(_cluster(part[0]))
+			h.add_child(Nappain.hatut("(LS)", 24.0 if compact else 32.0, 14 if compact else 19) if Syote.ohjain else _cluster(part[0]))
 		else:
+			if not ikkuna:
+				part[0] = " / ".join(Array((part[0] as String).split(" / ")).map(Settings.hiiren_ohje))
 			h.add_child(Nappain.hatut(part[0], 24.0 if compact else 32.0, 14 if compact else 19, oma_hiiri))
 		if part[1] != "":
 			h.add_child(_label(part[1], 16 if compact else 22, Color.WHITE))

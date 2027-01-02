@@ -58,6 +58,8 @@ func open(items: Array, title: String, toiminto := "valitsee") -> void:
 	var valitse := Settings.nappi("interact")  # lukittu hiiri: vasen on toiminto, vapaa kursori: rivin klikkaus
 	_help.text = ("Rulla tai ↑ ↓ selaa   ·   " if items.size() > 1 else "") + "%s tai Enter %s   ·   %s peruu" % [
 		valitse if items.size() > 1 else valitse.left(1).to_upper() + valitse.substr(1), toiminto, Settings.action_key("bell")]
+	if Syote.ohjain:
+		_help.text = Tyyli.ohje(toiminto, "peruu", items.size())
 	_open_frame = Engine.get_process_frames()
 	visible = true
 	_refresh()

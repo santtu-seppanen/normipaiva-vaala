@@ -526,7 +526,7 @@ func tick(tt: float, dt: float) -> void:
 	o.v = V * smoothstep(0.0, 1.0, clampf(tt / KIIHD, 0.0, 1.0)) if tt < KIIHD else V
 	o.x = float(o.x) + float(o.v) * dt
 	o.isku = float(o.isku) + dt
-	var pohjassa := Input.is_action_pressed("jump")
+	var pohjassa := Input.is_action_pressed("jump") or Input.is_action_pressed("interact")
 	if o.ilmassa:
 		o.tau = float(o.tau) + dt
 		if float(o.tau) >= lento_t():
@@ -657,7 +657,7 @@ func toisto_tick(_u: float) -> void:
 # --- Käyttöliittymä (temput.gd _ui_draw) -------------------------------------------------------------------------------
 
 func nappaimet() -> String:
-	return "%s Ollie: paina, kun este on vihreällä alueella" % Settings.cap("jump")
+	return "%s Ollie: paina, kun este on vihreällä alueella" % Settings.cap("interact")
 
 
 ## Ajoitusmittari alhaalla keskellä: vasemmalla lauta, oikealta lähestyy seuraava este; vihreä alue on kohta, jossa

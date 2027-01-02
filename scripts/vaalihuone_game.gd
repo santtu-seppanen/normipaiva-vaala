@@ -21,6 +21,7 @@ extends CanvasLayer
 signal finished(r: Dictionary)
 
 const Kyltit := preload("res://scripts/kyltit.gd")
+const OHJAIN := {"kyyti": "back"}  # peliohjain: X leimaa ja Y käännyttää
 const B := preload("res://scripts/build.gd")
 const K := preload("res://scripts/kalusteet.gd")
 const S := preload("res://scripts/sisustus.gd")
@@ -144,6 +145,7 @@ var _me_x := ME_POS.x
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	Syote.hiiri_peliin(self)
 	layer = 7
 	if rng.seed == 0:
 		rng.randomize()
@@ -451,7 +453,7 @@ func _process(delta: float) -> void:
 		return
 	if _lopussa:
 		_loppu_t += delta
-		if (bot and _loppu_t > 0.8) or (not bot and not auto and Input.is_action_just_pressed("interact") and _loppu_t > 1.0):
+		if (bot and _loppu_t > 0.8) or (not bot and not auto and (Input.is_action_just_pressed("interact") or Syote.klikattu()) and _loppu_t > 1.0):
 			_end(false)
 			return
 	else:
@@ -462,6 +464,10 @@ func _process(delta: float) -> void:
 			for a in ["interact", "back", "jump"]:
 				if Input.is_action_just_pressed(a):
 					press(a)
+			if Syote.klikattu():
+				press("interact")
+			elif Syote.klikattu("jump"):
+				press("back")
 		_tick_spawn(delta)
 		_tick_voters(delta)
 		_stamp_x = sin(_t * TAU * STAMP_HZ)
@@ -715,9 +721,9 @@ func _update_keys() -> void:
 		_keys.set_text("")
 		return
 	if _lopussa:
-		_keys.set_text("%s jatka" % Settings.cap("interact"))
+		_keys.set_text("%s jatka" % Settings.cap("interact", "Hiiri vasen"))
 		return
-	var osat: Array[String] = ["%s anna lippu" % Settings.cap("interact"), "%s käännytä" % Settings.cap("back")]
+	var osat: Array[String] = ["%s anna lippu" % Settings.cap("interact", "Hiiri vasen"), "%s käännytä" % Settings.cap("back", "Hiiri oikea")]
 	if not _at_stamp().is_empty():
 		osat.append("%s leimaa" % Settings.cap("jump"))
 	osat.append("%s poistu" % Lopetus.cap())

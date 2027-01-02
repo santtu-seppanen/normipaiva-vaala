@@ -252,13 +252,12 @@ func _hud_esteet(s: Vector2) -> Array:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		match event.button_index:
-			MOUSE_BUTTON_RIGHT:
-				return  # oikea nappi pohjassa: silmä etsimeen (_process)
-			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-				if _zoom > 0.5:
-					_tarkenna(0.0035 * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0))
-				return
+		if event.button_index == Settings.hiiren("jump"):
+			return  # oikea nappi pohjassa: silmä etsimeen (_process)
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if _zoom > 0.5:
+				_tarkenna(0.0035 * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0))
+			return
 	super(event)
 
 
@@ -293,7 +292,7 @@ func _update_camera(delta: float) -> void:
 	if _vaihe == "kuvat":
 		_kuvien_kamera(delta)
 		return
-	var ylos := _vaihe == "kuvaus" and _end_t < 0.0 and (testi_zoom == 1 if testi_zoom >= 0 else (Input.is_action_pressed("jump") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	var ylos := _vaihe == "kuvaus" and _end_t < 0.0 and (testi_zoom == 1 if testi_zoom >= 0 else (Input.is_action_pressed("jump") or Settings.hiiri_alhaalla("jump")) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var ennen := _zoom
 	_zoom = move_toward(_zoom, 1.0 if ylos else 0.0, delta / NOSTO_AIKA)
 	if (ennen == 0.0 and _zoom > 0.0) or (ennen == 1.0 and _zoom < 1.0):
@@ -833,3 +832,8 @@ func _piirra_etsin(ci: Control, s: Vector2, f: Font) -> void:
 func _led(ci: Control, f: Font, p: Vector2, t: String, c: Color) -> void:
 	ci.draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 6, Color(0, 0, 0, 0.75))
 	ci.draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, c)
+
+
+## Peliohjaimen poikkeukset (syote.gd): ristiohjain tarkentaa.
+func ohjaimen_asettelu() -> Dictionary:
+	return {"analogi": true, "ristikko": "rulla"}

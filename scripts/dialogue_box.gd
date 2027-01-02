@@ -265,7 +265,9 @@ func _refresh() -> void:
 	_rows.clear()
 	var paging := not _pages.is_empty()
 	if paging:
-		_help.text = "Klikkaus, %s tai Enter jatkaa   ·   %s tai Esc lopettaa" % [Settings.action_key("interact"), Settings.action_key("bell")]
+		_help.text = "%s jatkaa   ·   %s lopettaa" % [Syote.roolin_nimi("paa"), Syote.roolin_nimi("takaisin")] if Syote.ohjain else \
+			"Klikkaus, %s tai Enter jatkaa   ·   %s tai %s lopettaa" % [Settings.action_key("interact"), Settings.action_key("bell"),
+			Settings.action_key("pause")]
 	else:
 		var palstat := 2 if _options.size() > PALSTA_MAX else 1
 		for i in palstat:
@@ -335,17 +337,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.physical_keycode
-		if k in [KEY_LEFT, KEY_RIGHT] and _pages.is_empty() and _list.get_child_count() > 1:  # palstasta toiseen
+		if (k in [KEY_LEFT, KEY_RIGHT] or event.is_action("left") or event.is_action("right")) and _pages.is_empty() and _list.get_child_count() > 1:  # palstasta toiseen
 			var puolet := ceili(_options.size() / 2.0)
-			var uusi := mini(_sel + puolet, _options.size() - 1) if k == KEY_RIGHT else _sel - puolet
+			var uusi := mini(_sel + puolet, _options.size() - 1) if k == KEY_RIGHT or event.is_action("right") else _sel - puolet
 			if uusi >= 0 and (uusi >= puolet) != (_sel >= puolet):
 				_move(uusi - _sel)
 			get_viewport().set_input_as_handled()
 			return
-		if k == KEY_ESCAPE or event.is_action("bell"):
+		if event.is_action("pause") or event.is_action("bell"):
 			get_viewport().set_input_as_handled()
 			close()
-		elif Tyyli.hyvaksy(event) or (k == KEY_SPACE and not _pages.is_empty()):
+		elif Tyyli.hyvaksy(event) or (event.is_action("jump") and not _pages.is_empty()):
 			get_viewport().set_input_as_handled()
 			_choose()
 	elif event is InputEventMouseButton and event.pressed:

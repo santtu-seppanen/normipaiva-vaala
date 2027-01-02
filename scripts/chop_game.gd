@@ -539,3 +539,8 @@ func _spawn_body(a0: float, a1: float, xf: Transform3D, ttl: float) -> RigidBody
 	add_child(body)
 	_add_debris(body, ttl)
 	return body
+
+
+## Peliohjaimen poikkeukset (syote.gd): ristiohjain kääntää pölkkyä.
+func ohjaimen_asettelu() -> Dictionary:
+	return {"analogi": true, "ristikko": "rulla"}

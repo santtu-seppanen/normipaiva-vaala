@@ -1184,8 +1184,8 @@ func _gui(ev: InputEvent) -> void:
 		return
 	if ev is InputEventMouse:
 		_raw = (ev as InputEventMouse).position
-		_lmb = ((ev as InputEventMouse).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
-	if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_lmb = ((ev as InputEventMouse).button_mask & (1 << (Settings.hiiren("interact") - 1))) != 0
+	if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == Settings.hiiren("interact"):
 		_klikit.append((ev as InputEventMouseButton).position)
 
 
@@ -1350,6 +1350,7 @@ func _vaihe(p: String) -> void:
 	_kasari.visible = p in ["voitelu", "valmis"]
 	_suti.visible = _kasari.visible
 	var f := Lopetus.cap()
+	var h := Settings.cap("interact", "Hiiri vasen")
 	match p:
 		"alku":
 			_sano("alku", 3.0)
@@ -1358,7 +1359,7 @@ func _vaihe(p: String) -> void:
 			_silma_k = SILMA
 			_katse_k = KATSE
 			_sano("kaulinta")
-			_keys.set_text("[Hiiri vasen] pidä pohjassa ja kauli edestakaisin   %s lopeta" % f)
+			_keys.set_text("%s pidä pohjassa ja kauli edestakaisin   %s lopeta" % [h, f])
 			if _nro == 0:
 				_huuda("alku")
 			else:
@@ -1370,7 +1371,7 @@ func _vaihe(p: String) -> void:
 			_lus_taakse = 0.92
 			_lus_xf = _lepo[_lusikka]
 			_sano("tayte")
-			_keys.set_text("[Hiiri vasen] kulho: ota täytettä, kuori: pudota – pidä pohjassa: levitä   %s lopeta" % f)
+			_keys.set_text("%s kulho: ota täytettä, kuori: pudota – pidä pohjassa: levitä   %s lopeta" % [h, f])
 			_huuda("tayte", 0.6)
 		"nypyt":
 			_silma_k = TYO + Vector3(0.02, 0.4, 0.25)
@@ -1378,7 +1379,7 @@ func _vaihe(p: String) -> void:
 			_kasi_r = TYO + Vector3(0.1, 0.05, 0.08)
 			_nyppy_t = 9.0
 			_sano("nypyt")
-			_keys.set_text("[Hiiri vasen] nipistä reunaa renkaiden kohdalta   %s lopeta" % f)
+			_keys.set_text("%s nipistä reunaa renkaiden kohdalta   %s lopeta" % [h, f])
 			_huuda("nypyt", 0.7)
 		"siirto":
 			_silma_k = SILMA + Vector3(-0.3, 0.02, 0.0)
@@ -1400,7 +1401,7 @@ func _vaihe(p: String) -> void:
 			_suti_p = (_lepo[_suti].xf as Transform3D) * Vector3(0, SUTI_KARKI, 0)
 			_suti_xf = _lepo[_suti]
 			_sano("voitelu")
-			_keys.set_text("[Hiiri vasen] pidä pohjassa ja sivele voisulaa   %s lopeta" % f)
+			_keys.set_text("%s pidä pohjassa ja sivele voisulaa   %s lopeta" % [h, f])
 			_huuda("voi", 0.8)
 		"valmis":
 			_silma_k = PELTI + Vector3(0.03, 0.4, 0.26)
@@ -1426,6 +1427,8 @@ func _process(delta: float) -> void:
 		return
 	if autopilot:
 		_botti(delta)
+	else:
+		Syote.nappaimet_hiirena(delta)  # kursori myös liikenäppäimillä ja painallus toimintonäppäimellä (V-1006)
 	_silma = _silma.lerp(_silma_k, 1.0 - exp(-delta * 5.0))
 	_katse = _katse.lerp(_katse_k, 1.0 - exp(-delta * 5.0))
 	_cam.look_at_from_position(to_global(_silma + _nojaus), to_global(_katse + _nojaus * Vector3(1, 0, 1)), global_transform.basis * Vector3(0, 0.3, -1.0))

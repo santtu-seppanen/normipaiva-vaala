@@ -128,6 +128,7 @@ var _r := {"quit": false, "varaus": false, "varaus_nimi": "", "vaarat": 0, "oma"
 
 func _ready() -> void:
 	add_to_group("minipeli")
+	Syote.kursori_peliin(self)
 	layer = 7
 	if seed_value != 0:
 		_rng.seed = seed_value
@@ -424,12 +425,30 @@ func _tick_input(delta: float) -> void:
 		if _rep_t <= 0.0:
 			_rep_t = 0.09
 			_move(dir)
-	if Input.is_action_just_pressed("interact"):
+	if Syote.rulla() != 0:
+		_move(Vector2i(-Syote.rulla(), 0))
+	# Hiiri: kursori osoittaa kirjan, klikkaus ottaa sen ja oikea nappi sanoo "anteeksi".
+	var kirja := Syote.osoitettu(_cam, _selat(), 60.0) if _phase in ["varaus", "oma"] else -1
+	if kirja >= 0 and (Syote.kursori_liikkui() or Syote.klikattu()):
+		var k := Vector2i(kirja % COLS, kirja / COLS)
+		if k != _cur:
+			_cur = k
+			Sfx.nappi("liike")
+	if Input.is_action_just_pressed("interact") or Syote.klikattu() and (kirja >= 0 or not _phase in ["varaus", "oma"]):
 		press("interact")
-	if Input.is_action_just_pressed("bell"):
+	if Input.is_action_just_pressed("bell") or Syote.klikattu("jump"):
 		press("bell")
 	if Input.is_action_just_pressed("jump"):
 		press("jump")
+
+
+## Kirjojen selkien keskikohdat rivi kerrallaan (hiirellä osoitus).
+func _selat() -> Array:
+	var ulos := []
+	for r in ROWS:
+		for c in COLS:
+			ulos.append(Vector3(X0 + (c + 0.5) * BOOK_W, ROW_Y[r] + 0.5 * float(_book(Vector2i(c, r)).h), 0.0))
+	return ulos
 
 
 func _move(d: Vector2i) -> void:
@@ -729,15 +748,15 @@ func _animate(delta: float) -> void:
 func _update_keys() -> void:
 	match _phase:
 		"palautus":
-			_keys.set_text("%s laske lainat tiskille   %s poistu" % [Settings.cap("interact"), Lopetus.cap()])
+			_keys.set_text("%s laske lainat tiskille   %s poistu" % [Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()])
 		"varaus":
-			_keys.set_text("%s %s kirja   %s ota hyllystä   %s \"anteeksi\"   %s poistu" % [Settings.pair("left", "right"),
-				Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("bell"), Lopetus.cap()])
+			_keys.set_text("[Hiiri] tai %s %s kirja   %s ota hyllystä   %s \"anteeksi\"   %s poistu" % [Settings.pair("left", "right"),
+				Settings.pair("forward", "back"), Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Lopetus.cap()])
 		"oma":
-			_keys.set_text("%s %s kirja   %s lainaa tämä   %s \"anteeksi\"   %s en lainaa mitään" % [Settings.pair("left", "right"),
-				Settings.pair("forward", "back"), Settings.cap("interact"), Settings.cap("bell"), Settings.cap("jump")])
+			_keys.set_text("[Hiiri] tai %s %s kirja   %s lainaa tämä   %s \"anteeksi\"   %s en lainaa mitään" % [Settings.pair("left", "right"),
+				Settings.pair("forward", "back"), Settings.cap("interact", "Hiiri vasen"), Settings.cap("bell", "Hiiri oikea"), Settings.cap("jump")])
 		_:
-			_keys.set_text("%s nouse autosta" % Settings.cap("interact"))
+			_keys.set_text("%s nouse autosta" % Settings.cap("interact", "Hiiri vasen"))
 
 
 # --- Käyttöliittymä ---------------------------------------------------------------------------------------------

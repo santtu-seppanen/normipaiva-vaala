@@ -78,6 +78,7 @@ func _ready() -> void:
 	_ui.gui_input.connect(_on_ui_input)
 	add_child(_ui)
 	_keys = preload("res://scripts/hint_bar.gd").new()
+	_keys.ikkuna = true
 	_keys.oma_hiiri = {}  # klikkaus valitsee kortin, ei tee E:n asiaa
 	_keys.compact = true
 	_keys.centered = true

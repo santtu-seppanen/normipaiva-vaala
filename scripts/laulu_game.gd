@@ -105,8 +105,8 @@ func _ready() -> void:
 	_keys.compact = true
 	_keys.centered = true
 	add_child(_keys)
-	_keys.set_text("[Hiiri pystyyn] tai %s ääni ylös ja alas   [Hiiri vasen / Välilyönti] laulaa, päästä ja hengitä   %s lopeta" % [
-		Settings.pair("forward", "back"), Lopetus.cap()])
+	_keys.set_text("[Hiiri pystyyn] tai %s ääni ylös ja alas   %s laulaa, päästä ja hengitä   %s lopeta" % [
+		Settings.pair("forward", "back"), Settings.cap("jump", "Hiiri vasen"), Lopetus.cap()])
 	_vanha_hiiri = Input.mouse_mode
 	CamCtl.free_mouse = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -288,7 +288,7 @@ func _process(delta: float) -> void:
 
 
 func _ohjaus(delta: float) -> void:
-	var haluaa := Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var haluaa := Input.is_action_pressed("jump") or Input.is_action_pressed("interact") or Settings.hiiri_alhaalla()
 	if botti:
 		if botti_ohjaus.is_valid():
 			botti_ohjaus.call()

@@ -147,7 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return  # kosketuksen hiiriemulaatio ei tähtää eikä ammu (ks. _aim ja Toiminto-nappi)
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_aim(CamCtl.liike(event))
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+	elif Settings.klikkaus(event) \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_shoot()
 
@@ -157,6 +157,9 @@ func _process(delta: float) -> void:
 	if _phase == "hunt":
 		_time -= delta
 		Sfx.aika(_time)
+		var nt := Syote.tahtays(delta) * SENS * (0.45 if _zoom > 0.5 else 1.0)  # myös liikenäppäimillä (V-1006)
+		_yaw = clampf(_yaw - nt.x, _yaw_center - 1.1, _yaw_center + 1.1)
+		_pitch = clampf(_pitch - nt.y, -0.6, 0.9)
 		if Lopetus.pyydetty():
 			_finish("Lopetit jahdin.")
 		elif Input.is_action_just_pressed("interact"):
@@ -170,7 +173,7 @@ func _process(delta: float) -> void:
 		if _end_t > 2.8:
 			_quit()
 			return
-	var aiming := (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Touch.aim) and _phase == "hunt"
+	var aiming := (Settings.hiiri_alhaalla("jump") or Input.is_action_pressed("jump") or Touch.aim) and _phase == "hunt"
 	_zoom = move_toward(_zoom, 1.0 if aiming else 0.0, delta * 5.0)
 	if _reload_t > 0.0:
 		_reload_t -= delta
@@ -561,8 +564,8 @@ func _build_hud() -> void:
 	keys.compact = true
 	keys.centered = true
 	_layer.add_child(keys)
-	keys.set_text("%s ammu   [Hiiri oikea] tarkka tähtäys (pidä pohjassa)   %s lopeta" % [
-		Settings.cap("interact", "Hiiri vasen"), Lopetus.cap()])
+	keys.set_text("%s ammu   %s tarkka tähtäys (pidä pohjassa)   %s lopeta" % [
+		Settings.cap("interact", "Hiiri vasen"), Settings.cap("jump", "Hiiri oikea"), Lopetus.cap()])
 
 
 func _label(size: int, anchor_y: float, top: float, bottom: float, align: HorizontalAlignment) -> Label:

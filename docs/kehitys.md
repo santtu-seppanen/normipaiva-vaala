@@ -163,6 +163,11 @@ rako naulaan alle 2 mm, käsi ei laudan sisällä) ja kuvaa ne viidestä suunnas
 Santun kasvava pino ja pihan pinon aloitettu osa 0, 5, 20, 30 ja 50 halolla. Tuohi, kaarna ja puun syyt tulevat kuvista
 yhdellä materiaalilla (`Halkopino.aine`, `shaders/halko.gdshader`), ja kuoren puoli on kaareva. Sylissä kannettavat: `kanto_kuvat.tscn --vain=halot`.
 
+`tools/testit/aja.sh tscn tools/testit/kajaanin_kujat.tscn`: Kajaanin kujat ja Seurahuoneen julkisivu (`kajaani_kujat.gd`) ilman muuta
+kaupunkia (n. 2 min): kävely kummankin kujan läpi molempiin suuntiin, Club 96:n ovelle ja ylemmälle terassille, istujien läpimenot ja
+13 kuvaa. Samat kävelyt talojen seinien kanssa koko kaupungissa: `kajaani_kuvat.tscn --vrt=<json> --kujat`. Talon läpi kulkeva aukko
+tehdään tauluun `Kujat.AUKOT` (akseli, leveys, yläreuna): seinät, ikkunat, näyteikkunat, ovi ja A-telineet väistävät sen.
+
 `tools/testit/aja.sh tscn tools/testit/ote.tscn`: sylinteriote (`scripts/ote.gd`, [ote.md](ote.md)): kolme hahmoa pitävät tölkkiä ja pulloa; sormien, peukalon, kämmenen ja tenarin rako esineeseen (OTE-rivit), lähikuvat käsistä ja pysty-otteen kallistus kyynärpään kanssa ja ilman.
 `tools/testit/aja.sh tscn tools/testit/ote_varret.tscn [--sateet=12.5,16] [--mallit=vanha,sivuava] [--hahmot=mies,nainen]`: otteet ohuista
 varsista (ratti, kahva, maila): sormien jaosten raot varteen (VARSI-rivit) ja lähikuvat kämmenen ja rystysten puolelta.
@@ -339,7 +344,7 @@ viive, silmien räpsähdys). `scene korkkikansio`: kaikki korkit kansioon, Korki
 korjaavalla kuskilla (suunnan heitto, nykäykset, eteneminen).
 
 `aja.sh --kiintea tscn tools/testit/kipina_peli.tscn`: kipinävuoron vahdin kädet (`kipina_vahti.gd`): tikku, pilke, halko, kansi,
-venttiili ja jono; mittaa, että käsi on kosketuksissa paikallaan (alle 12 mm), ei hyppää eikä mene kaminan sisään. Osat:
+venttiili ja jono; mittaa, että käsi on kosketuksissa paikallaan (alle 12 mm), ei hyppää eikä mene kaminan sisään. Aja ikkunassa: `--headless` antaa vääriä "käsi ei hyppää" -vikoja. Osat:
 `--osa=lapi` (läpimenot), `--osa=loppu` (lopetus kesken ja palanut teltta), `--osa=ruudut` (varoitus ja puhekupla eri ruutukooilla),
 `--osa=vuoro --tapa=huolellinen|torkku|hosuja` (koko vuoro näppäimillä; nopeammin `AJO_KIINTEA_FPS=20`), `--jalki=halko_r` (yhden
 käden kulku ruutu ruudulta) ja asentojen hakuun `--osa=haku|reitti|polvi`.
@@ -884,6 +889,19 @@ pelissä on `create_timer(x, false)`, jotta se seisoo tauolla. Testissä lopetus
 ja puhevihje. Ilman `--headless` (`--nopea`) myös oikea klikkaus ja kuvat kaikista hiiren kuvista. `mokkilopetus --osa=mokki|kajaani|varuskunta|vaala` tulostaa jokaisen pelin rivin (`OHJERIVI`) ja
 vertaa ikkunassa (`--ei-kuvia ... --nopea`) ohjeen hiiren nappia hiiren oikeaan lukkoon (`Settings.hiiri_nyt`). Kaksi ikkuna-ajoa samalla X-näytöllä kilpailee hiiren lukosta: aja ne eri näytöillä tai peräkkäin.
 `tscn tools/testit/kuvakirkko_kuvat.tscn --osa=oikea` ja `karhukatko_kuvat.tscn --osa=oikea`: hiiren oikea nappi nostaa kiikarin ja etsimen (`Ohjerivi.oikea_nostaa`).
+
+`tools/testit/aja.sh [--headless] scene mokkisyote [--osa=asetukset|ohjain]` (`tools/testit/syote.gd`, noin minuutti): yhteinen syötekerros `scripts/syote.gd` oikeilla tapahtumilla: omat näppäimet,
+rulla näppäimillä ja ohjauslevyllä, tauko ikkunan vaihtuessa ja synteettinen peliohjain (kävely, ajo, valikot, kartta, vihko, pyörä, minipeli, napin vaihto). Ilman `--headless` kuvat asetuksista ja ohjaimen ohjeista.
+`tscn tools/testit/pelisyote.tscn [--peli=sotku,golf]` (`pelisyote.gd`): 22 minipeliä ilman maailmaa: klikkaukset, rulla, näppäintähtäys, oikea nappi ja ohjain, ja pelin oman muuttujan pitää muuttua.
+Hiirellä tähtääminen vaatii ikkunan (kaapattu hiiri): ilman näytönohjainta aja Godot suoraan `--rendering-method gl_compatibility` ja testille `--nopea`. Pelit, jotka tarvitsevat paikkansa, testaa
+`mokkilopetus --osa=...` (lista `TEOT`), joka tulostaa myös jokaisen pelin ohjaimen ohjerivin (`OHJAINRIVI`) ja hylkää rivin, jossa on näppäimistön nimiä.
+
+**Uuden minipelin syöte** (`scripts/syote.gd`): peli lukee toimintoja (`interact`, `jump`, `bell`, liikenäppäimet), ja ohjain toimii silloin itsestään. Muu kerrotaan `Syote`:lle:
+- **Hiiri pelille:** `Syote.hiiri_peliin(self)` (lukittu hiiri) tai `Syote.kursori_peliin(self)` (näkyvä kursori); toinen parametri `true`, jos hiirellä tähdätään (ohjaimen ohjeissa RT ja LT). Silloin asetusten hiiren napit eivät paina toimintoja, joten lue teko
+  `Syote.painettu("interact")` ja `Syote.pohjassa("jump")`. Älä lue klikkausta erikseen `gui_input`:sta: se painaisi toisen kerran. Koko ruudun `Control` on `MOUSE_FILTER_IGNORE`, muuten se syö hiiren liikkeen.
+- **Kohteet:** `Syote.osoitettu(kamera, pisteet, säde)` palauttaa kursorin alla olevan kohteen. **Rulla:** `Syote.rulla()` (pykälä) tai `Syote.rullan_veto()` (säätö -1..1).
+- **Näppäintähtäys:** `Syote.tahtays(delta)` antaa liikkeen kuten hiiri, `Syote.nappaimet_hiirena(delta)` siirtää kursoria.
+- **Ohjain:** poikkeukset vakiolla `OHJAIN` (rooli: toiminto, `"analogi"`, `"ajo"`, `"ristikko": "rulla"`), periytyvissä metodilla `ohjaimen_asettelu()`. Jos peli ei ole ryhmässä `minipeli`, lisää se ryhmään `ohjain`.
 
 **Ohjerivin teksti:** kirjoita `Settings.cap("interact")`; `hint_bar.gd` lisää hiiren napin kuvan eteen (`scripts/nappain.gd`), jos nappi tekee saman asetusten mukaan (`Settings.hiiri_napille`). Jos peli
 lukee klikkaukset itse, kerro se: `Settings.cap("interact", "Hiiri vasen")` yhdelle napille tai `_keys.oma_hiiri = {"interact": "Hiiri vasen"}` koko riville; `{}` = klikkaus tekee muuta kuin näppäimet

@@ -24,6 +24,8 @@ const Looks := preload("res://scripts/looks.gd")
 const HintBar := preload("res://scripts/hint_bar.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Riemu := preload("res://scripts/riemu.gd")
+## Peliohjaimen poikkeukset (syote.gd): vasen tatti on portaaton.
+const OHJAIN := {"analogi": true}
 
 const PUU_C := Color(0.45, 0.3, 0.16)
 const RX := 10.0

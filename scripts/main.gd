@@ -2015,7 +2015,7 @@ func _hanhikivi_kapteeni() -> void:
 	tilat.first("hanhikivi_kapteeni", 0.2)
 	_save_game()
 	taneli_int.say_kapteeni("Hanhikivi? Mää ajoin hinaajaa Oulujärvellä, mutta mun isoisä oli merillä ja sano, että kivi oli ennen rajalla. Joku siirsi sen yöllä. Kuulemma.", 7.0)
-	_show_message("Päiväkirjaan (%s): Pitkän Tanelin Kapteeni kertoi Hanhikiven siirrosta. %s" % [Settings.action_key("journal"),
+	_show_message("Päiväkirjaan (%s): Pitkän Tanelin Kapteeni kertoi Hanhikiven siirrosta. %s" % [Settings.napin_nimi("journal"),
 		"Kyltti on jo luettu: nyt itse kivelle." if hanhikivi.kyltti else "Lue vielä Pyhäjoen Koskipuiston kyltti."], 4.5)
 
 
@@ -2553,7 +2553,7 @@ func _ending(id: String) -> void:
 		# Lavastettu hetki: kohtaus oli itse hetki, joten vain hillitty rivi päiväkirjasta.
 		_save_game()
 		if new:
-			_show_message("Päiväkirjaan (%s) uusi tarina: %s" % [Settings.action_key("journal"), Endings.name_of(id)], 3.5)
+			_show_message("Päiväkirjaan (%s) uusi tarina: %s" % [Settings.napin_nimi("journal"), Endings.name_of(id)], 3.5)
 		return
 	var kind := "loppu" if Endings.is_loppu(id) else "hetki"
 	Sfx.palaute("legenda" if new else "onnistuminen")
@@ -2583,7 +2583,7 @@ func _story_hint(who: String, hello: bool) -> String:
 	var fresh: bool = quests.heard.size() > before
 	if fresh:
 		_save_game()
-		_queue_message("Päiväkirjaan (%s) tuli uutta." % Settings.action_key("journal"), 2.5)
+		_queue_message("Päiväkirjaan (%s) tuli uutta." % Settings.napin_nimi("journal"), 2.5)
 	return line if fresh or (not hello and randf() < 0.4) else ""
 
 
@@ -2614,7 +2614,7 @@ func _idea_viesti(q: Dictionary) -> void:
 	var idea: String = q.get("idea", q.text)
 	if _juhannus() and q.has("idea_juhannus"):
 		idea = q.idea_juhannus
-	_queue_message("%s\nPäiväkirjaan (%s): %s" % [idea, Settings.action_key("journal"), q.title],
+	_queue_message("%s\nPäiväkirjaan (%s): %s" % [idea, Settings.napin_nimi("journal"), q.title],
 		clampf(idea.length() / 16.0, 4.0, 7.0), -1.0, "idea",
 		func() -> bool: return not quests.check(q.done, tilat.firsts, quest_flag))
 
@@ -4256,7 +4256,6 @@ func _start_ammunta(force := false) -> bool:
 		w.controls_enabled = false
 	_hud.visible = false
 	_hint.text = ""
-	CamCtl.free_mouse = true
 	var g := RkAmmuntaGame.new()
 	g.drunk = _hand_shake()
 	g.finished.connect(_on_ammunta_finished)
@@ -9310,7 +9309,7 @@ func pyora_ok() -> bool:
 
 
 func _headphones_keys() -> void:
-	_hp_label.text = headphones.hud_text(Settings.action_key("next_song"))
+	_hp_label.text = headphones.hud_text(Settings.napin_nimi("next_song"))
 	_hp_label.visible = _hud.visible and _hp_label.text != ""
 	if not headphones.found or cutscene.busy or _talk_box.is_open() or _item_menu.is_open() or _paper.visible \
 			or _inventory.visible or not state in NIGHT_STATES or CamCtl.typing:
@@ -9473,7 +9472,7 @@ func _on_boots_menu(id: String) -> void:
 			_set_boots("")
 			Saappaat.bag = "repussa"
 			_show_message("Kumisaappaat reppuun." + (" Omat kengät takaisin jalkaan." if worn else "")
-				+ " Repusta tai %s:llä ne saa jalkaan missä vaan." % Settings.action_key("eat"), 3.5)
+				+ " Repusta tai %s:llä ne saa jalkaan missä vaan." % Settings.napin_nimi("eat"), 3.5)
 		"tahan":
 			_set_boots("")
 			Saappaat.bag = ""
@@ -10645,7 +10644,7 @@ func _on_asema_give(id: String) -> void:
 		asema_int.thank(_asema_npc, _cache_where(_asema_town))
 		Sfx.palaute("onnistuminen")
 		_show_message("Rahakätkön paikka merkitty karttaan (%s). Ratapölkkypino radan varressa, %s." % [
-			Settings.action_key("map"), _dist_text(_cache_station(_asema_town), _cache_pos(_asema_town))], 4.5)
+			Settings.napin_nimi("map"), _dist_text(_cache_station(_asema_town), _cache_pos(_asema_town))], 4.5)
 		_save_game()
 	else:
 		asema_int.thank(_asema_npc, "")
@@ -10745,7 +10744,7 @@ func _cheat_kajaani_perilla() -> void:
 	_kajaani_morning("Junalla Kajaaniin ja yöksi Hotelli Valjukseen. Huone oli maksettu.\n",
 		"KAJAANI! Huomenta Valjuksesta, mopo odottaa aseman edessä. Vaalaan pääsee junalla.")
 	tilat.first("kajaani", 0.5)
-	_queue_message("NÄYTÖS %s  ·  Päiväkirjaan (%s) uusi luku: Kajaani" % [quests.tarina.naytos_nimi().to_upper(), Settings.action_key("journal")], 4.5)
+	_queue_message("NÄYTÖS %s  ·  Päiväkirjaan (%s) uusi luku: Kajaani" % [quests.tarina.naytos_nimi().to_upper(), Settings.napin_nimi("journal")], 4.5)
 	_save_game()
 
 
@@ -11502,7 +11501,7 @@ func _anna_avaimet(varastettu := false) -> void:
 	t.aseta_lippu("luottamus_50_kertomatta", false)  # LINE_50:n mopovihje on nyt turha
 	if not varastettu:
 		_queue_message("Sait mopon avaimet! Mopo seisoo mökin takana: Vaala, retket ja juna aukeavat.", 4.0)
-	_queue_message("NÄYTÖS %s  ·  Päiväkirjaan (%s) uusi luku: Vaala" % [t.naytos_nimi().to_upper(), Settings.action_key("journal")], 4.5)
+	_queue_message("NÄYTÖS %s  ·  Päiväkirjaan (%s) uusi luku: Vaala" % [t.naytos_nimi().to_upper(), Settings.napin_nimi("journal")], 4.5)
 	_save_game()
 
 
@@ -14466,7 +14465,7 @@ func _on_santtu_menu(id: String) -> Array:
 				if arki.mitas_vihje() else ""
 			if quest_flag("tynnyri_kuultu") and not terva_merkitty:  # luku 3: terva tarvitaan, joten paikka karttaan samalla
 				_terva_karttaan()
-				return [arki.mitas_nyt(vihje), "Santtu merkitsi tervahaudan karttaan (%s)." % Settings.action_key("map")]
+				return [arki.mitas_nyt(vihje), "Santtu merkitsi tervahaudan karttaan (%s)." % Settings.napin_nimi("map")]
 			return [arki.mitas_nyt(vihje), ""]
 		"kahvi":
 			hommat.progress["kahvi_vietu"] = true
@@ -14491,7 +14490,7 @@ func _on_santtu_menu(id: String) -> Array:
 		"terva_paikka":
 			_terva_karttaan()
 			return ["Mettässä. Rannasta ku kattoo, niin mökin oikialla puolella harjanteella. Isoisä poltti siinä. Mää merkkaan sulle karttaan.",
-				"Santtu merkitsi tervahaudan karttaan (%s)." % Settings.action_key("map")]
+				"Santtu merkitsi tervahaudan karttaan (%s)." % Settings.napin_nimi("map")]
 		"haava":
 			var care: Array = SANTTU_CARE.pick_random()
 			var big := wound_big
@@ -23084,8 +23083,8 @@ func inventory_items() -> Array:
 		out.append(it)
 	var kas: Dictionary = headphones.kasetti()
 	add.call("walkman", "Walkman ja kasetit", 1, "%d kasettia kotelossa. %s\n%s soittaa tai pysäyttää, %s vaihtaa seuraavan. Kotelossa voit äänittää oman mix tapen." % [
-		headphones.lista.size(), "Soittimessa: %s." % ("Mix tape" if headphones.mix_i >= 0 else kas.nimi) if not kas.is_empty() else "Soitin on tyhjä.", Settings.action_key("headphones"),
-		Settings.action_key("next_song")], {"use": "kasetit", "use_label": "avaa kasettikotelo"})
+		headphones.lista.size(), "Soittimessa: %s." % ("Mix tape" if headphones.mix_i >= 0 else kas.nimi) if not kas.is_empty() else "Soitin on tyhjä.", Settings.napin_nimi("headphones"),
+		Settings.napin_nimi("next_song")], {"use": "kasetit", "use_label": "avaa kasettikotelo"})
 	add.call("kalja", "Kalja", beers, "Repussa, kylmänä vielä hetken.",
 		{"use": "kalja", "use_label": "juo yksi"})
 	if arki.heippa_day == day and not arki.heippa_lappu.is_empty():  # heippalappu (arki.gd): luettavissa koko päivän
@@ -23105,7 +23104,7 @@ func inventory_items() -> Array:
 	if "atk_todistus" in tilat.firsts:
 		add.call("todistus", "ATK-todistus", 1, "ATK-alkeet suoritettu. Allekirjoitus: Raija K., kouluttaja.")
 	if "matkaopas" in tilat.firsts:
-		add.call("matkaopas", "Matkaopas", 1, "Retkikohteet, hinnat ja kestot. %s avaa." % Settings.action_key("guide"))
+		add.call("matkaopas", "Matkaopas", 1, "Retkikohteet, hinnat ja kestot. %s avaa." % Settings.napin_nimi("guide"))
 	if has_sausage:
 		add.call("makkara_valmis" if sausage_done else "makkara", "Grillimakkara" + (" (paistettu)" if sausage_done else ""), 1,
 			"Paistetaan laavulla tai mökin savustimessa.")
@@ -24201,6 +24200,18 @@ func _maybe_screenshot() -> void:
 				await lop.run()
 			else:
 				await lop.vaala()
+			get_tree().quit()
+		"mokkisyote":
+			# Näppäinten vaihto, rulla näppäimillä, tauko ikkunan vaihtuessa ja peliohjain (tools/testit/syote.gd).
+			var syt: Node = load("res://tools/testit/syote.gd").new()
+			syt.main = self
+			syt.shot_dir = path.get_base_dir()
+			add_child(syt)
+			var sy_osa := ""
+			for sy_a in OS.get_cmdline_user_args():
+				if sy_a.begins_with("--osa="):
+					sy_osa = sy_a.trim_prefix("--osa=")
+			await syt.run(sy_osa)
 			get_tree().quit()
 		"mokkiohjerivi":
 			# Ohjerivit: hiiren nappi ensin, näppäin toisena (tools/testit/ohjerivi.gd).

@@ -30,6 +30,7 @@ var rest_yaw := 0.0
 ## Ajoneuvo asettaa ennen jokaista update_camera-kutsua (kuten rest_yaw): kameran paluulla on ajossa oma asetus, ja se
 ## toimii myös FPS-näkymässä.
 var ajossa := false
+var _ajo_ms := -9999
 var _vapaa_katse := false  # hiiriohjauksessa näppäin "steer_hold" pohjassa: kamera vapaa, keula ei seuraa
 var _taakse := false  # C pohjassa edellisellä ruudulla
 var _juoksu := false  # juoksu päällä (asetus run_toggle)
@@ -213,8 +214,14 @@ func _palaa(rest: float, liikkuu: bool, ajo: bool, delta: float) -> void:
 
 ## Ajoneuvon oman ohjaamokameran katse (ralli_game.gd): (kierto, nosto) radiaaneina, C katsoo taakse.
 func ajokatse(liikkuu: bool, delta: float) -> Vector2:
+	_ajo_ms = Time.get_ticks_msec()
 	_palaa(0.0, liikkuu, true, delta)
 	return Vector2(yaw + (PI if Input.is_action_pressed("look_behind") else 0.0), pitch)
+
+
+## Ajetaanko juuri nyt (ajoneuvon kamera päivittyi äsken)? Peliohjaimen liipaisimet ovat silloin kaasu ja jarru (syote.gd).
+func ajaa() -> bool:
+	return Time.get_ticks_msec() - _ajo_ms < 250
 
 
 ## Oman kameran ajoneuvo alkaa tai loppuu: katse suoraan eteen.
@@ -298,6 +305,8 @@ func update_camera(cam: Camera3D, target: Node3D, eye: Vector3, dist: float, hei
 	rest_yaw = 0.0
 	var ajo := ajossa
 	ajossa = false
+	if ajo and cam.current:
+		_ajo_ms = Time.get_ticks_msec()
 	var taakse := Input.is_action_pressed("look_behind")
 	# Parkkiin jätetty kävelijä tai ajoneuvo päivittää kameraansa taustalla: vain käytössä oleva kamera muuttaa katsetta.
 	if taakse != _taakse and cam.current:

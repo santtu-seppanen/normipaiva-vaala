@@ -222,7 +222,7 @@ func _hiirella(ev: InputEvent) -> void:
 	if ev is InputEventMouseMotion:
 		_hiiri = ev.position
 		_nappain = false
-	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+	elif ev is InputEventMouseButton and ev.button_index == Settings.hiiren("interact"):
 		_hiiri = ev.position
 		_nappain = false
 		if not ev.pressed:
@@ -252,7 +252,7 @@ func _nappaimet() -> void:
 			paina(_osoitettu)
 		elif Input.is_action_just_released("interact"):
 			paasta()
-	_ravistaa = Input.is_action_pressed("jump") and _voi_ravistaa()
+	_ravistaa = (Input.is_action_pressed("jump") or Settings.hiiri_alhaalla("jump")) and _voi_ravistaa()
 
 
 ## Näppäinvalinta: lähin ulottuvilla oleva ote painetussa suunnassa nykyisestä valinnasta.
@@ -763,10 +763,10 @@ func _nayta(delta: float) -> void:
 	_paivita_koysi()
 	_kivet(delta)
 	_kamera(delta)
-	var ohje := "[Hiiri vasen] paina otetta, päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.cap("jump"), Lopetus.cap()]
+	var ohje := "[Hiiri vasen] paina otetta, päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.cap("jump", "Hiiri oikea"), Lopetus.cap()]
 	if _nappain:
 		ohje = "[%s|%s,%s,%s] valitse ote   %s paina ja päästä renkaan osuessa   %s ravista kättä   %s lopeta" % [Settings.action_key("forward"), Settings.action_key("left"),
-			Settings.action_key("back"), Settings.action_key("right"), Settings.cap("interact"), Settings.cap("jump"), Lopetus.cap()]
+			Settings.action_key("back"), Settings.action_key("right"), Settings.cap("interact"), Settings.cap("jump", "Hiiri oikea"), Lopetus.cap()]
 	if _vaihe == "huippu":
 		ohje = "%s valmis" % Settings.cap("interact")
 	_keys.set_text(ohje)

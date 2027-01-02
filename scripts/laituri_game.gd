@@ -456,7 +456,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _nappi() -> bool:
-	return sim_press or Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	return sim_press or Input.is_action_pressed("interact") or Settings.hiiri_alhaalla()
 
 
 ## Noston voima 0–1: täysi NOSTO_S sekunnissa, liian pitkään koholla käsi väsyy.
@@ -835,7 +835,7 @@ func _process(delta: float) -> void:
 
 func _refresh_task() -> void:
 	if all_done:
-		_task.text = "%s %s lopettaa." % [sanat.valmis, Settings.action_key("mount")]
+		_task.text = "%s %s lopettaa." % [sanat.valmis, Settings.napin_nimi("mount")]
 		return
 	var a := _aim()
 	var i: int = a[1]

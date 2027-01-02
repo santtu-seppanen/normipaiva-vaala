@@ -763,7 +763,7 @@ func _valinta(_delta: float) -> void:
 		CamCtl.nollaa(true)
 		_moottori.play()
 		_puhu(SANTTU_ALKU.pick_random())
-	elif Lopetus.pyydetty(false) or Input.is_key_pressed(KEY_ESCAPE):  # autovalinta on lista: Esc peruu sen
+	elif Lopetus.pyydetty(false) or Input.is_action_just_pressed("pause"):  # autovalinta on lista: Esc peruu sen
 		_vaihe = "valmis"
 		finished.emit({})
 
@@ -1375,7 +1375,7 @@ func _hud() -> void:
 	_ui.draw_circle(Vector2(26, 476 - 360.0 * clampf(vastus.s / n, 0.0, 1.0)), 6.0, Color(0.85, 0.08, 0.1))
 	_ui.draw_circle(Vector2(26, 476 - 360.0 * clampf(rk[0] / n, 0.0, 1.0)), 7.0, Color(0.35, 0.75, 1.0))
 	if _soi_nimi_t > 0.0:
-		_teksti(Vector2(W / 2, H - 44), "♪ %s   (%s vaihtaa biisin)" % [_biisi_nimi(), Settings.action_key("bell")], 20, Color(0.7, 0.95, 1.0, clampf(_soi_nimi_t, 0.0, 1.0)), true)
+		_teksti(Vector2(W / 2, H - 44), "♪ %s   (%s vaihtaa biisin)" % [_biisi_nimi(), Settings.napin_nimi("bell")], 20, Color(0.7, 0.95, 1.0, clampf(_soi_nimi_t, 0.0, 1.0)), true)
 	_teksti(Vector2(38, 128), "Ihme %.1f km" % maxf((n - rk[0]) * maailma.step / 1000.0, 0.0), 16, Color(0.9, 0.95, 1.0))
 	# Nopeus ja vaihde.
 	_laatta(Rect2(W - 214, H - 122, 190, 98), Color(0.04, 0.04, 0.06, 0.7))

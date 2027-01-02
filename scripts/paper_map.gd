@@ -213,7 +213,7 @@ func _process(delta: float) -> void:
 	_ohjaa_kartalla()
 	if visible and _vaala and _vland != null:
 		_vland.queue_redraw()  # maanpeite samassa ruudussa kuin muu kartta (ei yhden ruudun viivettä)
-	if Input.is_action_just_pressed("map") or (visible and Input.is_key_pressed(KEY_ESCAPE)):
+	if Input.is_action_just_pressed("map") or (visible and Input.is_action_just_pressed("pause")):
 		if visible or not (get_tree().paused or CamCtl.typing or _kohtaus()):  # ei repun, valikon, kirjoitustehtävän tai välianimaation päälle
 			toggle()
 	if not visible:
@@ -505,6 +505,10 @@ func _draw() -> void:
 		k.call("left"), k.call("back"), k.call("right")],
 		"%s: keskitä itseesi · %s sulje" % [k.call("jump"), k.call("map")],
 		"Klikkaa: oma kohde · oikea: poista"]
+	if Syote.ohjain:
+		var n := func(rooli: String) -> String: return Syote.roolin_nimi(rooli)
+		help = ["%s %s: zoomaa · vasen tatti: siirrä" % [n.call("isku"), n.call("tarkenna")], "%s: keskitä itseesi · %s sulje" % [n.call("hyppy"), n.call("takaisin")],
+			"Oikea tatti: osoita", "%s: oma kohde · %s: poista" % [n.call("paa"), n.call("toinen")]]
 	var hy := maxf(end_y + 24.0, r.end.y - 12.0 - help.size() * 16.0)
 	for line in help:
 		draw_string(font, Vector2(side.x + 10, hy), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK.lightened(0.3))

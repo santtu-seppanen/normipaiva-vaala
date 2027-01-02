@@ -196,7 +196,7 @@ func _process(delta: float) -> void:
 				return
 	_update_cam(delta)
 	_ui.queue_redraw()
-	_keys.set_text("%s kiristä / hellitä   %s lopeta" % [Settings.pair("forward", "back"), Lopetus.cap()])
+	_keys.set_text("%s tai [Rulla] kiristä / hellitä   %s lopeta" % [Settings.pair("forward", "back"), Lopetus.cap()])
 
 
 ## Pillin jälkeen kamera leikkaa juoksijan eteen, ja muut kävelevät hänen viereensä omilta radoiltaan.
@@ -225,7 +225,7 @@ func _run_step(dt: float) -> void:
 	if bot:
 		_pace = clampf(bot_pace, V_MIN, V_MAX)
 	else:
-		var inp := Input.get_action_strength("forward") - Input.get_action_strength("back")
+		var inp := clampf(Input.get_axis("back", "forward") + Syote.rullan_veto(), -1.0, 1.0)
 		_pace = clampf(_pace + inp * PACE_RATE * dt / TS, V_MIN, V_MAX)
 	var want := _pace
 	var ve := vs * _fatigue

@@ -16,6 +16,8 @@ const Looks := preload("res://scripts/looks.gd")
 const Mokki := preload("res://scripts/mokki.gd")
 const Pelaaja := preload("res://scripts/pingis_pelaaja.gd")
 const Ilmeet := preload("res://scripts/ilmeet.gd")
+## Peliohjaimen poikkeukset (syote.gd): A lyö, X smash.
+const OHJAIN := {"paa": "punch", "toinen": "kick"}
 
 const R := Pelaaja.PALLO_R  # pallo on näkyvyyden vuoksi vähän oikeaa isompi
 const G := Pelaaja.G
@@ -235,7 +237,7 @@ func _start_serve() -> void:
 
 func _help_text(syotto := false) -> String:
 	return "%s %s   %s smash (korkeasta pallosta)   %s hyppy   eteen/taakse + lyönti: pitkä/lyhyt   %s lopeta" % [
-		Settings.cap("punch"), "syötä" if syotto else "lyönti", Settings.cap("kick"), Settings.cap("forward"), Lopetus.cap()]
+		Settings.cap("punch", "Hiiri vasen"), "syötä" if syotto else "lyönti", Settings.cap("kick", "Hiiri oikea"), Settings.cap("forward"), Lopetus.cap()]
 
 
 func _line(key: String, fallback: Array) -> String:
@@ -270,9 +272,9 @@ func _control_player() -> void:
 	if p.lyomassa():
 		return
 	var kind := ""
-	if Input.is_action_just_pressed("punch"):
+	if Input.is_action_just_pressed("punch") or Input.is_action_just_pressed("interact"):
 		kind = "normal"
-	elif Input.is_action_just_pressed("kick"):
+	elif Input.is_action_just_pressed("kick") or Input.is_action_just_pressed("jump"):
 		kind = "smash"
 	if kind != "":
 		if _phase == "serve" and _server == 0 and _held:

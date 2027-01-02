@@ -272,6 +272,12 @@ kommentteihin):
   heinäkuulta 2017 (käyttäjä alexletov, ajot 496381, 496383 ja 498075; keskusta Kauppakatu, Pohjolankatu, Lönnrotinkatu).
   Vain taloihin, jotka ovat ennallaan 1987 ja 2001 ilmakuvissa: värit, materiaalit ja kerrosluvut (Pohjolankatu 12–16).
   Kuvia ei ole repossa.
+Luotikujan ja City-käytävän korttelit (Kauppakatu 11, 13 ja 26, Kirkkokatu 23; `kajaani_kujat.py`, `kajaani.py` kutsuu sen; voi ajaa
+yksinkin): OSM:n yhtenäisten pohjien tilalla oikeat siivet, pihat ja kujat. Pohjat Kajaanin kaupungin kantakartasta
+(`kajaani.asiointi.fi`, WMS-taso "Kantakartta", katsottu 2027-01; sovitus pelin kehykseen alle 0,9 m), räystäät, harjat, silta ja pihan
+porras (1,5 m) laserista 2016 ja 2020 (ruutu Q5223C3), tilanne sama ilmakuvissa 1987 (Kauppakatu 26) ja 2001. Julkisivut, portaat ja
+kalusteet `scripts/kajaani_kujat.gd` Commons-kuvista; Seurahuoneen erkkerin, lasinauhan ja tornin mitat kuvasta
+Kauppakatu_11_Kajaani_20210421.jpg (projektiivinen sovitus 12 ikkunasarakkeeseen, jäännös alle 1,5 px).
 Vanha linja-autoasema (purettu 2018) ei ole OSM:ssä: `bus_station()` laskee hallin pohjan (rakennus `-17`,
 `bus_station`) ja asfalttipihan (`parkings`, `"bus": 1`) Sammonkadun vinosta osuudesta ja tasoittaa pihan maaston
 korkeusmallin uudisrakennuskaivannon yli sovitettuun tasoon.
