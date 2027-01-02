@@ -299,6 +299,8 @@ static func _rangassa(c: Node3D) -> PackedVector3Array:
 ## Otteen piste ja normaali toisen pinnassa (rangan kehys): kulma kiertää vartaloa selän keskeltä (0) kohti oikeaa kylkeä (+).
 static func _pinta(kartta: Dictionary, kulma: float, y: float) -> Array:
 	var sade := func(w: float, h: float) -> Vector3:
+		if kartta.is_empty():  # headless: ei paistettua verkkoa mitattavana, keskivertovartalo riittää
+			return Vector3(sin(w) * 0.17, h, cos(w) * 0.12)
 		var k := clampi(roundi(h / KORKEUS), -12, 9)
 		while not kartta.has(k) and k != 0:
 			k -= signi(k)
