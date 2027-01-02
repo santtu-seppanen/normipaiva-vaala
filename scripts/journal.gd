@@ -375,6 +375,11 @@ func _vaihe_rivit(row: Array, width: float) -> PackedStringArray:
 	return _wrap(String(row[0]) + (("  (päivä %d)" % row[2]) if row.size() > 2 and row[2] > 0 else ""), 19, width - 30, _hand)
 
 
+## Luvun osan huomio otsikon alla (quests.gd osat).
+func _huomio_rivit(ch: Dictionary, width: float) -> PackedStringArray:
+	return PackedStringArray() if ch.get("huomio", "") == "" else _wrap(ch.huomio, 18, width - 16, _hand)
+
+
 ## Vieritys, jolla ensimmäinen kesken oleva luku on vasemman sivun yläreunassa. Pelitesti 24.12.2026: luvussa 8 sinne oli yli
 ## 40 rullan askelta. Aiemmat luvut saa rullaamalla ylös.
 func _nykyinen_luku(width: float) -> float:
@@ -383,7 +388,7 @@ func _nykyinen_luku(width: float) -> float:
 	for ch in _data.get("chapters", []):
 		if String(ch.title) == nyt or (nyt == "" and not ch.done):
 			return y
-		y += 36.0 + 12.0
+		y += 36.0 + 12.0 + 30.0 * _huomio_rivit(ch, width).size()
 		for row in ch.rows:
 			y += 30.0 * _vaihe_rivit(row, width).size()
 	return 0.0  # kaikki tehty: alusta
@@ -404,6 +409,9 @@ func _draw_story() -> void:
 	for ch in _data.get("chapters", []):
 		if not wr.line(ch.title + ("  ✔" if ch.done else ""), 22, Color(0.45, 0.12, 0.08), 0.0, 36.0):
 			return
+		for l in _huomio_rivit(ch, width):
+			if not wr.line(l, 18, Color(0.5, 0.45, 0.4), 16.0, 30.0, _hand):
+				return
 		for row in ch.rows:
 			var lines := _vaihe_rivit(row, width)
 			for k in lines.size():

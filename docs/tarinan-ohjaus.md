@@ -1,8 +1,8 @@
 # Tarinan ohjaus: tietääkö pelaaja, mitä seuraavaksi?
 
 Analyysi 2.1.2027 koodista ja testiajoista, ei pelaajatesteistä. Tarina itse: [tarinarunko.md](tarinarunko.md). Taulukko ja
-heikkoudet kuvaavat tilannetta ennen muutoksia; paikka ja kellonaika on sen jälkeen korjattu (Tavoitteen merkki ja Tavoite kellon
-mukaan).
+heikkoudet kuvaavat tilannetta ennen muutoksia; paikka, kellonaika ja luvun 4 tulva on sen jälkeen korjattu (Tavoitteen merkki,
+Tavoite kellon mukaan ja Luku 4 kahdessa osassa).
 
 ## Tarinan rakenne
 
@@ -53,13 +53,27 @@ Kun monta vaihetta on auki, tavoite ja vinkki kertovat sen, jonka voi tehdä nyt
 aikaa auki oleva, sitten ne, jotka voi tehdä milloin vain. Tavoite vaihtuu tuntia ennen aukeamista, jotta matkalle jää aika. Jos
 paikka on vielä kiinni, perässä on kellonaika: "Käy Vaalan aseman laiturilla (klo 18)". Luvussa 4:
 
-| Kello | Tavoite |
-|---|---|
-| 7–15.30 | työkkärin jono |
-| 15.30–17 | turnajaiset (auki 12–22) |
-| 17–20.30 | aseman laituri (auki 18–21) |
-| 20.30–0.30 | lava (auki 20–01) |
-| yöllä | kiihdytys ja Talbot, jotka voi tehdä milloin vain |
+| Kello | Osa 1 | Kello | Osa 2 |
+|---|---|---|---|
+| 0.30–15.30 | työkkärin jono (auki 8–16) | 11–21.30 | turnajaiset (auki 12–22) |
+| 15.30–20.30 | aseman laituri (auki 18–21) | muulloin | kiihdytys, sitten Talbot |
+| 20.30–0.30 | lava (auki 20–01) | | |
+
+### Luku 4 kahdessa osassa
+
+Siitarin jälkeen aukesi ennen kuusi pakollista vaihetta ja elokuvapäivät kerralla. Nyt niitä on auki kolme (`quests.gd`, luvun
+`osat` ja vaiheen `osa`):
+
+1. **Kylä tutuksi:** lava, työkkäri ja asema. Kaikki kolme tarvitaan, koska niistä alkavat Helenan tarina ja tie Kajaaniin.
+2. **Nimi poikien silmissä:** kiihdytys, Talbot ja turnajaiset, joista **riittää kaksi**. Jos yksi minipeli ei suju, tarina ei pysähdy
+   siihen. Elokuvapäivät tulevat näkyviin samalla, mutta ne ovat yhä vapaaehtoiset.
+
+- Päiväkirjassa luvun otsikon alla lukee, miksi ja montako: "Kylä on tuttu. Vielä pitäis saada nimeä poikien silmissä…(1 / 2)". Vinkki
+  sanoo saman. Ruudulle ei tullut uutta tekstiä.
+- Mitään ei lukita: kaikkea voi tehdä etuajassa, ja se lasketaan. Väliin jäänyttä vaihetta voi jatkaa myöhemmin.
+- Ilman Talbotia muuttokuorma tulee taksilla, sänky haetaan mopolla osissa eikä auto ole lopussa. Haarat olivat jo valmiina
+  (`main.gd _kamppa_muutto`, `kamppa.gd`, `muutto_kajaani.gd`).
+- Vanhassa tallennuksessa jo kuullut vaiheet pysyvät päiväkirjassa, ja tehty luku pysyy tehtynä.
 
 ## Ruudun tekstit
 
@@ -90,10 +104,9 @@ Mitattu testillä `ruudun_teksti` (1280 × 720, HUD:n näkyvät Labelit; piirret
 
 Tärkein ensin.
 
-1. **Luku 4 kahteen osaan:** ensin lava, työkkäri ja asema, sitten kiihdytys, Talbot ja turnajaiset, joista riittää kaksi.
-2. **Santtu soittaa tai huikkaa,** kun tarina on seissyt pelipäivän. Kertoo samalla syyn ("Kajaanissa ois töitä, jos ois kämppä").
-3. **Santun lappu kartan reunaan:** sama tavoite käsin kirjoitettuna, kun paperikartan avaa.
-4. **Maailma näyttää tien:** savu laavulta, lavan valot ja musiikki illalla, Talbotin pauke, Helena laukun kanssa.
-5. **Kellon herätys:** rannekello piippaa, kun aukioloon sidottu tavoite aukeaa.
-6. **Tilanne päiväkirjan etusivulle:** yksi aukeama, jossa on päämäärä, seuraava askel ja Santun, Helenan ja Roivaisen suhtautuminen
+1. **Santtu soittaa tai huikkaa,** kun tarina on seissyt pelipäivän. Kertoo samalla syyn ("Kajaanissa ois töitä, jos ois kämppä").
+2. **Santun lappu kartan reunaan:** sama tavoite käsin kirjoitettuna, kun paperikartan avaa.
+3. **Maailma näyttää tien:** savu laavulta, lavan valot ja musiikki illalla, Talbotin pauke, Helena laukun kanssa.
+4. **Kellon herätys:** rannekello piippaa, kun aukioloon sidottu tavoite aukeaa.
+5. **Tilanne päiväkirjan etusivulle:** yksi aukeama, jossa on päämäärä, seuraava askel ja Santun, Helenan ja Roivaisen suhtautuminen
    sanoin. Korjaa loppujen yllättävyyden.

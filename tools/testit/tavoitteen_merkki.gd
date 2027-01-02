@@ -106,8 +106,8 @@ func _kello() -> void:
 	_ok(v.call(14.0) == "siitari" and r.call(14.0) == "Aja mopolla Siitariin Vaalaan", "klo 14 Siitari: '%s'" % r.call(14.0))
 	_ok(r.call(8.0) == "Aja mopolla Siitariin Vaalaan (klo 11)", "klo 8 Siitari on kiinni: '%s'" % r.call(8.0))
 	firsts.append("siitari")
-	for o: Array in [[8.0, "v_tyokkari"], [14.0, "v_tyokkari"], [16.5, "v_turnajaiset"], [17.2, "v_helena"], [19.0, "v_helena"],
-			[20.7, "lava"], [0.2, "lava"], [3.0, "kiihdytys"]]:
+	for o: Array in [[8.0, "v_tyokkari"], [14.0, "v_tyokkari"], [16.5, "v_helena"], [17.2, "v_helena"], [19.0, "v_helena"],
+			[20.7, "lava"], [0.2, "lava"], [3.0, "v_tyokkari"]]:
 		_ok(v.call(o[0]) == o[1], "klo %.1f: %s (odotus %s) '%s'" % [o[0], v.call(o[0]), o[1], r.call(o[0])])
 	_ok(r.call(17.2) == "Käy Vaalan aseman laiturilla (klo 18)", "aukeamisaika näkyy etukäteen: '%s'" % r.call(17.2))
 	_ok(r.call(19.0) == "Käy Vaalan aseman laiturilla", "auki oleva ilman aikaa: '%s'" % r.call(19.0))
@@ -116,7 +116,13 @@ func _kello() -> void:
 	_ok(r.call(22.5) == "Puhu Siitarin väelle", "kuulematon vihje illalla: '%s'" % r.call(22.5))
 	q.heard["lava"] = true
 	flags.merge({"tyokkari_kortti": true})
-	firsts.append_array(["lava", "mopokisa_voitto", "helena_tavattu", "talbot_maalattu", "turnajaiset"])
+	firsts.append_array(["lava", "helena_tavattu"])
+	for o: Array in [[8.0, "kiihdytys"], [11.5, "v_turnajaiset"], [20.0, "v_turnajaiset"], [22.0, "kiihdytys"], [3.0, "kiihdytys"]]:
+		_ok(v.call(o[0]) == o[1], "luku 4 osa 2 klo %.1f: %s (odotus %s) '%s'" % [o[0], v.call(o[0]), o[1], r.call(o[0])])
+	firsts.append("mopokisa_voitto")
+	_ok(v.call(8.0) == "v_talbot", "voiton jälkeen Talbot: %s" % v.call(8.0))
+	firsts.append("turnajaiset")
+	_ok(v.call(8.0) == "h_laituri", "kaksi kolmesta: luku 5 (%s)" % v.call(8.0))
 	_ok(v.call(10.0) == "h_laituri" and r.call(10.0).ends_with("(klo 18)"), "luku 5 aamulla: '%s'" % r.call(10.0))
 	flags["helena_laituri"] = true
 	_ok(v.call(19.0) == "h_duetto", "luku 5 järjestyksessä: %s" % v.call(19.0))
@@ -225,10 +231,20 @@ func run() -> void:
 	await _odota(1.0)
 	await _kuva("kartta")
 	main._paper.toggle()
+	# Luvun 4 osat päiväkirjassa.
+	t.liput.erase("kamppa_avain")
+	main.rikos_osa("kamppa").kamppa = ""
+	for id in ["kiihdytys", "v_talbot", "v_turnajaiset"]:
+		q.heard.erase(id)  # uusi peli: osaa 2 ei ole vielä kuultu
+	await _paivakirja("osa1")
+	q.heard["kiihdytys"] = true
+	main.tilat.firsts.append_array(["lava", "helena_tavattu", "turnajaiset"])
+	t.aseta_lippu("tyokkari_kortti")
+	await _paivakirja("osa2")
 	# Luku 7: Kajaani.
 	if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--shot=")):
 		t.naytos = 3
-		for l in ["helena_laituri", "helena_duetto", "helena_valssi", "helena_paapeli", "helena_lupaus", "kamppa_muutto", "kajaani_auki", "tyokkari_kortti"]:
+		for l in ["helena_laituri", "helena_duetto", "helena_valssi", "helena_paapeli", "helena_lupaus", "kamppa_avain", "kamppa_muutto", "kajaani_auki", "tyokkari_kortti"]:
 			t.aseta_lippu(l)
 		main.tilat.firsts.append_array(["lava", "mopokisa_voitto", "helena_tavattu", "talbot_maalattu", "turnajaiset"])
 		main.clock_min = 9.0 * 60.0
@@ -247,6 +263,14 @@ func run() -> void:
 		await _kuva("kajaanin_kartta")
 		main._paper.toggle()
 	print("TM valmis, vikoja %d" % vikoja)
+
+
+func _paivakirja(nimi: String) -> void:
+	main._journal.toggle()
+	await _odota(0.6)
+	await _kuva("paivakirja_" + nimi)
+	main._journal.toggle()
+	await _odota(0.3)
 
 
 func _kartalla_kajaani() -> void:

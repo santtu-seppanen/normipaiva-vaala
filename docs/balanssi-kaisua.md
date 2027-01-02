@@ -51,6 +51,7 @@ Vaihtoehtoinen toinen ketju, kevättyöt (Isopelto 2,14 ha), pelin omalla apumie
 Sivutehtäviä on 49. Oman luokitteluni mukaan näytöksessä I, ennen mopoa, niistä on tehtävissä noin kymmenen (pontikka,
 drooni, korkit, kylän tekemisiä osin, tervahauta, viisi tähteä, viinakätköt, eräjorma, tikka, pingis). Loput aukeavat
 mopon myötä kerralla. Näytös I on siis pitkä putki, ja näytös II tulva.
+(Luku 4 on sittemmin jaettu kahteen osaan: [tarinan-ohjaus.md](tarinan-ohjaus.md).)
 
 ## Ehdotus
 

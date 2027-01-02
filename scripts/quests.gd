@@ -106,27 +106,32 @@ const CHAPTERS := [
 		{"id": "t_loylyt", "text": "Ensimmäiset löylyt korjatussa tynnyrisaunassa Santun kanssa.", "done": "flag:tynnyrisauna_tehty",
 			"hint": "auto"},
 	]},
-	# Luku 4 Vaala (docs/tarinarunko.md, #169): kaikki olemassa olevaa Vaalan sisältöä. Siitari ensin (Santun vihje), sen
-	# jälkeen muut näkyvät kerralla ja järjestys on vapaa (ei_esta). Työkkärin kortti (rehellisen tien lanka Kajaaniin) ja
+	# Luku 4 Vaala (docs/tarinarunko.md, #169): kaikki olemassa olevaa Vaalan sisältöä. Siitari ensin (Santun vihje). Muut
+	# ovat kahdessa osassa (docs/tarinan-ohjaus.md): 1 kylä tutuksi, 2 nimi poikien silmissä, jossa kolmesta riittää kaksi.
+	# Osan sisällä järjestys on vapaa (ei_esta), ja etuajassa tehty kelpaa. Työkkärin kortti (rehellisen tien lanka Kajaaniin) ja
 	# elokuvapäivien uusi peli ovat tämän luvun uusia repliikkejä (main.gd _tyokkari_jonota, _start_vvaala). Elokuvapäivät
 	# ovat vain 28 päivän jakson lopussa (main.gd _vvaala_paiva), joten vaihe on valinnainen eikä estä lukua.
-	{"id": "luku3", "title": "4. Vaala", "naytos": 2, "steps": [
+	{"id": "luku3", "title": "4. Vaala", "naytos": 2, "osat": {
+		1: {"huomio": "Ensin pitää saada kylä tutuksi."},
+		2: {"riittaa": 2, "huomio": "Kylä on tuttu. Vielä pitäis saada nimeä poikien silmissä: kiihdytys, Talbot tai turnajaiset, kaksi riittää",
+			"vinkki": "Kiihdytyksestä, Talbotista ja turnajaisista riittää kaksi."},
+	}, "steps": [
 		{"id": "siitari", "text": "Pihan mopolla Vaalaan, Hotelli-Ravintola Siitariin.", "done": "first:siitari",
 			"hint": "santtu|Pihan mopolla pääsee Vaalaan. Siitarissa on karaoke ja tanssilattia, kannattaa käydä."},
 		{"id": "lava", "text": "Oulujärven lavalle tansseihin, niemen kärkeen.", "done": "first:lava", "ei_esta": true,
 			"hint": "siitari|Oulujärven lavalla on tanssit, niemen kärjessä Pahalahdentien päässä. Siellä se nuoriso on."},
-		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto", "ei_esta": true,
-			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
 		{"id": "v_tyokkari", "text": "Työkkärin jonoon päivällä. Virkailijalla voi olla jotain muutakin kuin lomakkeita.",
 			"done": "flag:tyokkari_kortti", "hint": "auto", "ei_esta": true},
 		{"id": "v_helena", "text": "Aseman laiturilla seisoo iltaisin joku matkalaukun kanssa.", "done": "first:helena_tavattu",
 			"hint": "auto", "ei_esta": true},
+		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto", "ei_esta": true, "osa": 2,
+			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
 		{"id": "v_talbot", "text": "Amisten Talbot Horizon Teollisuustiellä: korjaa ja maalaa se poikien kanssa.",
-			"done": "first:talbot_maalattu", "hint": "auto", "ei_esta": true},
+			"done": "first:talbot_maalattu", "hint": "auto", "ei_esta": true, "osa": 2},
 		{"id": "v_turnajaiset", "text": "Pappa-Tunturi-turnajaiset: haasta Vaalan sankkopääritari.", "done": "first:turnajaiset",
-			"hint": "auto", "ei_esta": true},
+			"hint": "auto", "ei_esta": true, "osa": 2},
 		{"id": "v_elokuva", "text": "Valentin Vaalan elokuvapäivät Veturitallilla (kesäkuun lopussa, klo 13–17).",
-			"done": "flag:uusi_peli", "hint": "auto", "ei_esta": true, "optional": true},
+			"done": "flag:uusi_peli", "hint": "auto", "ei_esta": true, "optional": true, "osa": 2},
 	]},
 	# Luku 5 Helena (docs/tarinarunko.md, #169, rikos/helena.gd): laiturilta seurusteluksi. Saunan jälkeen Helena istuu
 	# Siitarissa iltaisin 18–23; duetto ja lupaus siellä. Lupaus vaatii vaiheet 1–4 ja mittarin helena >= 60.
@@ -492,10 +497,45 @@ func luku_tehty(ch: Dictionary, firsts: Array, flag: Callable) -> bool:
 		return false
 	if ch.get("story", false):
 		return check(ch.done, firsts, flag)
+	if ch.has("osat"):
+		for osa: int in ch.osat:
+			if not osa_tehty(ch, osa, firsts, flag):
+				return false
+		return true
 	for st in ch.steps:
 		if not st.get("optional", false) and not check(st.done, firsts, flag):
 			return false
 	return true
+
+
+## Luvun osa (luvun "osat", vaiheen "osa", oletus 1) on tehty, kun sen pakolliset vaiheet on tehty tai niistä "riittaa" kpl.
+func osa_tehty(ch: Dictionary, osa: int, firsts: Array, flag: Callable) -> bool:
+	var m := _osan_maara(ch, osa, firsts, flag)
+	return m[0] >= m[1]
+
+
+## Osan tehdyt pakolliset vaiheet ja montako niistä tarvitaan: [tehty, riittaa].
+func _osan_maara(ch: Dictionary, osa: int, firsts: Array, flag: Callable) -> Array[int]:
+	var vaiheet: Array = ch.steps.filter(func(st: Dictionary) -> bool: return int(st.get("osa", 1)) == osa and not st.get("optional", false))
+	var tehty := vaiheet.filter(func(st: Dictionary) -> bool: return check(st.done, firsts, flag)).size()
+	return [tehty, int(ch.get("osat", {}).get(osa, {}).get("riittaa", vaiheet.size()))]
+
+
+## Vaiheen osa on auki, kun aiemmat osat on tehty.
+func _osa_auki(ch: Dictionary, st: Dictionary, firsts: Array, flag: Callable) -> bool:
+	for osa: int in ch.get("osat", {}):
+		if osa < int(st.get("osa", 1)) and not osa_tehty(ch, osa, firsts, flag):
+			return false
+	return true
+
+
+## Luvun nykyisen osan huomio päiväkirjaan: miksi ja montako riittää ("" = luvussa ei ole osia tai se on tehty).
+func _osan_huomio(ch: Dictionary, firsts: Array, flag: Callable) -> String:
+	for osa: int in ch.get("osat", {}):
+		if not osa_tehty(ch, osa, firsts, flag):
+			var o: Dictionary = ch.osat[osa]
+			return o.get("huomio", "") + (" (%d / %d)." % _osan_maara(ch, osa, firsts, flag) if o.has("riittaa") else "")
+	return ""
 
 
 ## Ohitettu: peli on jo luvun näytöksen jälkeen, eikä lukua tehty eikä se jatku. Ei tallennettu merkintä.
@@ -526,11 +566,13 @@ func active_step(firsts: Array, flag: Callable) -> Array:
 			continue
 		if ch.get("story", false):
 			return []
+		if ch.has("osat") and luku_tehty(ch, firsts, flag):
+			continue  # osasta riitti osa vaiheista
 		for st in ch.steps:
 			if not st.get("ei_esta", false) and not check(st.done, firsts, flag):
 				return [ch, st]
 		for st in ch.steps:  # estävät tehty: luku jatkuu pakollisesta ei_esta-vaiheesta (hommat), ei seuraavaan lukuun
-			if not st.get("optional", false) and not check(st.done, firsts, flag):
+			if not st.get("optional", false) and not check(st.done, firsts, flag) and _osa_auki(ch, st, firsts, flag):
 				return [ch, st]
 	return []
 
@@ -546,7 +588,7 @@ func open_steps(firsts: Array, flag: Callable) -> Array:
 		for st in a[0].steps:
 			if esta and st.id == a[1].id:
 				break
-			if st.get("ei_esta", false) and not check(st.done, firsts, flag):
+			if st.get("ei_esta", false) and not check(st.done, firsts, flag) and _osa_auki(a[0], st, firsts, flag):
 				out.append([a[0], st])
 		if esta:
 			out.append(a)
@@ -654,10 +696,13 @@ func seuraava_vinkki(firsts: Array, flag: Callable, ohita: Array = [], klo := -1
 	var st := _valitse(_paavaiheet(firsts, flag, ohita), klo)
 	if not st.is_empty():
 		var h: String = st.get("hint", "")
+		var lisa := ""  # osasta riittää osa vaiheista: muutkin käyvät
+		for ch in CHAPTERS:
+			if ch.has("osat") and st in ch.steps:
+				lisa = " " + ch.osat.get(int(st.get("osa", 1)), {}).get("vinkki", "")
 		if "|" in h and not heard.has(st.id):
-			return "Käy jututtamassa %s." % PUHUJAT.get(h.get_slice("|", 0), h.get_slice("|", 0))
-		var neuvo: String = NEUVOT.get(st.id, "")
-		return st.text + ("" if neuvo == "" else " " + neuvo)
+			return ("Käy jututtamassa %s." % PUHUJAT.get(h.get_slice("|", 0), h.get_slice("|", 0)) + lisa).strip_edges()
+		return (st.text + " " + NEUVOT.get(st.id, "") + lisa).strip_edges()
 	if not ohita.is_empty() and not active_step(firsts, flag).is_empty():
 		return "Tämän päivän hommat on tehty. Nuku yö, aamulla jatketaan."
 	if tarina.naytos == 1 and mopo_avaimet_ehto(firsts, flag) == "ok":
@@ -822,7 +867,7 @@ func _vaiherivit(ch: Dictionary, ohi: bool, firsts: Array, flag: Callable, progr
 		var by_flag := h.begins_with("flag:")
 		if by_flag and not check(h, firsts, flag):
 			continue  # ei näy ennen lippua, ei edes tehtynä (#161 K3)
-		if not d and not ohi and ((open and h == "auto") or by_flag):
+		if not d and not ohi and ((open and h == "auto") or by_flag) and _osa_auki(ch, st, firsts, flag):
 			heard[st.id] = true
 		var rinn: bool = st.get("rinnakkain", false)  # Kaisua: tilan vinkki näkyy kuultuna heti
 		if d or ((open or by_flag or rinn) and heard.has(st.id)):
@@ -865,6 +910,8 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 		else:
 			rows = _vaiherivit(ch, ohi, firsts, flag, progress, day)
 		var entry := {"title": ch.title + ("  (ohitettu)" if ohi else ""), "rows": rows, "done": ch_done}
+		if not ohi and not rows.is_empty():
+			entry["huomio"] = _osan_huomio(ch, firsts, flag)
 		if ch.has("ilme"):
 			entry["ilme"] = int(progress.call(ch.ilme))
 		chapters.append(entry)

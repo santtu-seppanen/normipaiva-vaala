@@ -965,7 +965,8 @@ Rosvon ja tynnyrisaunan metsän viinakätköt (paikka, metsä, kompassi ja avaus
 kartalla, tavoite kellon mukaan ja merkki kompassissa, tutkassa ja paperikartalla, rivit `TM`. Listaa, hermoja ja häätöä näytöksessä
 2 kokeilevat testit luetellaan `main.gd TESTIT_HOMMALISTA`:ssa.
 `--scene=tarina_vaala` (`tools/testit/tarina_vaala.gd`, #169, logiikka): luku 4 Vaala uudesta pelistä. Näytöksessä 1 luku ei
-näy eikä työkkäri anna korttia; näytöksessä 2 vaiheet näkyvät Siitarin jälkeen kerralla, työkkärin ensimmäinen jonotus antaa
+näy eikä työkkäri anna korttia; näytöksessä 2 vaiheet näkyvät Siitarin jälkeen kahdessa osassa, joista jälkimmäisestä riittää kaksi
+kolmesta (jokainen yhdistelmä, etuajassa tehty vaihe ja vanha tallennus), työkkärin ensimmäinen jonotus antaa
 paperitehtaan kortin (lippu `tyokkari_kortti`), elokuvapäivien esitys loppuun antaa uuden pelin (lippu `uusi_peli`), ja luku on
 tehty pakollisilla ensikerroilla ilman elokuvapäiviä. Rivit `TV`.
 `--scene=tarina_mopo` (`tools/testit/tarina_mopo.gd`, #160): mopon avaimet ja näytös I jalan. Näytöksessä 1 `_mount_mopo`/`_mopo_board`

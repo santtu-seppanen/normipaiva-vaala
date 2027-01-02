@@ -282,7 +282,7 @@ jos on yöpynyt mökillä), ja Kaisua maksaa. Vaala on paikka, jossa raha liikku
 
 ### Luku 4: Vaala (`luku3`, laajennettu)
 
-Pakolliset vaiheet (järjestys vapaa, kaikki olemassa olevaa sisältöä):
+Vaiheet (kaikki olemassa olevaa sisältöä; kohdista 2, 6 ja 7 riittää kaksi, ja 8 on vapaaehtoinen):
 
 1. **Siitari:** ensimmäinen kalja ja baarimikko, joka kertoo kylän (vihjeet lavalle, torille ja työkkärille).
 2. **Tori ja Zabuki:** mopopojat ja kiihdytys. Voitto tuo kunnioituksen, ja pojat kertovat "lisäansioista" (huumetien ovi).
@@ -298,8 +298,9 @@ Pakolliset vaiheet (järjestys vapaa, kaikki olemassa olevaa sisältöä):
 
 Tarinaan sopiva pieni lisä: kirjastossa joku on lukenut sankarin pelistä Vaalan Seudun Lehdestä ja tunnistaa hänet.
 
-**Pelissä (#169, `quests.gd luku3`):** Siitari on ensimmäinen vaihe (Santun vihje). Sen jälkeen päiväkirjaan tulevat kerralla
-lava, kiihdytys, työkkäri, asema, Talbot, turnajaiset ja elokuvapäivät, joiden järjestys on vapaa (`ei_esta`). Vaiheet
+**Pelissä (#169, `quests.gd luku3`):** Siitari on ensimmäinen vaihe (Santun vihje). Sen jälkeen
+päiväkirjaan tulevat ensin lava, työkkäri ja asema, ja kun ne on tehty, kiihdytys, Talbot, turnajaiset ja elokuvapäivät.
+Kiihdytyksestä, Talbotista ja turnajaisista riittää kaksi ([tarinan-ohjaus.md](tarinan-ohjaus.md)). Osan sisällä järjestys on vapaa. Vaiheet
 kuitataan olemassa olevilla ensikerroilla (`siitari`, `lava`, `mopokisa_voitto`, `helena_tavattu`, `talbot_maalattu`,
 `turnajaiset`). Työkkärin ensimmäinen jonotus näytöksessä 2 antaa paperitehtaan kortin (lippu `tyokkari_kortti`,
 `main.gd TYOKKARI_KORTTI`). Elokuvapäivien esitys näytöksessä 2 antaa uuden pelin idean ja levykkeen "NORMIPÄIVÄ v0.1"
