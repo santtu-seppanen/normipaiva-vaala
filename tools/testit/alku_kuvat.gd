@@ -423,4 +423,4 @@ func _ilta() -> void:
 		(main._msg.text.left(30) if main._msg_time > 0.0 else ""))
 	await _kuva("i_paluu")
 	main._update_hud()
-	_ok("Santun pihahommat" in main._stats.text and not "hermot" in main._stats.text, "i: paluun jälkeen tavoite ilman hermoja ('%s')" % main._stats.text.replace("\n", " | "))
+	_ok("Santun pihahommat" in main._tav_teksti and not "hermot" in main._stats.text, "i: paluun jälkeen tavoite ilman hermoja ('%s')" % main._tav_teksti)

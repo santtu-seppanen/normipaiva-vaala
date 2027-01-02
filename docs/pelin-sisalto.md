@@ -51,7 +51,7 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
      lähtevänsä aamulla asioille ja jättävänsä lapun.
   3. **Nukkumaan:** HUD "Tavoite: Mene nukkumaan (kerrossänky tuvassa)" ja merkki tuvan ovella, kun askareet on tehty tai
      kello on 22. Klo 22 ruutuviesti mökillä mainitsee kerrossängyn.
-  HUD: tavoiterivit ovat kellon alla; rivistön (tavoite, viinakätkö ja "Kädessä") kohdalle osuva ruutuviesti siirtyy
+  HUD: tavoiterivit ovat kellon alla; rivistön (tavoite ja "Kädessä") kohdalle osuva ruutuviesti siirtyy
   rivistön oikealle puolelle, ja puhekuplat väistävät kelloa, rivistöä, oikean yläkulman tilapalkkeja ja ruutuviestiä
   (`bubble.gd hud_rects`). Tutkassa tavoitemerkit piirretään muiden merkkien päälle valkoisella reunalla.
   Prologin aikana kauppa-auto ei tule (kannon, nälän ja savustimen vihjeet sanovat "huomenna"), sivutehtävien ideaviestit odottavat jonossa (`arki.idea_jono`) heippalappuun asti
@@ -198,8 +198,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
   Vaalassa on käyty), pihahommat eivät enää edistä tarinaa (`santun_hommat.gd vapaa`, `main.gd _hommat_vapaus`): niitä voi
   tehdä milloin vain, ja jokaisesta saa 5 mk (`VAPAA_PALKKA`) ja mainetta +1 (`VAPAA_MAINE`), ei luottamusta. Lepo on sama
   kuin lisähommilla. "Viisi tähteä Santulta" kuittautuu silloin, kun jokainen pihahomma on tehty kerran.
-  **Ruudulla** on vain tarinan seuraava askel ("Tavoite: ...", `quests.gd TAVOITE` ja `tavoite`), Neittävällä lähin
-  viinakätkö ja itse aloitettu kantotyö. Hommalista, hermot ja lisähommat ovat repussa, sivutehtävät päiväkirjassa.
+  **Ruudulla** on vain tarinan seuraava askel hetken ("Tavoite: ...", `quests.gd TAVOITE` ja `tavoite`, ks.
+  [tarinan-ohjaus.md](tarinan-ohjaus.md)) ja itse aloitettu kantotyö. Lähin viinakätkö on kompassissa. Hommalista, hermot ja lisähommat ovat repussa, sivutehtävät päiväkirjassa.
   **Vapaat pihahommat (luku 1):** lista tarkoittaa "vähintään nämä" ("Muutki pihahommat käy, niistä maksan erikseen." aamulapussa
   ja heippalapussa). Hommapäivänä muut pihahommat (lisähommat, `santun_hommat.gd lisat`) saa tehdä milloin vain samoin
   kuin listahommat: piha on niiden osalta tekemättä (pesä räystäässä, pitkä nurmi, likainen palju, tiskit, PA sekaisin,

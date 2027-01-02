@@ -75,7 +75,7 @@ func _katko(i: int, mt, w, lp: Vector2) -> void:
 	_ok(ymp > 5, "%s: metsää ympärillä, runkoja 30 m:n säteellä %d" % [id, ymp])
 	_ok(puut == 0, "%s: ei puuta laatikon päällä (%d)" % [id, puut])
 	main._update_hud()
-	_ok("Viinakätkö" in main._stats.text, "%s: ruutu '%s'" % [id, main._stats.text.replace("\n", " | ")])
+	_ok(main._compass.has_viina and main._compass.viina.distance_to(Vector2(gk.x, gk.z)) < 1.0, "%s: kompassi näyttää kätkön" % id)
 	_ok("viinakätkö" in main._hint.text, "%s: vihje '%s'" % [id, main._hint.text])
 	var cam := Camera3D.new()
 	cam.far = 1500.0

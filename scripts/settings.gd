@@ -100,6 +100,7 @@ var values := {
 	"auto_recenter_walk": true,
 	"mouse_drive": false,  # hiiri ajossa: false = kiertää kameraa, true = ohjaa ajoneuvoa
 	"auto_recenter": true,  # kamera palaa taakse ajossa
+	"opittu": {},  # toiminto -> käyttökerrat (enintään OSAA_KERTAA): näppäinrivi neuvoo vain uudet (main.gd _help_text)
 	"pause_focus": true,  # peli tauolle, kun ikkuna vaihtuu (syote.gd)
 	"pad": {},  # peliohjaimen roolit: rooli -> nappi, vain oletuksesta poikkeavat (syote.gd ROOLIT)
 	"pad_sens": 1.0,
@@ -199,6 +200,21 @@ func set_v(key: String, v: Variant) -> void:
 	values[key] = v
 	apply()
 	save()
+
+
+## Näppäimen käyttö kirjataan kolme kertaa; sen jälkeen pelaaja osaa sen, eikä sitä enää neuvota ruudulla.
+const OSAA_KERTAA := 3
+
+
+func opi(toiminto: String) -> void:
+	var n: int = values.opittu.get(toiminto, 0)
+	if n < OSAA_KERTAA:
+		values.opittu[toiminto] = n + 1
+		save()
+
+
+func osaa(toiminto: String) -> bool:
+	return int(values.opittu.get(toiminto, 0)) >= OSAA_KERTAA
 
 
 func save() -> void:

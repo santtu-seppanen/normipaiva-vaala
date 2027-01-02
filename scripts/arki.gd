@@ -180,7 +180,7 @@ func hello() -> String:
 		t.aseta_lippu("santtu_vastassa")
 		if game.mokki != null:
 			game.mokki.say("", 0.0)  # huikkauksen kupla pois puheikkunan ajaksi (ei päällekkäin viestin kanssa)
-		game._queue_message("Päiväkirjaan (%s) tuli uutta." % Settings.napin_nimi("journal"), 2.5)
+		game._paivakirja_uutta()
 		game._save_game()
 		return ArkiRepliikit.ILTA_HELLO
 	match vaihe():

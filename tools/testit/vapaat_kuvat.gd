@@ -287,8 +287,8 @@ func _leikkuri() -> void:
 	print("VK c: vihje '%s', HUD '%s'" % [vihje, main._stats.text.replace("\n", " | ")])
 	_ok(vihje.begins_with("[E] Käynnistä Santun vanha leikkuri (leikattu ") and vihje.ends_with(")  · lisähomma"),
 		"c: leikkurin vihje lisähommana '%s'" % vihje)
-	_ok(("Tavoite: Santun pihahommat 0 / %d" % h.tasks.size()) in main._stats.text,
-		"c: HUD '%s'" % main._stats.text.replace("\n", " | "))
+	_ok(("Tavoite: Santun pihahommat 0 / %d" % h.tasks.size()) == main._tav_teksti,
+		"c: tavoite '%s'" % main._tav_teksti)  # rivi itse on ruudulla vain hetken (docs/tarinan-ohjaus.md)
 	var img := await _kuva("c_leikkuri")
 	_ruutu("c")
 	var vr: Rect2 = get_viewport().get_visible_rect()

@@ -69,8 +69,15 @@ func toggle() -> void:
 		_alkuun = true
 		Sfx.play("paperi", -4.0)
 	game._inventory.show_page(visible and _tab in INV_TABS, _tab)
+	_luettu()
 	_update_keys()
 	queue_redraw()
+
+
+## Päiväkirjan sivu auki: vihkon merkki pois ruudulta (vihko_hud.gd). Reppusivu ei riitä.
+func _luettu() -> void:
+	if visible and not _tab in INV_TABS:
+		game._vihko_hud.luettu()
 
 
 func _update_keys() -> void:
@@ -176,6 +183,7 @@ func _set_tab(t: String) -> void:
 	if not t in INV_TABS:
 		_last_tab = t
 	game._inventory.show_page(visible and t in INV_TABS, t)
+	_luettu()
 	_update_keys()
 	_scroll = 0.0
 	_alkuun = true

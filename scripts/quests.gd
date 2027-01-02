@@ -572,6 +572,21 @@ const NEUVOT := {
 	"m_paalaus": "Kytke paalain ([Q]) ja aja karhoja pitkin ([E] laskee). Sateella ei paalata.",
 	"m_latoon": "Nosta paali piikkiin ja vie latoon ([E]).",
 	"m_paalikauppa": "Kysy isännältä, tarviiko naapuri paaleja. Ota paali ladosta piikillä Raijalle.",
+	# Näytökset II ja III: missä ja milloin. Tavoite ei ole koko ajan ruudulla, joten vinkin pitää riittää yksinään.
+	"siitari": "Auki klo 11–02, merkki on kartassa ([M]).",
+	"lava": "Tanssit klo 20–01, Pahalahdentien päässä.",
+	"kiihdytys": "Tutkan Z on Zabuki.",
+	"v_tyokkari": "Työkkäri on Siitarin lähellä.",
+	"v_helena": "Klo 18–21.",
+	"v_talbot": "Vaalantietä itään, auto-osaston piha. Puhu Masalle.",
+	"v_turnajaiset": "Vaalan torilla klo 12–22.",
+	"h_laituri": "Vaalan asema klo 18–21. Kylmät saa K-Marketista.",
+	"h_duetto": "Klo 18–23.",
+	"h_valssi": "Hae Helena Siitarista klo 18–23, lava aukeaa klo 20.",
+	"h_paapeli": "Hae Helena Siitarista klo 18–23.",
+	"h_lupaus": "Siitari klo 18–23.",
+	"k7_toimeentulo": "Päivävuoro alkaa klo 7–11, kojupäivä klo 9–16. Tehtaan portti on Kajaanin kartassa ([M]).",
+	"k7_asunto": "Kysy Helenalta, katso Valjuksen ilmoitustaulu tai tee pomon keikat loppuun.",
 }
 
 const PUHUJAT := {"santtu": "Santtua", "siitari": "Siitarin väkeä", "nuoret": "mopopoikia Zabukin pihalla"}

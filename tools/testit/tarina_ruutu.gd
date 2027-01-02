@@ -80,7 +80,7 @@ func _vapaus() -> void:
 	_ok(h.active and not h.vapaa and h.tasks.size() == 3, "luvussa 1 on päivän lista (%s)" % [h.tasks])
 	var hud := _hud()
 	_ok(hud.begins_with("Tavoite: Santun pihahommat 0 / 3") and not "hermot" in hud and hud.count("Tavoite") == 1, "luvun 1 ruutu: '%s'" % hud.replace("\n", " | "))
-	_ok("Viinakätkö 1 / %d" % main.Mokki.VIINA.size() in hud, "viinakätkö näkyy")
+	_ok(not "Viinakätkö" in hud and main._compass.has_viina, "viinakätkö on kompassissa, ei tekstinä")
 	await _kuva("arki")
 	h.done = h.tasks.duplicate()
 	_ok(_hud().begins_with("Tavoite: Puhu Santulle") or _hud().begins_with("Tavoite: Korjaa"), "lista tehty: '%s'" % _hud().get_slice("\n", 0))

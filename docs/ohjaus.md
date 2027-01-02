@@ -15,7 +15,7 @@ Pidä Tab pohjassa: pyörä aukeaa, ja peli hidastuu (nopeus 0,15). Osoita hiire
 | Syö | avaa eväsvalikon | T |
 
 - Tabin lyhyt napautus avaa ja sulkee repun.
-- Ruudun alareunan näppäinrivillä on vain pyörä, syö, reppu, kartta ja vinkki. Päiväkirjan, Walkmanin ja puhelimen näppäimet toimivat kuten ennen ja näkyvät pyörässä.
+- Ruudun alareunan näppäinrivillä on vain pyörä, syö, reppu, kartta ja vinkki. Kunkin neuvo häipyy, kun näppäintä on käyttänyt kolme kertaa. Päiväkirjan, Walkmanin ja puhelimen näppäimet toimivat kuten ennen ja näkyvät pyörässä.
 - Hiiri takaisin keskelle tai Esc peruu. Rullalla säädetty laite jää soimaan, kun Tabin päästää.
 - Himmeä kohta tarkoittaa, ettei tavaraa vielä ole.
 - Pyörä toimii jalan, mopolla, Kaisuan koneissa ja sisätiloissa, kun hahmo on vapaana. Minipeleissä, keskusteluissa ja valikoissa se ei aukea, ja Tab avaa repun kuten ennen.

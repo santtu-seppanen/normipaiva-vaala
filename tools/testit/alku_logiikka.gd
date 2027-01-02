@@ -377,7 +377,7 @@ func _k9() -> void:
 	main._msg_time = 0.0
 	main.tilat.firsts.append("korkki")
 	main._quest_ideas()
-	_ok(a.idea_jono == ["korkit"] and not _viesteissa("Korkkikansio"),
+	_ok(a.idea_jono == ["korkit"] and not _viesteissa("Tää korkki on harvinainen"),
 		"K9 idea jonossa prologissa %s, ei ruutuviestiä" % [a.idea_jono])
 
 
@@ -491,7 +491,7 @@ func _k10_k11(pu: Node) -> void:
 		await _odota(0.25)
 		t += 0.25
 	await _odota(0.3)
-	_ok(a.idea_jono.is_empty() and _viesteissa("Päiväkirjaan (%s): Korkkikansio" % Settings.action_key("journal")),
+	_ok(a.idea_jono.is_empty() and _viesteissa("Tää korkki on harvinainen") and main._vihko_hud.visible,
 		"K9 jonottanut idea heippalapun jälkeen viestinä (%.1f s)" % t)
 	# Paluu myös tuvassa ollessa: palannut asetetaan paluuikkunan jälkeen joka ruutu, eikä poissaolo ala yöllä klo 3
 	# uudestaan; pihalle tultaessa Santtu huikkaa paluusta kannolta.
