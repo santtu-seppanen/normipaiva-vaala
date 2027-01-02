@@ -946,6 +946,9 @@ tallennus. Lopuksi tasapaino: tyypillinen peli oikeilla `main._luottamus`-syill�
 (rivi `TP tasapaino`, tavoite 5–7 päivää, tarkistetaan) ja samat päivät markkoina (`TP rahat`: Kaisuan peltojen
 pinta-alat pelistä, tyypillinen ja ahkera saldo; tyypillisen on katettava näytöksen II akku ja viikko Gasthausissa,
 ahkeran saldo vain tulostetaan, ks. `docs/tarinarunko.md` "Rahat"). Rivit `TP`.
+`aja.sh --kiintea tscn tools/testit/pesu_liike.tscn [-- --pesija=helena|sankari|kiulu --siemen=1]` (noin 1 min osaa kohti, osat voi ajaa rinnakkain; siemen = hengityksen vaihe): toisen
+pesu (`pesu.gd`: tukka, hartiat ja selän yläosa) ja kiulun heitto (`helena_kohtaukset.gd _heita`) vaatteet päällä ilman pelimaailmaa. Mittaa käsien
+hyppäyksen ruudusta toiseen (raja 80 mm), läpimenon (35 mm), kämmenen välin pinnasta ja kiulun kyljestä (25 mm) ja sen, ettei kiulu osu päihin. Rivit PL.
 `--scene=helena_hetket` (`tools/testit/helena_hetket.gd`, `-- --osa=lupaus|kiulu|aamu|ilta`): lupauksen halaus Siitarissa, kiulupesu, suihku kaksin (Helenan tulo, mallit, jokainen kohta,
 naapurin hana, botti loppuun) ja aamukahvit Kajaanin kämpässä sekä ilta (sängyn valinta, suudelma, valo pois, aamu). Linnan suudelma: `--scene=kajaani_helena`. `aja.sh tscn tools/testit/halaus_kuvat.tscn`:
 halaus ja suudelma (`scripts/halaus.gd`) yksinään: vartaloiden läpimeno, kämmenet selän pinnassa ja huulten ero millimetreinä, kuvat viidestä suunnasta.

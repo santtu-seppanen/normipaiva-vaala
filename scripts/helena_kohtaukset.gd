@@ -11,6 +11,7 @@ const K := preload("res://scripts/kalusteet.gd")
 const Ote := preload("res://scripts/ote.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Saunahuone := preload("res://scripts/saunahuone.gd")
+const Pesu := preload("res://scripts/pesu.gd")
 const Halaus := preload("res://scripts/halaus.gd")
 const Pikkuesineet := preload("res://scripts/pikkuesineet.gd")
 
@@ -31,6 +32,8 @@ const SAIPPUOINTI := [
 	["helena", "hartiat", "pelaaja", "Sankari", "Sun vuoro saippuoitua."],
 	["helena", "ala", "helena", "Helena", "Alapesu kans. Sitte huuhdellaan."]]
 const KIULU_Y := 0.2  # kiulun korkeus
+const KALLISTUS := 1.5  # rad
+const VALI := 0.06  # m, askel taaksepäin kiulun tieltä
 const VERHO_H := 1.72
 const VERHO_RAJA := 1.45  # verhon maitomaisen osan yläreuna lattiasta: hartioiden alapuolella
 const MARKA := 0.5  # märkien hiusten tummuus
@@ -229,7 +232,7 @@ func kiulupesu(pelaaja: Dictionary, done: Callable) -> void:
 	await cs._end(done)
 
 
-## Toinen saippuoi toisen (suihkupelin kädet ja vaahto). Palauttaa vaahdot huuhtelua varten.
+## Toinen saippuoi toisen (pesu.gd ja suihkupelin vaahto). Palauttaa vaahdot huuhtelua varten.
 func _saippuoi(he: Node3D, me: Node3D) -> Dictionary:
 	var Suihku: GDScript = load("res://scripts/suihku_kaksin_game.gd")  # se preloadaa tämän: ei preloadia takaisin
 	var h := {"helena": he, "sankari": me}
@@ -247,9 +250,11 @@ func _saippuoi(he: Node3D, me: Node3D) -> Dictionary:
 		Sfx.speak(r[2], r[4], h["helena" if r[2] == "helena" else "sankari"])
 		var t := 0.0
 		var pysaytetty := false
-		while t < 2.8:
-			t += cs.get_process_delta_time() * float(cs.pikakelaus if "pikakelaus" in cs else 1.0)
-			Suihku._pese(pesija, c, r[1], t)
+		var pesu := Pesu.new()
+		while t < 2.8 or pesu.kohde != null:
+			var dt: float = cs.get_process_delta_time() * float(cs.pikakelaus if "pikakelaus" in cs else 1.0)
+			t += dt
+			pesu.aja(pesija, c, r[1] if t < 2.4 else "", dt)
 			for n: Node3D in uudet:
 				n.visible = t > 0.5
 				n.scale = Vector3.ONE * lerpf(0.45, 1.1, clampf((t - 0.5) / 1.8, 0.0, 1.0))
@@ -257,9 +262,6 @@ func _saippuoi(he: Node3D, me: Node3D) -> Dictionary:
 				pysaytetty = true
 				await cs._testikohta("saippua_" + r[0])
 			await cs.get_tree().process_frame
-		for lr: String in ["_l", "_r"]:
-			pesija.clear_ik_chain("arm" + lr)
-			pesija.set_open_hand(lr, 0.0)
 	return vaahdot
 
 
@@ -312,44 +314,61 @@ func _pesutila(p: Node3D) -> void:
 		p.add_child(h)
 
 
-## Heittäjä nostaa kiulun molemmin käsin toisen pään ylle ja kaataa: vesi valuu päälaelta hartioille ja roiskuu.
+## Heittäjä nostaa kiulun molemmin käsin toisen pään eteen ja kaataa: vesi valuu päälaelta hartioille ja roiskuu. Kiulu ei mene
+## kauemmas kuin kädet ylettyvät; lyhyempi heittäjä nousee varpailleen ja pidempi kastuva koukistaa polviaan.
 func _heita(p: Node3D, c: Node3D, o: Node3D, kohta: String) -> void:
 	var kiulu := Saunahuone.kiulu(0.11, 0.095, KIULU_Y)
 	p.add_child(kiulu)
 	var f := (o.position - c.position).normalized()
-	var paa := o.position + Vector3(0, o.bone_position("Head").y, 0)
-	var alku := c.position + f * 0.3 + Vector3(0, 1.08, 0.12)
-	var ylos := Vector3(lerpf(c.position.x, paa.x, 0.66), paa.y + 0.27, 0.05)
+	var sivu := f.cross(Vector3.UP).normalized()
+	var ero := clampf((float(o.bone_position("Head").y) - float(c.bone_position("Head").y)) / 0.08, 0.0, 1.0)
+	var lattia := {c: c.position.y, o: o.position.y}
+	var paikat := {c: c.position, o: o.position}
+	var jalat := {c: _jalkaterat(c), o: _jalkaterat(o)}
 	var vesi := _kiulun_vesi(p)
+	vesi[0].direction = (f + Vector3.DOWN * 0.15).normalized()  # reunalta kaaressa päälaelle
 	var t := 0.0
 	var pysaytetty := false
-	while t < 3.0:
+	while t < 3.4:
 		t += cs.get_process_delta_time() * float(cs.pikakelaus if "pikakelaus" in cs else 1.0)
-		var nosto := smoothstep(0.2, 1.2, t) * (1.0 - smoothstep(2.4, 3.0, t))
-		var kallistus := 1.9 * smoothstep(1.15, 1.6, t) * (1.0 - smoothstep(2.3, 2.7, t))
-		var keski: Vector3 = alku.lerp(ylos, nosto) + Vector3(0, 0.05 * sin(nosto * PI), 0)
-		var bs := Basis(f.cross(Vector3.UP).normalized(), -kallistus)
-		kiulu.transform = Transform3D(bs, keski - bs * Vector3(0, KIULU_Y / 2.0, 0))
-		_kiulukadet(c, keski, bs)
-		var suu: Vector3 = keski + bs * Vector3(0, KIULU_Y / 2.0, 0) + f * 0.05
-		vesi[0].position = suu
-		var valuu := t > 1.4 and t < 2.35
+		var nosto := smoothstep(0.4, 1.35, t) * (1.0 - smoothstep(2.55, 3.4, t))
+		var kallistus := KALLISTUS * smoothstep(1.2, 1.65, t) * (1.0 - smoothstep(2.3, 2.75, t))
+		# Pieni väli heiton ajaksi: kasvojen väli on muuten kiulun levyinen (jalat eivät näy kuvassa).
+		var vali := f * VALI * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(3.0, 3.4, t))
+		c.position = paikat[c] - vali
+		o.position = paikat[o] + vali
+		# Kastuva painaa päänsä ennen kuin vesi tulee.
+		var kyy := smoothstep(0.9, 1.5, t) * (1.0 - smoothstep(2.25, 2.7, t))
+		o.set_override("neck_01", Vector3.RIGHT, -0.28 * kyy)
+		_korkeus(o, lattia[o] - 0.06 * ero * kyy, lattia[o], jalat[o])
+		_korkeus(c, lattia[c] + 0.05 * ero * nosto, lattia[c], jalat[c])
+		var paa: Vector3 = o.transform * o.bone_position("Head")
+		var alku := c.position + f * 0.25 + Vector3(0, 1.08, 0)
+		var ylos := Vector3(o.position.x, paa.y + 0.27, 0) - f * lerpf(0.26, 0.32, ero)
+		var keski: Vector3 = alku.lerp(ylos, nosto)
+		var bs := Basis(sivu, -kallistus)
+		keski = _kiulukadet(c, keski, bs, Basis(sivu, -kallistus * 0.3), smoothstep(0.0, 0.6, t) * (1.0 - smoothstep(3.05, 3.4, t)))
+		# Kahva heittäjän puolella, ettei se osu kastuvaan.
+		kiulu.transform = Transform3D(bs * Basis(-f, Vector3.UP, (-f).cross(Vector3.UP)), keski - bs * Vector3(0, KIULU_Y / 2.0, 0))
+		vesi[0].position = keski + bs * (Vector3(0, KIULU_Y / 2.0, 0) + f * 0.095)  # alimmas kallistuva reuna
+		var valuu := t > 1.45 and t < 2.35
 		vesi[0].emitting = valuu
 		vesi[1].position = paa + Vector3(0, 0.17, 0)
-		vesi[1].emitting = t > 1.5 and t < 2.5
+		vesi[1].emitting = t > 1.55 and t < 2.5
 		vesi[2].position = Vector3(paa.x, paa.y - 0.12, 0)
-		vesi[2].emitting = t > 1.55 and t < 2.9
+		vesi[2].emitting = t > 1.6 and t < 2.9
 		if valuu and not o.has_meta("kastui"):
 			o.set_meta("kastui", true)
 			Sfx.play("roiske", -6.0, 0.9)
-		# Kastuva kyyristyy hieman.
-		var kyy := smoothstep(1.45, 1.7, t) * (1.0 - smoothstep(2.4, 3.0, t))
-		o.set_override("neck_01", Vector3.RIGHT, -0.28 * kyy)
 		if t > 1.9 and not pysaytetty:
 			pysaytetty = true
 			await cs._testikohta(kohta)
 		await cs.get_tree().process_frame
 	kiulu.queue_free()
+	for h: Node3D in [c, o]:
+		h.position = paikat[h]
+		for lr: String in ["_l", "_r"]:
+			h.clear_ik_chain("leg" + lr)
 	for lr: String in ["_l", "_r"]:
 		c.clear_ik_chain("arm" + lr)
 		c.clear_grip(lr)
@@ -357,19 +376,47 @@ func _heita(p: Node3D, c: Node3D, o: Node3D, kohta: String) -> void:
 	o.clear_overrides()
 
 
-## Kämmenet kiulun kyljille (kiulun akselin sivuille, hahmosta katsoen vasen ja oikea).
-func _kiulukadet(c: Node3D, keski: Vector3, bs: Basis) -> void:
+## Jalkaterien paikat ja asennot seisoessa: [nilkka, asento] hahmon avaruudessa.
+static func _jalkaterat(c: Node3D) -> Dictionary:
+	var out := {}
+	for lr: String in ["_l", "_r"]:
+		out[lr] = [c.bone_position("foot" + lr), Halaus._luun_asento(c, "foot" + lr)]
+	return out
+
+
+## Hahmo korkeudelle y: lattiaa ylempänä varpaillaan (kanta ylhäällä), alempana polvet koukussa jalkaterät paikoillaan.
+static func _korkeus(c: Node3D, y: float, lattia: float, jalat: Dictionary) -> void:
+	c.position.y = y
+	var d := y - lattia
+	for lr: String in jalat:
+		var nilkka: Vector3 = jalat[lr][0]
+		c.set_ik("leg" + lr, "thigh" + lr, "calf" + lr, "foot" + lr, nilkka - Vector3(0, minf(d, 0.0), 0), Vector3(nilkka.x * 1.2, 0.5, -1.0))
+		c.set_ik_orient("leg" + lr, Basis(Vector3.RIGHT, -asin(clampf(d / 0.15, 0.0, 0.9))) * (jalat[lr][1] as Basis), 1.0)
+
+
+## Kämmenet kiulun kyljille (kiulun akselin sivuille, hahmosta katsoen vasen ja oikea); kiulu kallistuu (bs) kämmenten välissä enemmän
+## kuin ranteet (ote). Palauttaa kiulun paikan: kauempana kuin kädet ylettyvät se ei voi olla.
+func _kiulukadet(c: Node3D, keski: Vector3, bs: Basis, ote: Basis, w: float) -> Vector3:
 	var inv := c.transform.affine_inverse()
-	var k: Vector3 = inv * keski
-	var ylos: Vector3 = (inv.basis * bs * Vector3.UP).normalized()
-	var eteen: Vector3 = (inv.basis * bs * inv.basis.inverse() * Vector3.FORWARD).normalized()
+	var k: Vector3 = inv * (keski - bs * Vector3(0, 0.03, 0))
+	var sormet: Vector3 = (inv.basis * ote * inv.basis.inverse() * Vector3(0, 0.25, -1)).normalized()
+	var siirto := Vector3.ZERO
 	for lr: String in ["_l", "_r"]:
 		var sx := -1.0 if lr == "_l" else 1.0
-		var sormet := (eteen + ylos * 0.25).normalized()
-		var ranne := k + Vector3(sx * 0.135, 0, 0) - sormet * 0.085
-		c.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, ranne, c.bone_position("upperarm" + lr) + Vector3(sx * 0.4, -0.35, -0.15))
-		c.set_ik_orient("arm" + lr, Pose.palm_basis(c, lr, sormet, Vector3(-sx, 0, 0)), 1.0)
-		c.set_open_hand(lr, 0.6)
+		var olka: Vector3 = c.bone_position("upperarm" + lr)
+		var kyyn: Vector3 = c.bone_position("lowerarm" + lr)
+		var kasi: float = (olka.distance_to(kyyn) + kyyn.distance_to(c.bone_position("hand" + lr))) * 0.97
+		var d := k + siirto + Vector3(sx * 0.127, 0, 0) - sormet * 0.085 - olka
+		siirto += d.limit_length(kasi) - d
+	siirto.x = 0.0
+	for lr: String in ["_l", "_r"]:
+		var sx := -1.0 if lr == "_l" else 1.0
+		var ranne := k + siirto + Vector3(sx * 0.127, 0, 0) - sormet * 0.085
+		c.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, ranne, c.bone_position("upperarm" + lr) + Vector3(sx * 0.35, -0.5, 0.1))
+		c.set_ik_orient("arm" + lr, Pose.palm_basis(c, lr, sormet, Vector3(-sx, 0, 0)), smoothstep(0.2, 1.0, w))
+		c.set_ik_weight("arm" + lr, w)
+		c.set_open_hand(lr, 0.6 * w)
+	return keski + c.transform.basis * siirto
 
 
 ## [virta kiulusta, roiske päälaelta, valuva vesi hartioille].

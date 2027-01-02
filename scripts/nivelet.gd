@@ -329,6 +329,25 @@ static func clamp_rot(fr: Dictionary, q: Quaternion) -> Quaternion:
 	return (t * _arc(y0, dv2) * r0).normalized()  # oma kehys: D = kierto · taivutus
 
 
+## Askel kierrosta a kohti kiertoa b: suunta ja kierto erikseen (enintään osuus matkasta ja enintään suurin radiaania). Kierto ei mene rajan
+## yli, jos a ja b ovat rajoissa; kvaternioiden suora väli voi kulkea rajan takaa, jolloin rajaus heittää luun toiselle puolelle.
+static func askel(fr: Dictionary, a: Quaternion, b: Quaternion, osuus: float, suurin: float) -> Quaternion:
+	var y0: Vector3 = fr.y0
+	var r0: Quaternion = fr.r0
+	var kohti: Array = [a, b].map(func(q: Quaternion) -> Array:
+		var d := (q * r0.inverse()).normalized()
+		var dv := d * y0
+		var tw := _twist(d, y0, fr.f0, fr.x0, dv)
+		return [_local_dir(fr, dv, tw), tw])
+	var va: Vector3 = kohti[0][0]
+	var vb: Vector3 = kohti[1][0]
+	var matka := maxf(va.angle_to(vb), absf(deg_to_rad(float(kohti[1][1]) - float(kohti[0][1]))))
+	var k := minf(osuus, suurin / maxf(matka, 0.0001))
+	var arc := _arc(y0, _slerp_dir(va, vb, k))
+	var t := Quaternion(y0, deg_to_rad(lerpf(kohti[0][1], kohti[1][1], k) * _twist_sign(y0, fr.f0, fr.x0)))
+	return ((arc * t if fr.shoulder else t * arc) * r0).normalized()
+
+
 ## Ylitykset ilman kiertoa (koukistus, sivu, olka-alue): kierto voidaan usein siirtää saranaan.
 static func _swing_excess(fr: Dictionary, q: Quaternion) -> Dictionary:
 	var ex := excess(fr, q)

@@ -14,6 +14,7 @@ const Looks := preload("res://scripts/looks.gd")
 const Cutscene := preload("res://scripts/cutscene.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const B := preload("res://scripts/build.gd")
+const Pesu := preload("res://scripts/pesu.gd")
 const Kylpyhuone := preload("res://scripts/helena_kohtaukset.gd")
 ## Peliohjaimen poikkeukset (syote.gd): X ja RB ovat jarrun näppäin.
 const OHJAIN := {"toinen": "brake", "hyppy": "brake"}
@@ -96,6 +97,7 @@ var _valittu := 0
 var _vaahto: Array = []
 var _max: Array = []
 var _pesty: Array = []
+var _pesijat := {"me": Pesu.new(), "he": Pesu.new()}  # pesijän kädet
 var _selin := {"me": 0.0, "he": 0.0}  # 1 = selkä pesijään päin
 var _malli := ""  # kohta, josta Helena näyttää mallia
 var _malli_t := 0.0
@@ -499,7 +501,9 @@ func _asento(delta: float) -> void:
 	he.position = Vector3(lerpf(ALLA_X - SIVU, ALLA_X - 0.02, _vuoro), 0, SYV + 0.02)
 	var pestava := _pestava()
 	for k: String in _selin:
-		var kohde := 1.0 if pestava == k and _pestava_osa() == "selka" else 0.0
+		var pesu: RefCounted = _pesijat["he" if k == "me" else "me"]
+		var kadet_selassa: bool = pesu.osa == "selka" and pesu.w > 0.25  # kääntyy takaisin vasta, kun kädet ovat irti
+		var kohde := 1.0 if pestava == k and _pestava_osa() == "selka" or kadet_selassa else 0.0
 		_selin[k] = move_toward(float(_selin[k]), kohde, delta * 2.4)
 	me.rotation.y = PI - KULMA + 2.0 * KULMA * smoothstep(0.0, 1.0, float(_selin.me))
 	he.rotation.y = PI + KULMA - 2.0 * KULMA * smoothstep(0.0, 1.0, float(_selin.he))
@@ -507,7 +511,8 @@ func _asento(delta: float) -> void:
 	for k: String in ["me", "he"]:
 		var c: Node3D = _h[k]
 		var s := 1.0 if k == "me" else -1.0
-		c.set_override("neck_01", Vector3.UP, s * 0.2)
+		var niska: Vector3 = Vector3(0, s * 0.2, 0) + _pesijat["he" if k == "me" else "me"].paa(c)
+		c.set_override("neck_01", niska.normalized(), niska.length())
 		c.set_override("Head", Vector3.UP, s * 0.2)
 		var olo: float = _olo[k]
 		var hytina := sin(_t * 55.0) * 0.004 if olo < 0.24 else 0.0
@@ -525,7 +530,7 @@ func _asento(delta: float) -> void:
 			var v: float = _vaahto[i]
 			n.visible = v > 0.03
 			n.scale = Vector3.ONE * lerpf(0.45, 1.1, v)
-	_kadet()
+	_kadet(delta)
 
 
 ## Kenen kohtaa pestään juuri nyt ("" = ei kenenkään): pelaajan hankaus tai Helenan malliesimerkki sankarille.
@@ -539,36 +544,15 @@ func _pestava_osa() -> String:
 	return str(KOHDAT[_valittu].osa) if _hankaa else _malli
 
 
-## Toinen pesee aina toista: pesijän kädet tukassa, hartioilla tai selän yläosassa pienin pyörivin liikkein.
-func _kadet() -> void:
+## Toinen pesee aina toista: pesijän kädet tukassa, hartioilla tai selän yläosassa (pesu.gd). Uusi pesijä aloittaa vasta, kun toisen
+## kädet ovat irronneet.
+func _kadet(delta: float) -> void:
 	var pestava := _pestava()
+	var osa := _pestava_osa()
 	for k: String in ["me", "he"]:
-		if pestava == "" or pestava == k or _pestava_osa() == "ala" or float(_selin[pestava]) < 0.95 and _pestava_osa() == "selka":
-			for lr: String in ["_l", "_r"]:
-				_h[k].clear_ik_chain("arm" + lr)
-				_h[k].set_open_hand(lr, 0.0)
-		else:
-			_pese(_h[k], _h[pestava], _pestava_osa(), _t)
-
-
-## Pesijän kädet pestävän kohtaan (myös kiulupesu, helena_kohtaukset.gd). Hahmot ovat saman solmun lapsia.
-static func _pese(pesija: Node3D, c: Node3D, osa: String, t: float) -> void:
-	var tf := pesija.transform.affine_inverse() * c.transform
-	for lr: String in ["_l", "_r"]:
-		var sx := -1.0 if lr == "_l" else 1.0
-		var cx := sx if osa == "selka" else -sx  # kasvokkain toisen vasen on pesijän oikealla, selin samalla puolella
-		var p := Vector3(cos(t * 8.0 + sx), sin(t * 8.0 + sx), 0) * 0.014
-		var kohta: Vector3
-		match osa:
-			"tukka":
-				kohta = c.bone_position("Head") + Vector3(cx * 0.115, 0.11, 0.05)
-			"hartiat":
-				kohta = c.bone_position("upperarm_l" if cx < 0.0 else "upperarm_r") + Vector3(cx * 0.03, 0.075, -0.02)
-			_:  # selän yläosa lapojen päällä (+Z = selkäpuoli)
-				kohta = c.bone_position("upperarm_l" if cx < 0.0 else "upperarm_r") + Vector3(-cx * 0.09, 0.0, 0.15)
-		pesija.set_ik("arm" + lr, "upperarm" + lr, "lowerarm" + lr, "hand" + lr, tf * (kohta + p),
-			pesija.bone_position("upperarm" + lr) + Vector3(sx * 0.45, -0.35, -0.15))
-		pesija.set_open_hand(lr, 0.6)
+		var toinen: RefCounted = _pesijat["he" if k == "me" else "me"]
+		var pesee: bool = pestava != "" and pestava != k and osa != "ala" and (osa != "selka" or float(_selin[pestava]) > 0.95) and toinen.kohde == null
+		_pesijat[k].aja(_h[k], _h[pestava] if pesee else null, osa if pesee else "", delta)
 
 
 # --- Loppu --------------------------------------------------------------------------------------------------------------
