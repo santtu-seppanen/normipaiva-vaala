@@ -108,6 +108,8 @@ maailman kyltit (lounas 35 mk, mustikat 15 mk/l) ovat oikean 90-luvun tasolla (V
 - **Kantaminen:** jalan jaksaa kantaa 12 kaljaa. Kalja kädessä kauppaan ei pääse (kauppias kieltää).
 - **Tavoitteen merkki:** oranssi "!" näyttää tarinan seuraavan askeleen paikan kompassissa, tutkassa ja paperikartalla, ja tavoite
   vaihtuu kellon mukaan sen mukaan, mikä on auki ([tarinan-ohjaus.md](tarinan-ohjaus.md)).
+- **Santtu muistuttaa:** kun tarina on seissyt pelivuorokauden, Santtu huikkaa mökin pihalla tai soittaa kännykkään ja kertoo,
+  miksi kannattaa jatkaa. Enintään kaksi kertaa samasta asiasta ([tarinan-ohjaus.md](tarinan-ohjaus.md)).
 - **Oma kohde:** paperikartalla (M) klikkaus merkitsee oman kohteen, ja kompassi näyttää sen suunnan ja matkan. Merkki
   poistuu perillä ja kun kartalta poistutaan (esim. Neittävältä Vaalaan tai junalla Kajaaniin), ja oikea painike poistaa
   sen (ks. [kehitys.md](kehitys.md) "Paperikartat").

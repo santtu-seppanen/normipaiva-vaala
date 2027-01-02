@@ -529,6 +529,20 @@ func _osa_auki(ch: Dictionary, st: Dictionary, firsts: Array, flag: Callable) ->
 	return true
 
 
+## Päätarinan tila yhtenä merkkijonona (santtu_muistutus.gd): tehtyjen vaiheiden määrä ja avointen vaiheiden luvut.
+## Muuttuu, kun tarina etenee. Muuttorahan luku on lompakko, joka elää koko ajan, joten sitä ei lasketa.
+func edistys(firsts: Array, flag: Callable, progress: Callable) -> String:
+	var n := 0
+	for ch in CHAPTERS:
+		if not ch.get("parallel", false):
+			n += ch.get("steps", []).filter(func(st: Dictionary) -> bool: return check(st.done, firsts, flag)).size()
+	var osat := PackedStringArray([str(n)])
+	for a in open_steps(firsts, flag):
+		if a[1].has("progress") and a[1].progress != "muuttoraha" and not a[0].get("parallel", false):
+			osat.append(progress.call(a[1].progress))
+	return "|".join(osat)
+
+
 ## Luvun nykyisen osan huomio päiväkirjaan: miksi ja montako riittää ("" = luvussa ei ole osia tai se on tehty).
 func _osan_huomio(ch: Dictionary, firsts: Array, flag: Callable) -> String:
 	for osa: int in ch.get("osat", {}):

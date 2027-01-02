@@ -50,7 +50,8 @@ Laiturin luona vesi liplattaa venettä vasten ja vene hankaa laituria (`narina`)
 **Esineet.** Tölkki `tolkki`, pullon korkki `korkki`, lasiin kaataminen `kaato`, pullot ja lasit vastakkain `kilahdus`; vanha
 `glass` vain, kun lasi rikkoutuu. Sytytys `tulitikku`, nuotiot `nuotio`, liesi ja kamina `puuhella`, löylynheitto `loyly`.
 Maalipurkki `spray`, sivun kääntö `paperi`, kartan taittelu `paperi_taitto`. Hana `hana_auki`, `hana_vesi`, `hana_kiinni`
-(suihku, palju, tankkaus). Lankapuhelin `puhelin`, hälytysääni luurissa `linja_tuut`
+(suihku, palju, tankkaus). Lankapuhelin `puhelin`, kännykän piipitys
+lasketaan pelissä (`phone.gd _soittoaani`, oma sävelmä), hälytysääni luurissa `linja_tuut`
 (alkuvideon puhelinkoppi), kirjoituskone ja näppäily `kirjoituskone`, ovelle koputus `koputus`, auton
 ovi `autonovi`. Hyppy veteen `molskahdus`, roiskeet `roiske`.
 

@@ -103,6 +103,7 @@ func run() -> void:
 	var piha: Array = await _mittaa("piha")
 	_ok(not "Tavoite" in str(piha[3]) and not "Viinakätkö" in str(piha[3]), "tavoite ja kätkörivi väistyvät pihalla")
 	if main.get("_tav_aika") != null:
+		await get_tree().process_frame  # painallus ennen pelin _process-vaihetta: ajastimen jälkeen se vanhenisi lukematta
 		Input.action_press("advice")
 		await get_tree().process_frame
 		await get_tree().process_frame

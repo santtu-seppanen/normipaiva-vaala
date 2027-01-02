@@ -1,8 +1,8 @@
 # Tarinan ohjaus: tietääkö pelaaja, mitä seuraavaksi?
 
 Analyysi 2.1.2027 koodista ja testiajoista, ei pelaajatesteistä. Tarina itse: [tarinarunko.md](tarinarunko.md). Taulukko ja
-heikkoudet kuvaavat tilannetta ennen muutoksia; paikka, kellonaika ja luvun 4 tulva on sen jälkeen korjattu (Tavoitteen merkki,
-Tavoite kellon mukaan ja Luku 4 kahdessa osassa).
+heikkoudet kuvaavat tilannetta ennen muutoksia; paikka, kellonaika, luvun 4 tulva ja katoava päämäärä on sen jälkeen korjattu
+(Tavoitteen merkki, Tavoite kellon mukaan, Luku 4 kahdessa osassa ja Santtu muistuttaa).
 
 ## Tarinan rakenne
 
@@ -75,6 +75,21 @@ Siitarin jälkeen aukesi ennen kuusi pakollista vaihetta ja elokuvapäivät kerr
   (`main.gd _kamppa_muutto`, `kamppa.gd`, `muutto_kajaani.gd`).
 - Vanhassa tallennuksessa jo kuullut vaiheet pysyvät päiväkirjassa, ja tehty luku pysyy tehtynä.
 
+### Santtu muistuttaa
+
+Kun päätarina on seissyt pelivuorokauden (enintään tunti oikeaa aikaa, nukkumalla vähemmän), Santtu kertoo seuraavan askeleen ja **syyn siihen**: "Lupasin
+sen tynnyrisaunan kylälle kesäks. Ku se on korjattu, puhutaan mopon avaimista." (`santtu_muistutus.gd`, `main.gd _santtu_muistuttaa`).
+
+- **Mökin pihalla** Santtu huikkaa puhekuplassa, kun pelaaja on alle 25 metrin päässä.
+- **Muualla kännykkä soi** (näytöksestä II alkaen): puhelin nousee ruudun kulmaan, näytöllä lukee SANTTU, ja repliikki tulee, kun
+  puhelimeen vastataan. Mitään ei tarvitse painaa. Kosketusohjauksessa puhelin on vasemmalla, pois nappien alta. Jos Santun vihje
+  on vielä kuulematta, hän kertoo sen puhelimessa.
+- **Harvoin:** enintään kaksi kertaa samasta vaiheesta. Sen jälkeen pelaaja saa olla rauhassa. Jokainen edistysaskel, myös luvut
+  kuten "lautoja 5 / 12", aloittaa laskun alusta.
+- **Vain sopivalla hetkellä:** klo 8–21, pelaaja ulkona paikallaan tai jalan, eikä ruudulla ole viestiä, lappua tai karttaa.
+  Kun Santtu on itse Vaalassa, hän ei huikkaa pihalla.
+- Ensimmäisenä iltana ja päivän hommista Santtu ei muistuta: ne kertovat ruudun tavoite ja lappu.
+
 ## Ruudun tekstit
 
 Periaate: ruudulla on vain se, mikä on juuri muuttunut. Muun saa kysymällä (vinkkinäppäin, päiväkirja, kartta).
@@ -104,9 +119,8 @@ Mitattu testillä `ruudun_teksti` (1280 × 720, HUD:n näkyvät Labelit; piirret
 
 Tärkein ensin.
 
-1. **Santtu soittaa tai huikkaa,** kun tarina on seissyt pelipäivän. Kertoo samalla syyn ("Kajaanissa ois töitä, jos ois kämppä").
-2. **Santun lappu kartan reunaan:** sama tavoite käsin kirjoitettuna, kun paperikartan avaa.
-3. **Maailma näyttää tien:** savu laavulta, lavan valot ja musiikki illalla, Talbotin pauke, Helena laukun kanssa.
-4. **Kellon herätys:** rannekello piippaa, kun aukioloon sidottu tavoite aukeaa.
-5. **Tilanne päiväkirjan etusivulle:** yksi aukeama, jossa on päämäärä, seuraava askel ja Santun, Helenan ja Roivaisen suhtautuminen
+1. **Santun lappu kartan reunaan:** sama tavoite käsin kirjoitettuna, kun paperikartan avaa.
+2. **Maailma näyttää tien:** savu laavulta, lavan valot ja musiikki illalla, Talbotin pauke, Helena laukun kanssa.
+3. **Kellon herätys:** rannekello piippaa, kun aukioloon sidottu tavoite aukeaa.
+4. **Tilanne päiväkirjan etusivulle:** yksi aukeama, jossa on päämäärä, seuraava askel ja Santun, Helenan ja Roivaisen suhtautuminen
    sanoin. Korjaa loppujen yllättävyyden.

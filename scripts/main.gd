@@ -63,6 +63,7 @@ const IltaKaraoke := preload("res://scripts/ilta_karaoke.gd")
 var headphones: Node
 ## Santun vanha kännykkä (phone.gd, #16): kodin yöpöydältä, soittaa iskelmiä pienestä kaiuttimesta.
 const Phone := preload("res://scripts/phone.gd")
+const SanttuMuistutus := preload("res://scripts/santtu_muistutus.gd")
 const Iskelmat := preload("res://scripts/iskelmat.gd")
 var phone: Node
 var _hp_label: Label
@@ -367,6 +368,7 @@ var hanhikivi: RefCounted  # legenda: Hanhikiven rajakivi (hanhikivi_legenda.gd,
 var suntio: CharacterBody3D
 var endings: RefCounted  # onnellisten loppujen kokoelma (endings.gd, #132)
 var quests: RefCounted  # tarinan luvut ja sivutehtävät (quests.gd, #132)
+var santtu_muistutus := SanttuMuistutus.new()  # Santtu muistuttaa seisovasta tarinasta
 var arki: RefCounted  # luku 1 Arki: esittely, vieraan kanto, kuistin ilta (arki.gd, #161)
 var kalle_keikka: RefCounted = KalleKeikka.new()  # Korpi-Kallen kantokeikka (kalle_keikka.gd, #162); game asetetaan _readyssä
 var tynnyri: RefCounted = TynnyriSauna.new()  # luku 3 Tynnyrisauna: tarvikkeet ja kuljetus (tynnyrisauna.gd, #164)
@@ -1122,6 +1124,7 @@ func _ready() -> void:
 	add_child(headphones)
 	phone = Phone.new()
 	phone.headphones = headphones
+	santtu_muistutus.paalla = not _testiajossa()
 	add_child(phone)
 	asema_int = StationInterior.new()
 	asema_int.position = ASEMA_INT_POS
@@ -1791,6 +1794,7 @@ func _process(delta: float) -> void:
 	if _idea_t <= 0.0:
 		_idea_t = 0.5
 		_quest_ideas()
+		_santtu_muistuttaa()
 		_hunger_thought()
 		_mittari_aanet()
 
@@ -2611,6 +2615,59 @@ func _quest_ideas() -> void:
 		_idea_viesti(q)
 		_save_game()
 	_idea_jono_tick()
+
+
+## Santtu muistuttaa, kun päätarina on seissyt pelivuorokauden (santtu_muistutus.gd, docs/tarinan-ohjaus.md): mökin pihalla
+## huikkaus kannolta, muualla puhelu kännykkään (näytöksestä 2, näytöksessä 1 pelaaja on aina pihan lähellä). Odottaa
+## hetkeä, jolloin pelaaja on vapaana eikä ruudulla ole muuta luettavaa.
+var _muistutus_vali := 0
+
+
+func _santtu_muistuttaa() -> void:
+	_muistutus_vali = (_muistutus_vali + 1) % 4  # kahden sekunnin välein
+	if _muistutus_vali != 0 or arki.prologi():
+		return
+	var nyt := day * 1440.0 + _awake_min()
+	santtu_muistutus.paivita(quests.edistys(tilat.firsts, quest_flag, quest_progress), nyt)
+	var v := _tav_vaihe
+	if not santtu_muistutus.aika(v, nyt, fposmod(clock_min, 1440.0)) or not _voi_muistuttaa():
+		return
+	if _at_mokki():
+		if arki.santtu_poissa() or mokki.santtu == null or mokki.santtu_out() or not mokki.santtu.is_visible_in_tree() \
+				or player.global_position.distance_to(mokki.santtu.global_position) > HUIKKAUS_M:
+			return  # odotetaan, että pelaaja tulee Santun lähelle tai lähtee mökiltä
+		santtu_huikkaa(SanttuMuistutus.RIVIT[v], 7.0)
+	elif quests.tarina.naytos >= 2:
+		_santtu_soittaa(v)
+	else:
+		return
+	santtu_muistutus.sanottu(v, nyt)
+
+
+const HUIKKAUS_M := 25.0  # näin läheltä Santtu huikkaa muistutuksen
+
+
+## Pelaaja on ulkona vapaana, paikallaan tai jalan, eikä ruudulla ole viestiä, lappua, karttaa eikä päiväkirjaa.
+func _voi_muistuttaa() -> bool:
+	if not state in ["ulkona", "in_kajaani"] or not _hud.visible or _msg_time > 0.0 or not _msg_queue.is_empty() \
+			or _note.is_showing() or _paper.visible or _journal.visible or phone.soittaja != "" or _santtu_riding:
+		return false
+	if _ajaa() and (state == "in_kajaani" or mopo_trip == null or player != mopo_trip.mopo or absf(mopo_trip.mopo.speed) > 0.5):
+		return false
+	return not _jatko_nyt().is_empty()
+
+
+## Santun puhelu kännykkään: puhelin soi ruudun kulmassa, ja repliikki tulee, kun siihen vastataan. Jos Santtu ei ole vielä
+## ehtinyt kertoa vaiheen vihjettä, hän kertoo sen nyt (quests.gd hint_for).
+func _santtu_soittaa(v: String) -> void:
+	var rivi: String = _story_hint("santtu", true) if v == "puhu:santtu" else ""
+	if rivi == "":
+		rivi = SanttuMuistutus.RIVIT[v]
+	var s := clampf(rivi.length() / 13.0, 5.0, 9.0)
+	phone.vastattu.connect(func() -> void:
+		_queue_message("Santtu: \"%s\"" % rivi, s, 30.0)
+		Sfx.speak("santtu", rivi, "Santtu", true), CONNECT_ONE_SHOT)
+	phone.soita_tanne("SANTTU", s)
 
 
 ## Sivutehtävän idea ruutuviestinä; tehtävä itse on päiväkirjassa (vihkon merkki kellon vieressä).
@@ -20659,6 +20716,7 @@ func _load_game() -> void:
 	# Kesken jäänyt keikka jatkuu samana päivänä: keräämättömät roskat takaisin pihalle.
 	var roskat: Array = cfg.get_value("honganpalo", "roskat", [])
 	quests.load_from(cfg)
+	santtu_muistutus.load_from(cfg)
 	arki.load_from(cfg)
 	kalle_keikka.load_from(cfg)
 	tynnyri.load_from(cfg)
@@ -20911,6 +20969,7 @@ func _save_game_kirjoita() -> void:
 		endings.save_to(cfg)
 	if quests != null:
 		quests.save_to(cfg)
+	santtu_muistutus.save_to(cfg)
 	if arki != null:
 		arki.save_to(cfg)
 	if kalle_keikka != null:
@@ -23897,7 +23956,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "ruudun_teksti", "tavoitteen_merkki", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "pihapinta_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "tarina_ruutu"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "ruudun_teksti", "tavoitteen_merkki", "santtu_muistuttaa", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "pihapinta_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "tarina_ruutu"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -24109,7 +24168,7 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_ruutu", "viinakatkot", "helena_hetket", "ruudun_teksti", "tavoitteen_merkki":
+		"tarina_ruutu", "viinakatkot", "helena_hetket", "ruudun_teksti", "tavoitteen_merkki", "santtu_muistuttaa":
 			# Ruudun tavoiterivi ja vapaat pihahommat (tarina_ruutu.gd); Rosvon ja tynnyrisaunan viinakätköt (viinakatkot.gd).
 			var saved_tr := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var trt: Node = load("res://tools/testit/%s.gd" % scene).new()
