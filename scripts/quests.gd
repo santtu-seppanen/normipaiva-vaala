@@ -117,7 +117,7 @@ const CHAPTERS := [
 			"hint": "siitari|Oulujärven lavalla on tanssit, niemen kärjessä Pahalahdentien päässä. Siellä se nuoriso on."},
 		{"id": "kiihdytys", "text": "Voita Zabukin mopopojat kiihdytyksessä.", "done": "first:mopokisa_voitto", "ei_esta": true,
 			"hint": "nuoret|Zabukin pihalla mopopojat haastaa kaikki kiihdytykseen. Pakoputki-Pete on nopein."},
-		{"id": "v_tyokkari", "text": "Työkkärin jonoon aamulla kahdeksalta. Virkailijalla voi olla jotain muutakin kuin lomakkeita.",
+		{"id": "v_tyokkari", "text": "Työkkärin jonoon päivällä. Virkailijalla voi olla jotain muutakin kuin lomakkeita.",
 			"done": "flag:tyokkari_kortti", "hint": "auto", "ei_esta": true},
 		{"id": "v_helena", "text": "Aseman laiturilla seisoo iltaisin joku matkalaukun kanssa.", "done": "first:helena_tavattu",
 			"hint": "auto", "ei_esta": true},
@@ -592,13 +592,67 @@ const NEUVOT := {
 const PUHUJAT := {"santtu": "Santtua", "siitari": "Siitarin väkeä", "nuoret": "mopopoikia Zabukin pihalla"}
 
 
-## Vinkkinappi: mitä tehdä seuraavaksi, että päätarina etenee. Pääpolun ensimmäinen avoin pakollinen vaihe.
-## Vihjettä ei merkitä kuulluksi. ohita = vaiheet, joita ei nyt voi tehdä (päivän hommat jo tehty).
-func seuraava_vinkki(firsts: Array, flag: Callable, ohita: Array = []) -> String:
-	for a in open_steps(firsts, flag):
-		var st: Dictionary = a[1]
-		if a[0].get("parallel", false) or st.get("optional", false) or st.id in ohita:
-			continue
+## Milloin vaiheen voi tehdä (minuutteja keskiyöstä; loppu ennen alkua = yli puolenyön). Puuttuu = milloin vain. Ajat ovat
+## paikkojen omat: main.gd OPEN_HOURS, rikos/helena.gd AUKI ja SIITARI_AUKI, turnajaiset.gd, paperitehdas.gd, koju.gd.
+## Työkkärin jonossa saa seistä aina, mutta sitä tarjotaan virka-aikaan. "puhu:<puhuja>" = kuulematon vihje.
+const AUKI := {
+	"siitari": Vector2(660, 120), "puhu:siitari": Vector2(660, 120), "lava": Vector2(1200, 60),
+	"v_tyokkari": Vector2(480, 960), "v_helena": Vector2(1080, 1260), "v_turnajaiset": Vector2(720, 1320),
+	"h_laituri": Vector2(1080, 1260), "h_duetto": Vector2(1080, 1380), "h_valssi": Vector2(1080, 1380),
+	"h_paapeli": Vector2(1080, 1380), "h_lupaus": Vector2(1080, 1380),
+	"k7_toimeentulo": Vector2(420, 960), "k7_asunto": Vector2(1080, 1380),
+}
+const ILMAN_KELLOA := ["k7_asunto"]  # Helena illalla, mutta ilmoitustaulu milloin vain: kelloa ei kirjoiteta tavoitteeseen
+const MATKA_MIN := 60.0  # tavoite vaihtuu näin paljon ennen aukeamista: mökiltä Vaalaan ajaa noin pelitunnin
+const LOPPU_MIN := 30.0  # eikä sitä enää tarjota näin vähän ennen sulkemista
+
+
+## Kenelle pitää ensin puhua: vaiheen kuulemattoman vihjeen kertoja (TAVOITE_PUHU) tai "".
+func _puhuja(st: Dictionary) -> String:
+	var h: String = st.get("hint", "")
+	return h.get_slice("|", 0) if "|" in h and not heard.has(st.id) and TAVOITE_PUHU.has(h.get_slice("|", 0)) else ""
+
+
+func _avain(st: Dictionary) -> String:
+	var p := _puhuja(st)
+	return st.id if p == "" else "puhu:" + p
+
+
+## Pääpolun avoimet pakolliset vaiheet järjestyksessä.
+func _paavaiheet(firsts: Array, flag: Callable, ohita: Array = []) -> Array:
+	return open_steps(firsts, flag).filter(func(a: Array) -> bool:
+		return not a[0].get("parallel", false) and not a[1].get("optional", false) and not a[1].id in ohita
+		).map(func(a: Array) -> Dictionary: return a[1])
+
+
+## Monesta avoimesta vaiheesta se, jonka voi tehdä nyt (docs/tarinan-ohjaus.md): ensin lyhimmän aikaa auki oleva, sitten
+## ne, jotka voi tehdä milloin vain, ja jos mikään ei ole auki, seuraavaksi aukeava. Luvun estävä vaihe on vasta muiden
+## jälkeen. Tasatilanteessa luettelon järjestys. klo < 0 = kelloa ei katsota.
+func _valitse(vaiheet: Array, klo: float) -> Dictionary:
+	if vaiheet.is_empty():
+		return {}
+	var paras: Dictionary = vaiheet[0]
+	var pienin := INF
+	for st: Dictionary in vaiheet:
+		var arvo := 1440.0
+		var a: Vector2 = AUKI.get(_avain(st), Vector2.ZERO)
+		if klo >= 0.0 and a != Vector2.ZERO:
+			var kesto := fposmod(a.y - a.x, 1440.0)
+			arvo = kesto if fposmod(klo - a.x + MATKA_MIN, 1440.0) < kesto + MATKA_MIN - LOPPU_MIN \
+				else 10000.0 + fposmod(a.x - klo, 1440.0)
+		if klo >= 0.0 and not st.get("ei_esta", false):
+			arvo += 5000.0
+		if arvo < pienin:
+			pienin = arvo
+			paras = st
+	return paras
+
+
+## Vinkkinappi: mitä tehdä seuraavaksi, että päätarina etenee. Pääpolun avoin pakollinen vaihe, jonka voi tehdä nyt.
+## Vihjettä ei merkitä kuulluksi. ohita = vaiheet, joita ei nyt voi tehdä (päivän hommat jo tehty). klo = main.gd clock_min.
+func seuraava_vinkki(firsts: Array, flag: Callable, ohita: Array = [], klo := -1.0) -> String:
+	var st := _valitse(_paavaiheet(firsts, flag, ohita), klo)
+	if not st.is_empty():
 		var h: String = st.get("hint", "")
 		if "|" in h and not heard.has(st.id):
 			return "Käy jututtamassa %s." % PUHUJAT.get(h.get_slice("|", 0), h.get_slice("|", 0))
@@ -623,9 +677,9 @@ const TAVOITE := {
 	"t_vanteet": "Hae tynnyrinvanteet Kaisualta", "t_kuljetus": "Pyydä Kaisuan isännältä kuljetus laavulle",
 	"t_korjaus": "Korjaa tynnyrisauna laavulla", "t_loylyt": "Tynnyrisaunan ensilöylyt Santun kanssa",
 	"siitari": "Aja mopolla Siitariin Vaalaan", "lava": "Mene tansseihin Oulujärven lavalle",
-	"kiihdytys": "Voita mopopojat Zabukin kiihdytyksessä", "v_tyokkari": "Mene työkkärin jonoon aamulla klo 8",
-	"v_helena": "Käy illalla aseman laiturilla", "v_talbot": "Korjaa ja maalaa amisten Talbot", "v_turnajaiset": "Haasta sankkopääritari turnajaisiin",
-	"h_laituri": "Tapaa Helena aseman laiturilla illalla", "h_duetto": "Laula Helenan kanssa Siitarissa illalla",
+	"kiihdytys": "Voita mopopojat Zabukin kiihdytyksessä", "v_tyokkari": "Mene Vaalan työkkärin jonoon",
+	"v_helena": "Käy Vaalan aseman laiturilla", "v_talbot": "Korjaa ja maalaa amisten Talbot", "v_turnajaiset": "Haasta sankkopääritari turnajaisiin",
+	"h_laituri": "Tapaa Helena Vaalan aseman laiturilla", "h_duetto": "Laula Helenan kanssa Siitarissa",
 	"h_valssi": "Vie Helena lavalle valssille", "h_paapeli": "Vie Helena mopolla Paapeliin", "h_lupaus": "Puhu Helenalle ennen lähtöä",
 	"k_avain": "Hanki oma kämppä Vaalasta", "k_muutto": "Muuta omaan kämppään", "k_kajaani": "Vastaa kämpän puhelimeen",
 	"k7_toimeentulo": "Hanki toimeentulo Kajaanista", "k7_asunto": "Etsi asunto Kajaanista",
@@ -634,25 +688,36 @@ const TAVOITE := {
 const TAVOITE_PUHU := {"santtu": "Puhu Santulle", "siitari": "Puhu Siitarin väelle", "nuoret": "Puhu mopopojille Zabukin pihalla"}
 
 
-## lista = päivän hommalista luvussa 1 [käynnissä, tehty, kaikki]. Palauttaa "" , kun tarinassa ei ole avointa askelta.
-func tavoite(firsts: Array, flag: Callable, lista: Array = [false, 0, 0]) -> String:
-	var avoimet: Array = open_steps(firsts, flag).filter(func(a: Array) -> bool:
-		return not a[0].get("parallel", false) and not a[1].get("optional", false)).map(func(a: Array) -> Dictionary: return a[1])
+## Mitä tavoiterivi ja tavoitteen merkki (tavoite_paikka.gd) tarkoittavat: vaiheen id, "puhu:<puhuja>", "hommat" (päivän
+## lista kesken), "yo", "avaimet" tai "" (ei avointa askelta). lista = päivän hommalista luvussa 1 [käynnissä, tehty, kaikki].
+func tavoite_vaihe(firsts: Array, flag: Callable, lista: Array = [false, 0, 0], klo := -1.0) -> String:
+	var avoimet := _paavaiheet(firsts, flag)
 	var hommat: bool = avoimet.any(func(st: Dictionary) -> bool: return st.id == "hommat")
 	if hommat and lista[0] and int(lista[1]) < int(lista[2]):
-		return "Santun pihahommat %d / %d" % [lista[1], lista[2]]
-	for st: Dictionary in avoimet:
-		if st.id == "hommat":
-			continue
-		var h: String = st.get("hint", "")
-		if "|" in h and not heard.has(st.id) and TAVOITE_PUHU.has(h.get_slice("|", 0)):
-			return TAVOITE_PUHU[h.get_slice("|", 0)]
-		return TAVOITE.get(st.id, st.text)
+		return "hommat"
+	var st := _valitse(avoimet.filter(func(v: Dictionary) -> bool: return v.id != "hommat"), klo)
+	if not st.is_empty():
+		return _avain(st)
 	if hommat:
-		return TAVOITE.yo  # päivän lista on tehty (tai lappu tulee vasta aamulla)
-	if tarina.naytos == 1 and mopo_avaimet_ehto(firsts, flag) == "ok":
-		return "Kysy Santulta mopon avaimia"
-	return ""
+		return "yo"  # päivän lista on tehty (tai lappu tulee vasta aamulla)
+	return "avaimet" if tarina.naytos == 1 and mopo_avaimet_ehto(firsts, flag) == "ok" else ""
+
+
+## Tavoiterivin teksti. Kun paikka on kiinni, perässä on aukeamisaika: "Käy aseman laiturilla (klo 18)".
+func tavoite(firsts: Array, flag: Callable, lista: Array = [false, 0, 0], klo := -1.0) -> String:
+	var v := tavoite_vaihe(firsts, flag, lista, klo)
+	match v:
+		"":
+			return ""
+		"hommat":
+			return "Santun pihahommat %d / %d" % [lista[1], lista[2]]
+		"avaimet":
+			return "Kysy Santulta mopon avaimia"
+	var t: String = TAVOITE_PUHU[v.trim_prefix("puhu:")] if v.begins_with("puhu:") else TAVOITE.get(v, "")
+	var a: Vector2 = AUKI.get(v, Vector2.ZERO)
+	if klo >= 0.0 and a != Vector2.ZERO and not v in ILMAN_KELLOA and fposmod(klo - a.x, 1440.0) >= fposmod(a.y - a.x, 1440.0):
+		t += " (klo %d)" % int(a.x / 60.0)
+	return t
 
 
 ## Vihjeen kuuleminen keskustelussa: palauttaa repliikin, jos puhujalla on avoimen vaiheen vihje.

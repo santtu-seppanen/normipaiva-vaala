@@ -129,7 +129,7 @@ func run() -> void:
 	await _odota(2.0)
 	_hiljaisuus()
 	await _mittaa("neittava")
-	_ok(main._compass.has_cache and main._compass.has_viina, "kompassissa Siitari ja viinakätkö yhtä aikaa")
+	_ok(not main._compass.lahin_tavoite().is_empty() and main._compass.has_viina, "kompassissa tavoite ja viinakätkö yhtä aikaa")
 	mt.vaala_viimeistele()
 	mt.mopo.position = mt.vaala.station_board
 	mt.set_world("vaala")

@@ -961,7 +961,8 @@ jälkeen monta kertaa.
 pakollinen vaihe tarvitsee tekstin `quests.gd TAVOITE`:een. Kuvat `_arki` ja `_vapaa`. Rivit `TR`. `--scene=viinakatkot`:
 Rosvon ja tynnyrisaunan metsän viinakätköt (paikka, metsä, kompassi ja avaus), kuva jokaisesta. `--scene=ruudun_teksti`
 (`tools/testit/ruudun_teksti.gd`): HUD:n näkyvän tekstin merkit, rivit ja osuus ruudusta pihalla, mopolla ja ideaviestissä, rivit `RT`
-([tarinan-ohjaus.md](tarinan-ohjaus.md)). Listaa, hermoja ja häätöä näytöksessä
+([tarinan-ohjaus.md](tarinan-ohjaus.md)). `--scene=tavoitteen_merkki` (`tools/testit/tavoitteen_merkki.gd`): jokaisen vaiheen paikka kolmella
+kartalla, tavoite kellon mukaan ja merkki kompassissa, tutkassa ja paperikartalla, rivit `TM`. Listaa, hermoja ja häätöä näytöksessä
 2 kokeilevat testit luetellaan `main.gd TESTIT_HOMMALISTA`:ssa.
 `--scene=tarina_vaala` (`tools/testit/tarina_vaala.gd`, #169, logiikka): luku 4 Vaala uudesta pelistä. Näytöksessä 1 luku ei
 näy eikä työkkäri anna korttia; näytöksessä 2 vaiheet näkyvät Siitarin jälkeen kerralla, työkkärin ensimmäinen jonotus antaa

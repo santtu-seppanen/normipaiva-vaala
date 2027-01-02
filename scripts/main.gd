@@ -9311,7 +9311,7 @@ func _vinkki_keys() -> void:
 			or _paper.visible or _inventory.visible or not state in NIGHT_STATES or CamCtl.typing:
 		return
 	var ohita := ["hommat"] if hommat != null and hommat.active and hommat.all_done() else []
-	_show_message("Vinkki: " + Settings.key_hint(quests.seuraava_vinkki(tilat.firsts, quest_flag, ohita)), 7.0)
+	_show_message("Vinkki: " + Settings.key_hint(quests.seuraava_vinkki(tilat.firsts, quest_flag, ohita, clock_min)), 7.0)
 
 
 ## Valintapyörän (valintapyora.gd) saa auki, kun hahmo on vapaana jalan tai ajossa: samat ehdot kuin Walkmanilla ja puhelimella,
@@ -15527,7 +15527,7 @@ func _vaala_logic() -> void:
 	# V-320: auto, pöytä ja Toivo vain punnitusaikana (kesken kaupan Toivo ei katoa, vaikka kello menee yli).
 	mopo_trip.vaala.set_marjaostaja(_between(clock_min, OSTAJA_AUKI) or (_talk_box.is_open() and _talk_who == "marjaostaja"))
 	_pontikka_sell_logic()
-	_mopo_label.text = mopo_trip.status
+	_mopo_label.text = _mopon_rivi()
 	var tg: Vector3 = mopo_trip.target_global()
 	_compass.has_cache = true
 	_compass.cache = Vector2(tg.x, tg.z)
@@ -15542,13 +15542,19 @@ func _vaala_logic() -> void:
 	_lehtinen_logic()
 
 
+## Mopon tilarivi. Matka Siitariin tai Paapeliin jää pois, kun tarinan tavoite on muualla: sen matka on kompassissa.
+func _mopon_rivi() -> String:
+	var t: String = mopo_trip.status
+	return t if _tav_merkit.is_empty() or _tav_vaihe == "siitari" else t.get_slice(" · ", 0)
+
+
 ## Neittävän kartta ennen ensimmäistä Vaalan-matkaa (Vaalan kartta on vielä rakentamatta): ovien vihjeet, mopolta nousu,
 ## kompassi rajalle ja ne osat, jotka toimivat ilman Vaalaa (osa.gd neittavalla).
 func _neittava_logic() -> void:
 	if mopo_trip.alue != "neittava":
 		return
 	_hint.text = mopo_trip.hint
-	_mopo_label.text = mopo_trip.status
+	_mopo_label.text = _mopon_rivi()
 	if mopo_trip.target == "siitari":
 		var tg: Vector3 = mopo_trip.target_global()
 		_compass.has_cache = true
@@ -22986,8 +22992,32 @@ func _tavoite() -> String:
 	var rivit: Array = arki.tavoite_rivit()
 	if not rivit.is_empty():
 		return rivit[0]
-	var t: String = quests.tavoite(tilat.firsts, quest_flag, [hommat.active and not hommat.vapaa, hommat.done.size(), hommat.tasks.size()])
+	var t: String = quests.tavoite(tilat.firsts, quest_flag, _hommalista(), clock_min)
 	return "Tavoite: " + t if t != "" else ""
+
+
+func _hommalista() -> Array:
+	return [hommat.active and not hommat.vapaa, hommat.done.size(), hommat.tasks.size()]
+
+
+## Tavoitteen paikat (tavoite_paikka.gd) kompassiin, tutkaan ja paperikarttaan puolen sekunnin välein.
+const TavoitePaikka := preload("res://scripts/tavoite_paikka.gd")
+var _tav_vaihe := ""  # quests.gd tavoite_vaihe
+var _tav_merkit: Array = []  # kartan kehyksessä, jolla pelaaja on
+var _tav_merkki_ms := 0
+
+
+func _tavoite_merkit() -> void:
+	var nyt := Time.get_ticks_msec()
+	if nyt < _tav_merkki_ms:
+		return
+	_tav_merkki_ms = nyt + 500
+	_tav_vaihe = quests.tavoite_vaihe(tilat.firsts, quest_flag, _hommalista(), clock_min)
+	var kartta: String = _paper._map_now()
+	if kartta == "" and state == "ulkona":
+		kartta = "neittava"  # ensimmäisenä iltana mopomatkaa (mopo_trip) ei ole vielä
+	_tav_merkit = TavoitePaikka.hae(self, _tav_vaihe, kartta)
+	_compass.tavoitteet = _tav_merkit
 
 
 ## Lähin löytämätön viinakätkö kompassiin Neittävällä, myös mopolla ja järviseudulla, jossa kompassin varsinainen merkki on
@@ -23045,6 +23075,7 @@ func _paivakirja_uutta() -> void:
 func _update_hud() -> void:
 	_avoid_note()
 	_viina_kompassiin()
+	_tavoite_merkit()
 	# Rahat, kauppalista, tavarat, jemmat ja mittarit ovat repussa (R): päänäkymässä vain matkan tiedot.
 	# Mökillä pääpelin tehtävät eivät näy.
 	var at_mokki := _at_mokki()
@@ -23114,10 +23145,10 @@ func _update_hud() -> void:
 		# Kotipaikalla piilossa oleva mopo ei kartalle; toisen kartan parkkimopo (V-03) reunalle myös mökin tilassa.
 		_minimap.vaala_mopo = mopo_trip.mopo if _in_vaala or mopo_trip.mopo.visible or mopo_trip.mopo_toisella else null
 	_minimap.mokki_forage = _kartan_marjat()
-	# Kajaanissa ja varuskunnassa kompassi näkyy vain, kun paperikartalle on merkitty oma kohde (paper_map.gd _click).
+	# Kajaanissa ja varuskunnassa kompassi näkyy, kun tarinan tavoitteella on paikka tai paperikartalla on oma kohde.
 	_compass.only_target = state == "in_kajaani" or (state == "in_retki" and _retki_id == "varuskunta")
 	var veneessa: bool = state == "minigame" and is_instance_valid(_muskelivene) and _compass.player == _muskelivene.get_child(0)
-	_compass.visible = state == "ulkona" or veneessa or (_compass.only_target and _paper.target_world() != null)
+	_compass.visible = state == "ulkona" or veneessa or (_compass.only_target and (_paper.target_world() != null or not _tav_merkit.is_empty()))
 
 	var status: Array[String] = []
 	if state == "ulkona":
@@ -23866,7 +23897,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "ruudun_teksti", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "pihapinta_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "tarina_ruutu"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "ruudun_teksti", "tavoitteen_merkki", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "pihapinta_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "tarina_ruutu"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -24078,7 +24109,7 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_ruutu", "viinakatkot", "helena_hetket", "ruudun_teksti":
+		"tarina_ruutu", "viinakatkot", "helena_hetket", "ruudun_teksti", "tavoitteen_merkki":
 			# Ruudun tavoiterivi ja vapaat pihahommat (tarina_ruutu.gd); Rosvon ja tynnyrisaunan viinakätköt (viinakatkot.gd).
 			var saved_tr := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var trt: Node = load("res://tools/testit/%s.gd" % scene).new()

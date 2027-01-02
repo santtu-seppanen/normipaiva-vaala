@@ -2701,3 +2701,37 @@ func _eat() -> void:
 		txt += " Isäntä kantoi saunakaljat (%d) eteisestä: \"Ne on ansaittu.\"" % n
 	message.emit(txt, 6.0)
 	pirtissa.emit(rivi)
+
+
+# --- Tavoitteen merkki -----------------------------------------------------------------------------------------------
+
+## Mistä talkootyö jatkuu (tavoite_paikka.gd, paikallinen): traktori, työn kone, pelto, paali, lato tai Raija.
+func tavoite_paikka(tyo: String) -> Vector3:
+	var isannan: Vector3 = site.isanta[0]
+	if not built or (tyo == "paalikauppa" and tila.order_left <= 0):
+		return isannan
+	if not traktori.driven:
+		return traktori.position
+	if tyo in ["latoon", "paalikauppa"]:
+		if traktori.bale != null:
+			return site.lato[0] if tyo == "latoon" else site.naapuri.drop
+		if tyo == "paalikauppa":
+			return site.lato[0]
+		var ulkona := tila.bales.filter(func(b: Dictionary) -> bool: return not b.lato and not b.get("sold", false))
+		return _lahin(ulkona.map(func(b: Dictionary) -> Vector3: return b.pos), isannan)
+	for id: String in Koneet.IMPLEMENTS:
+		if Koneet.IMPLEMENTS[id].work == tyo and tila.hitched != id and koneet.has(id):
+			return (koneet[id].root as Node3D).position
+	var auki := pellot.filter(func(pe: Pelto) -> bool: return _next_job(pe).get("id", "") == tyo)
+	return _lahin(auki.map(func(pe: Pelto) -> Vector3: return Vector3(pe.center.x, 0, pe.center.y)), isannan)
+
+
+func _lahin(paikat: Array, varalla: Vector3) -> Vector3:
+	var out := varalla
+	var pd := INF
+	for p: Vector3 in paikat:
+		var d := Vector2(p.x - traktori.position.x, p.z - traktori.position.z).length()
+		if d < pd:
+			pd = d
+			out = p
+	return out

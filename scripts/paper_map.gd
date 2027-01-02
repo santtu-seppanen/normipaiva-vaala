@@ -11,6 +11,7 @@ extends Control
 
 const LavanTalo := preload("res://scripts/oulujarven_lava.gd")
 const Mokki := preload("res://scripts/mokki.gd")
+const TavoitePaikka := preload("res://scripts/tavoite_paikka.gd")
 const Kolmio := preload("res://scripts/kolmiomittaus.gd")
 const RetkiVK := preload("res://scripts/retki_varuskunta.gd")
 
@@ -566,9 +567,9 @@ func _legend_vaala(p: Vector2) -> float:
 		pois = (LEGEND_POIS.neittava as Array).slice(0, 6) + (LEGEND_POIS.vaala as Array).slice(0, 10)  # ei toista karttaa
 	else:
 		pois = LEGEND_POIS.get(_v_alue, LEGEND_POIS.vaala)
-	var items: Array = pois + [["you", "Olet tässä"]] + LEGEND_LINES
+	var items: Array = pois + [["tavoite", "Tavoite"], ["you", "Olet tässä"]] + LEGEND_LINES
 	# Kohteet allekkain, viivat ja alueet kahteen palstaan.
-	var first_area := pois.size() + 1
+	var first_area := pois.size() + 2
 	var last_y := p.y
 	for i in items.size():
 		var row := i if i < first_area else first_area + (i - first_area) / 2
@@ -618,6 +619,8 @@ func _legend_vaala(p: Vector2) -> float:
 				var col_l := Color(0.6, 0.08, 0.05)
 				draw_line(sym - Vector2(10, 0), sym + Vector2(4, 0), col_l, 3.0)
 				draw_colored_polygon(PackedVector2Array([sym + Vector2(12, 0), sym + Vector2(3, -6), sym + Vector2(3, 6)]), col_l)
+			"tavoite":
+				_tavoite_icon_on(self, sym, 0.55)
 			"you":
 				_you_icon(sym, 0.0)
 			_:
@@ -1495,6 +1498,9 @@ func _draw_vaala_map() -> void:
 	if not _osm_area() and mokki != null and not _vaala_trip() and mokki.mopo_parked != null and mokki.mopo_parked.visible:
 		var lp: Vector3 = mokki.to_local(mokki.mopo_parked.global_position)
 		_mopo_icon_on(v, _pxl(Vector2(lp.x, lp.z)))
+	if game != null:
+		for p: Vector2 in TavoitePaikka.hae(game, game._tav_vaihe, _v_alue):  # tarinan tavoite (sama "!" kompassissa ja tutkassa)
+			_tavoite_icon_on(v, _vpx(p))
 	if has_target and target_map == _v_alue:
 		_target_icon_on(v, _vpx(target))
 	if not me.is_empty():
@@ -2090,6 +2096,14 @@ func _laavu_icon_on(ci: CanvasItem, p: Vector2) -> void:
 ## Paikat, jotka kuka tahansa vaalalainen tietää; Sepon varasto ja rossirata vasta kun niistä kuulee (main.gd
 ## HEARD_PLACES). Salaiset ja syrjäiset löytyvät kuulemalla tehtävinä (lyijykynämerkinnät, _pencil_ring_on).
 ## Naapurit kartalla: [paikka (karttapikseli), nimi, tapaamisen merkintä (main.gd _talk_open)].
+
+
+func _tavoite_icon_on(ci: CanvasItem, p: Vector2, k := 1.0) -> void:
+	ci.draw_circle(p, 13.0 * k, INK)
+	ci.draw_circle(p, 11.5 * k, Color.WHITE)
+	ci.draw_circle(p, 10.0 * k, Color(1.0, 0.55, 0.12))
+	ci.draw_rect(Rect2(p + Vector2(-1.5, -6.5) * k, Vector2(3.0, 8.0) * k), Color.BLACK)
+	ci.draw_rect(Rect2(p + Vector2(-1.5, 3.5) * k, Vector2(3.0, 3.0) * k), Color.BLACK)
 
 
 func _target_icon_on(ci: CanvasItem, p: Vector2) -> void:

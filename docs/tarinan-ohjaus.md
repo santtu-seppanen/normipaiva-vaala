@@ -1,6 +1,8 @@
 # Tarinan ohjaus: tietääkö pelaaja, mitä seuraavaksi?
 
-Analyysi 2.1.2027 koodista ja testiajoista, ei pelaajatesteistä. Tarina itse: [tarinarunko.md](tarinarunko.md).
+Analyysi 2.1.2027 koodista ja testiajoista, ei pelaajatesteistä. Tarina itse: [tarinarunko.md](tarinarunko.md). Taulukko ja
+heikkoudet kuvaavat tilannetta ennen muutoksia; paikka ja kellonaika on sen jälkeen korjattu (Tavoitteen merkki ja Tavoite kellon
+mukaan).
 
 ## Tarinan rakenne
 
@@ -30,8 +32,34 @@ harmaat valinnat tehdään teoilla eikä valikosta, ja seitsemän loppua seuraa 
 ## Onko aina selvää, mihin seuraavaksi?
 
 **Mitä: kyllä.** Jokaisella pakollisella vaiheella on tavoite ja vinkki (testit `tarina_ruutu`, `vinkki`).
-**Missä ja milloin: ei aina.** Ensimmäinen ilta ja hommapäivät ovat selviä. Luvusta 2 alkaen kartta ei näytä kohdetta (merkki on 7
-vaiheella 42:sta), ja lukujen 4–7 vinkki ei kertonut aikaa eikä aina paikkaa. Vinkeissä ne nyt ovat (`quests.gd NEUVOT`).
+**Missä ja milloin: ei ollut, nyt on.** Ensimmäinen ilta ja hommapäivät olivat selviä, mutta luvusta 2 alkaen kartta ei näyttänyt
+kohdetta (merkki oli 7 vaiheella 42:sta), ja tavoite saattoi olla kiinni.
+
+### Tavoitteen merkki
+
+Oranssi "!" näyttää saman paikan kompassissa (suunta ja matka), tutkassa ja paperikartalla (`tavoite_paikka.gd`). Paikka on 40
+vaiheella 42:sta; rahan keruulla ja lopun aamulla sitä ei ole.
+
+- Merkki on aina **seuraava askel**: mökin pihalla ensin mopo, mopolla kunnan raja, Vaalassa ovi, ja Kajaaniin Vaalan asema.
+- Kaisualla se kulkee työn mukana: traktori, työn kone, pelto, paali ja lato (`kaisua.gd tavoite_paikka`).
+- Helenan kanssa: laituri, K-Market kylmien ajan, Uitto; Siitarista lavalle tai Paapeliin, kun Helena on kyydissä.
+- Kun tiet ovat pelaajan valinta (Kajaanin toimeentulo), jokaisella tunnetulla tiellä on oma merkkinsä ja kompassi näyttää lähimmän.
+- Merkin aikana kompassista jää pois mopomatkan vinoneliö ja mopon tilariviltä matka Siitariin, jos tavoite on muualla.
+- Kajaanissa kompassi on nyt näkyvissä, kun tavoitteella on paikka (ennen vain oman kohteen kanssa).
+
+### Tavoite kellon mukaan
+
+Kun monta vaihetta on auki, tavoite ja vinkki kertovat sen, jonka voi tehdä nyt (`quests.gd AUKI`, `_valitse`): ensin lyhimmän
+aikaa auki oleva, sitten ne, jotka voi tehdä milloin vain. Tavoite vaihtuu tuntia ennen aukeamista, jotta matkalle jää aika. Jos
+paikka on vielä kiinni, perässä on kellonaika: "Käy Vaalan aseman laiturilla (klo 18)". Luvussa 4:
+
+| Kello | Tavoite |
+|---|---|
+| 7–15.30 | työkkärin jono |
+| 15.30–17 | turnajaiset (auki 12–22) |
+| 17–20.30 | aseman laituri (auki 18–21) |
+| 20.30–0.30 | lava (auki 20–01) |
+| yöllä | kiihdytys ja Talbot, jotka voi tehdä milloin vain |
 
 ## Ruudun tekstit
 
@@ -39,7 +67,7 @@ Periaate: ruudulla on vain se, mikä on juuri muuttunut. Muun saa kysymällä (v
 
 - **Tavoiterivi** (`main.gd _tavoite_nyt`): 12 s, kun tavoite vaihtuu, 6 s ulos tultaessa ja kartan sulkeuduttua ja uudelleen, jos
   sama tavoite on ollut auki viisi minuuttia. Ensimmäisenä iltana koko ajan.
-- **Viinakätkön rivi** poistettu: suunta ja matka ovat kompassissa pullon kuvana, nyt myös mopolla Neittävällä Siitarin merkin
+- **Viinakätkön rivi** poistettu: suunta ja matka ovat kompassissa pullon kuvana, nyt myös mopolla Neittävällä tavoitteen
   rinnalla (`compass.gd viina`).
 - **"Päiväkirjaan (O) tuli uutta"** on vihkon kuva kellon vieressä (`vihko_hud.gd`). Se häviää, kun päiväkirjan avaa.
   Sivutehtävän ideasta jää ruudulle vain ajatus, otsikko on päiväkirjassa.
@@ -62,13 +90,10 @@ Mitattu testillä `ruudun_teksti` (1280 × 720, HUD:n näkyvät Labelit; piirret
 
 Tärkein ensin.
 
-1. **Tavoitteen merkki kompassiin ja tutkaan kaikille vaiheille.** Ensimmäisen illan "!" jatkuu koko tarinan. Paperikartan `ohjaa`
-   osaa jo ohjata rajan yli Vaalaan. Vaatii paikan 35 vaiheelle.
-2. **Tavoite kellon mukaan.** Useasta avoimesta vaiheesta valitaan se, jonka voi tehdä nyt: aamulla työkkäri, illalla asema ja lava.
-3. **Luku 4 kahteen osaan:** ensin lava, työkkäri ja asema, sitten kiihdytys, Talbot ja turnajaiset, joista riittää kaksi.
-4. **Santtu soittaa tai huikkaa,** kun tarina on seissyt pelipäivän. Kertoo samalla syyn ("Kajaanissa ois töitä, jos ois kämppä").
-5. **Santun lappu kartan reunaan:** sama tavoite käsin kirjoitettuna, kun paperikartan avaa.
-6. **Maailma näyttää tien:** savu laavulta, lavan valot ja musiikki illalla, Talbotin pauke, Helena laukun kanssa.
-7. **Kellon herätys:** rannekello piippaa, kun aukioloon sidottu tavoite aukeaa.
-8. **Tilanne päiväkirjan etusivulle:** yksi aukeama, jossa on päämäärä, seuraava askel ja Santun, Helenan ja Roivaisen suhtautuminen
+1. **Luku 4 kahteen osaan:** ensin lava, työkkäri ja asema, sitten kiihdytys, Talbot ja turnajaiset, joista riittää kaksi.
+2. **Santtu soittaa tai huikkaa,** kun tarina on seissyt pelipäivän. Kertoo samalla syyn ("Kajaanissa ois töitä, jos ois kämppä").
+3. **Santun lappu kartan reunaan:** sama tavoite käsin kirjoitettuna, kun paperikartan avaa.
+4. **Maailma näyttää tien:** savu laavulta, lavan valot ja musiikki illalla, Talbotin pauke, Helena laukun kanssa.
+5. **Kellon herätys:** rannekello piippaa, kun aukioloon sidottu tavoite aukeaa.
+6. **Tilanne päiväkirjan etusivulle:** yksi aukeama, jossa on päämäärä, seuraava askel ja Santun, Helenan ja Roivaisen suhtautuminen
    sanoin. Korjaa loppujen yllättävyyden.

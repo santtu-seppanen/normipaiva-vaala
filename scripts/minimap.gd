@@ -3,6 +3,7 @@ extends Control
 ## Tiet, metsät, pellot, vesistöt, tavoite ja laavu. Kaukana olevat merkit näytetään reunalla.
 
 const Mokki := preload("res://scripts/mokki.gd")
+const TAVOITE_COL := Color(1.0, 0.55, 0.12)  # tarinan tavoite "!" (arki.gd MERKKI)
 
 const SIZE_PX := 210.0
 const RANGE := 320.0  # metriä keskeltä reunaan
@@ -153,6 +154,9 @@ func _draw_city() -> void:
 		_marker(to_px.call(city.platform_board), Color(0.3, 0.6, 1.0), "J")
 	if city.spots.has("taneli"):
 		_marker(to_px.call(city.spots.taneli[0]), Color(1.0, 0.8, 0.2), "T")
+	if game != null:
+		for q: Vector2 in game._tav_merkit:
+			_tavoite_merkki(to_px.call(Vector3(q.x, 0, q.y)), TAVOITE_COL, "!")
 	_kuvausreitti(func(q: Vector2) -> Vector2: return (q - Vector2(lp.x, lp.z)) * k + _center)
 	var fwd3 := -player.global_transform.basis.z
 	var f := Vector2(fwd3.x, fwd3.z).normalized()
@@ -234,6 +238,9 @@ func _draw_vaala() -> void:
 			for am in game.arki.merkit():
 				var a3: Vector3 = am[0]
 				tavoitteet.append([Mokki.to_map2(Vector2(a3.x, a3.z)), am[1], am[2]])
+	if game != null and tavoitteet.is_empty():
+		for q: Vector2 in game._tav_merkit:  # tarinan tavoite (tavoite_paikka.gd)
+			tavoitteet.append([q, TAVOITE_COL, "!"])
 		for f in mokki_forage:
 			if not f.taken:
 				var fp: Vector2 = vl.call(Mokki.to_map2(f.local))
@@ -243,9 +250,7 @@ func _draw_vaala() -> void:
 		_marker(_clamp_edge(vl.call(m[0])), m[1], m[2])
 	# Tavoitteet (ensimmäisen illan "!" ja hommien H) erottuvat mökin pihan tiheistä merkeistä: muiden päällä ja reunalla.
 	for m in tavoitteet:
-		var tp: Vector2 = _clamp_edge(vl.call(m[0]))
-		draw_circle(tp, 9.0, Color.WHITE)
-		_marker(tp, m[1], m[2])
+		_tavoite_merkki(vl.call(m[0]), m[1], m[2])
 	if game != null:
 		for m in game.cache_markers():
 			if m[0] == "vaala" and alue != "neittava":
@@ -413,6 +418,12 @@ func _cache_icon(p: Vector2) -> void:
 	draw_circle(p, 7.5, Color(0.1, 0.1, 0.1))
 	draw_circle(p, 6.0, Color(1.0, 0.82, 0.15))
 	draw_string(ThemeDB.fallback_font, p + Vector2(-ThemeDB.fallback_font.get_string_size("mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x / 2.0, 3.5), "mk", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.BLACK)
+
+
+func _tavoite_merkki(p: Vector2, col: Color, txt: String) -> void:
+	p = _clamp_edge(p)
+	draw_circle(p, 9.0, Color.WHITE)
+	_marker(p, col, txt)
 
 
 func _marker(p: Vector2, col: Color, txt: String) -> void:
