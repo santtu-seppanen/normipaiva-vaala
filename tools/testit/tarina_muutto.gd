@@ -343,6 +343,9 @@ func _jatko(n: int, etuliite: String) -> void:
 				# Sängyllä päivä vaihtuu, ja aamu alkaa kämpästä (ei Valjuksesta eikä Vaalasta).
 				var d0: int = main.day
 				main._on_talo_acted("sanky")
+				if main._item_menu.is_open() and main._menu_mode == "helena_yo":
+					main._item_menu.visible = false
+					main._item_menu.chosen.emit("nuku")  # Helena kotona: sänky kysyy ensin
 				var t0 := Time.get_ticks_msec()
 				while (main.day == d0 or main.state != "in_talo" or main.cutscene.busy) and Time.get_ticks_msec() - t0 < 90000:
 					await get_tree().process_frame

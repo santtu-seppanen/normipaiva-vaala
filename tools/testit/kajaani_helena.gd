@@ -263,7 +263,12 @@ func run() -> void:
 	await _frames(4)
 	_ok(_t().lippu("helena_visa") and is_equal_approx(_t().arvo("helena"), m0 + Helena.H_VISA_HUONO),
 		"visa yhdessä 1/3: helena_visa ja mittari %+.0f" % (_t().arvo("helena") - m0))
-	var kupla: String = ti._bubbles[ti.helena].text
+	# Lähekkäiset kuplat vuorottelevat (bubble.gd): repliikki voi odottaa naapurin repliikin loppuun.
+	var kupla := ""
+	var raja := Time.get_ticks_msec() + 6000
+	while kupla != Helena.VISA_HUONO and Time.get_ticks_msec() < raja:
+		await _frames(1)
+		kupla = ti._bubbles[ti.helena].text
 	_ok(kupla == Helena.VISA_HUONO, "Helenan repliikki visan jälkeen ('%s')" % kupla)
 	await _frames(30)
 	await _snap("taneli_visa")

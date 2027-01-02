@@ -36,6 +36,8 @@ static func views(cam: Camera3D, out: String, prefix: String, center: Vector3, s
 		for i in 3:
 			await cam.get_tree().process_frame
 		imgs.append(await Ruutu.otos(cam))
+	if imgs[0] == null:
+		return  # --headless: ruutukuvaa ei ole
 	var w: int = imgs[0].get_width() / 2
 	var h: int = imgs[0].get_height() / 2
 	var sheet := Image.create(w * 3, h * 2, false, imgs[0].get_format())
