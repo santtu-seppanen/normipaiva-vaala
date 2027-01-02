@@ -283,7 +283,7 @@ func duetto_ohi(score: float) -> String:
 	var eka: bool = not t.lippu("helena_duetto")
 	t.aseta_lippu("helena_duetto")
 	if eka:
-		t.muuta("helena", H_DUETTO if score >= DUETTO_HYVA else H_DUETTO_YRITYS)
+		t.muuta("helena", H_DUETTO if score >= DUETTO_HYVA else H_DUETTO_YRITYS, "laulettiin yhessä")
 	game._save_game()
 	return DUETTO_HYVA_T if score >= DUETTO_HYVA else DUETTO_HUONO_T
 
@@ -741,7 +741,7 @@ func valssi_ohi(score: float) -> String:
 		return VALSSI_EI_T
 	if not _t().lippu("helena_valssi"):
 		_t().aseta_lippu("helena_valssi")
-		_t().muuta("helena", H_VALSSI)
+		_t().muuta("helena", H_VALSSI, "valssi lavalla")
 	game._save_game()
 	return VALSSI_T
 
@@ -755,7 +755,7 @@ func kamppa_vierailu(k: String) -> String:
 		vierailu_day = game.day
 		var d: float = {"kiertotie": H_VIERAILU, "asema": -H_VIERAILU}.get(k, 0.0)
 		if d != 0.0:
-			_t().muuta("helena", d)
+			_t().muuta("helena", d, "viihty mun kämpällä" if d > 0.0 else "ei tykänny kämpästä")
 		_t().aseta_lippu("helena_kamppa")
 		game._save_game()
 	return str(VIERAILU.get(k, VIERAILU.gasthaus))
@@ -767,8 +767,8 @@ func paapeli_ohi() -> String:
 	lahti_day = game.day
 	if not _t().lippu("helena_paapeli"):
 		_t().aseta_lippu("helena_paapeli")
-		_t().muuta("helena", H_PAAPELI)
-		_t().muuta("luottamus", 5.0)
+		_t().muuta("helena", H_PAAPELI, "Santtu tapas Helenan")
+		_t().muuta("luottamus", 5.0, "toin Helenan kahville")
 	game._save_game()
 	return PAAPELI_SANTTU
 
@@ -969,7 +969,7 @@ func sauna_ohi() -> void:
 	game.tilat.first("helena_sauna", 0.4)
 	if not _t().lippu("helena_laituri"):  # luku 5 vaihe 1
 		_t().aseta_lippu("helena_laituri")
-		_t().muuta("helena", H_LAITURI)
+		_t().muuta("helena", H_LAITURI, "kyyti laiturilta saunalle")
 	game._queue_message("Helena jäi Uiton laiturille kuivattelemaan: \"Kiitti kyydistä, komistus. Kaveri saa nyt ootella.\"", 4.5)
 
 
@@ -1027,7 +1027,7 @@ func _huumetie(laji := "myynti") -> void:
 	if kajaanissa():
 		if kaj_huume_day != game.day:
 			kaj_huume_day = game.day
-			_t().muuta("helena", H_HUUME_KAJ)
+			_t().muuta("helena", H_HUUME_KAJ, "haisin apteekille")
 			huume_kertomatta = laji
 			game._save_game()
 		return
@@ -1036,7 +1036,7 @@ func _huumetie(laji := "myynti") -> void:
 	varoitukset += 1
 	if varoitukset == 1:
 		varoitus_kertomatta = true
-		_t().muuta("helena", H_VAROITUS)
+		_t().muuta("helena", H_VAROITUS, "kuuli, mitä myyn")
 	else:
 		lahtenyt = true
 		varoitus_kertomatta = false
@@ -1090,7 +1090,7 @@ func aamu(_at_m: bool) -> String:
 		linna_day = -1
 		linna_klo = -1
 		linna_ootti = true
-		_t().muuta("helena", H_RIKOTTU)
+		_t().muuta("helena", H_RIKOTTU, "ootti linnalla turhaan")
 	kutsu = ""
 	if kyydissa:
 		kyydissa = false
@@ -1251,7 +1251,7 @@ func _visa_ohi(oikein: int) -> void:
 	var line := VISA_HYVA if oikein >= 2 else VISA_HUONO
 	if eka:
 		t.aseta_lippu("helena_visa")
-		t.muuta("helena", H_VISA if oikein >= 2 else H_VISA_HUONO)
+		t.muuta("helena", H_VISA if oikein >= 2 else H_VISA_HUONO, "pubivisa yhessä")
 		game.tilat.first("helena_visa", 0.3)
 		game._save_game()
 	if game.taneli_int != null and game.taneli_int.helena != null:
@@ -1274,7 +1274,7 @@ func _runo_ohi(ok: bool, quit: bool) -> void:
 	var line := RUNO_HYVA if ok else RUNO_HUONO
 	if not t.lippu("helena_runo"):
 		t.aseta_lippu("helena_runo")
-		t.muuta("helena", H_RUNO if ok else H_RUNO_HUONO)
+		t.muuta("helena", H_RUNO if ok else H_RUNO_HUONO, "lausuin runon")
 		game.tilat.first("helena_runo", 0.3)
 		game._save_game()
 	game._queue_message("Helena taputtaa yleisössä: \"%s\"" % line, 5.0)
@@ -1420,7 +1420,7 @@ func _linna_ohi() -> void:
 	var t = _t()
 	if not t.lippu("helena_ilmoitus"):
 		t.aseta_lippu("helena_ilmoitus")
-		t.muuta("helena", H_ILMOITUS)
+		t.muuta("helena", H_ILMOITUS, "ilta linnan raunioilla")
 	if game.tilat.first("helena_linna", 0.5):
 		game.tilat.add("moraali", 0.2)
 	game._save_game()

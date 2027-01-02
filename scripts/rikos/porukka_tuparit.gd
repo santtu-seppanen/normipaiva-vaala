@@ -441,7 +441,7 @@ func _seuraus(n: int) -> String:
 			var h: float = minf(game.money, LISAHENKILO * n)
 			game.money -= h
 			return "Emäntä laskutti lisähenkilöistä %s mk." % game._eur(h)
-	_t().muuta("kuumuus", KUUMUUS * n)
+	_t().muuta("kuumuus", KUUMUUS * n, "tuparit kuulu torille asti")
 	return "Roivainen kävi ovella %d kertaa (kuumuus +%d)." % [n, roundi(KUUMUUS * n)]
 
 

@@ -160,7 +160,7 @@ func choose(id: String) -> bool:
 			vahvistin = false
 			osat += 1
 			game.ansio(OSAT_PALKKA, "harmaa")
-			game._rikos_event("kuumuus", {"d": KUUMUUS_OSAT})
+			game._rikos_event("kuumuus", {"d": KUUMUUS_OSAT, "syy": "osia pilluralli-pojille"})
 			var eka: bool = not _t().lippu("pilluralli_osat")
 			_t().aseta_lippu("pilluralli_osat")
 			game.tilat.first("koju_osat", 0.2)
@@ -176,7 +176,7 @@ func choose(id: String) -> bool:
 			game._talk_box.close()
 			_paluu()
 		"koju_radio_kiella":
-			game._rikos_event("kuumuus", {"d": KUUMUUS_KIELTO})
+			game._rikos_event("kuumuus", {"d": KUUMUUS_KIELTO, "syy": "asiakas tunnisti tavaransa"})
 			_vaihe = "ratkaistu"
 			game._talk_box.reply(MUTINA, [game._opt("koju_jatka", "Jatka")], KIELTO + " Kuumuus nousi.")
 			_asiakas_lahtee(false)
@@ -207,7 +207,7 @@ func aloita() -> void:
 	var palkka := PALKKA_OMA if oma_poyta() else PALKKA
 	game._advance_clock(KESTO_MIN)
 	game.ansio(palkka, "harmaa")
-	game._rikos_event("kuumuus", {"d": KUUMUUS_PAIVA})
+	game._rikos_event("kuumuus", {"d": KUUMUUS_PAIVA, "syy": "päivä serkun kojulla"})
 	game.tilat.first("koju_paiva", 0.2)
 	ga.kimmo_poissa = true
 	_sijoita_taakse()

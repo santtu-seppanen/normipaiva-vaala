@@ -172,7 +172,7 @@ func _ratsia_vastaus(excuse: bool) -> void:
 		_pidata_ratsiassa()
 		return
 	var r: Array = game._ratsia_blow(excuse)
-	game._rikos_event("kuumuus", {"d": KUUMUUS_PAASTO})
+	game._rikos_event("kuumuus", {"d": KUUMUUS_PAASTO, "syy": "ratsia paketin kans"})
 	game._talk_box.reply("%s %s" % [r[0], RATSIA_PAASTO], game._talk_options(), "%s Kuumuus +%d." % [r[1], int(KUUMUUS_PAASTO)])
 
 
@@ -186,7 +186,7 @@ func ratsia_kesken() -> bool:
 		_pidata_ratsiassa()
 		return true
 	var r: Array = game._ratsia_blow(false)
-	game._rikos_event("kuumuus", {"d": KUUMUUS_PAASTO})
+	game._rikos_event("kuumuus", {"d": KUUMUUS_PAASTO, "syy": "ratsia paketin kans"})
 	game._show_message("Roivainen: \"%s\" %s Kuumuus +%d." % [r[0], RATSIA_PAASTO, int(KUUMUUS_PAASTO)], 5.0)
 	game._ratsia_release.call_deferred()
 	return true
@@ -236,7 +236,7 @@ func _toimita() -> void:
 	paketti = false
 	keikat += 1
 	game.ansio(PALKKIO, "huume")
-	game._rikos_event("kuumuus", {"d": KUUMUUS_TOIMITUS})
+	game._rikos_event("kuumuus", {"d": KUUMUUS_TOIMITUS, "syy": "vein paketin"})
 	game._rikos_event("kuriiri", {"keikka": keikat})
 	if keikat == 1:
 		_t().aseta_lippu("kuriiri_1")
@@ -347,7 +347,7 @@ func on_event(ev: String, _data: Dictionary) -> void:
 		"ratsia_ohi":
 			if paketti and not ratsia_tehty:
 				ratsia_tehty = true
-				game._rikos_event("kuumuus", {"d": KUUMUUS_OHI})
+				game._rikos_event("kuumuus", {"d": KUUMUUS_OHI, "syy": "ratsia meni läheltä"})
 				game._queue_message("Roivainen ehti nähdä paketin tarakalla. Kuumuus +%d." % int(KUUMUUS_OHI), 3.5, 20.0)
 
 

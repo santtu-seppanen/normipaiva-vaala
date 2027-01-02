@@ -308,7 +308,7 @@ func valitse_akku(mista: String) -> void:
 		game.money -= AKKU_LOYTYNYT
 		akku = "loytynyt"
 		t.aseta_lippu("akku_loytynyt")
-		t.muuta("kuumuus", 5.0)
+		t.muuta("kuumuus", 5.0, "Pertzan löytyny akku")
 		game._show_message("Pertza kaivaa akun takakontista. Kyljessä on raaputettu tarra: \"SAHAN TYÖMAA\". Pertza: \"Älä kysy.\" (%d mk)" %
 			int(AKKU_LOYTYNYT), 5.0)
 	else:

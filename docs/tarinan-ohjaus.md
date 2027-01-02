@@ -1,8 +1,8 @@
 # Tarinan ohjaus: tietääkö pelaaja, mitä seuraavaksi?
 
 Analyysi 2.1.2027 koodista ja testiajoista, ei pelaajatesteistä. Tarina itse: [tarinarunko.md](tarinarunko.md). Taulukko ja
-heikkoudet kuvaavat tilannetta ennen muutoksia; paikka, kellonaika, luvun 4 tulva ja katoava päämäärä on sen jälkeen korjattu
-(Tavoitteen merkki, Tavoite kellon mukaan, Luku 4 kahdessa osassa ja Santtu muistuttaa).
+heikkoudet kuvaavat tilannetta ennen muutoksia. Ne on sen jälkeen korjattu: Tavoitteen merkki, Tavoite kellon mukaan, Luku 4
+kahdessa osassa, Santtu muistuttaa ja Tilanne päiväkirjan etusivulla.
 
 ## Tarinan rakenne
 
@@ -90,6 +90,22 @@ sen tynnyrisaunan kylälle kesäks. Ku se on korjattu, puhutaan mopon avaimista.
   Kun Santtu on itse Vaalassa, hän ei huikkaa pihalla.
 - Ensimmäisenä iltana ja päivän hommista Santtu ei muistuta: ne kertovat ruudun tavoite ja lappu.
 
+### Tilanne päiväkirjan etusivulla
+
+Päiväkirja (O) aukeaa sivulle, josta näkee yhdellä silmäyksellä, missä mennään (`tilanne.gd`, piirto `tilanne_sivu.gd`).
+
+- **Vasen sivu:** piirretty tie Paapelista Vaalan kautta Kajaaniin ja rasti siinä, missä mennään, **mihin oon menossa** (luvun
+  päämäärä ja syy) ja **mitä seuraavaksi** (sama tavoite ja "!" kuin ruudulla ja kartalla). Paikka, johon ei ole päästy, on "?".
+- **Oikea sivu, "Mitä musta aatellaan":** Santtu, Helena, Roivainen ja rahat. Jokaisella on suhtautuminen parilla sanalla, rivi siitä,
+  mikä auttaisi, ja viimeisin syy nuolella ("▲ hommat tuli tehtyä hyvin"). Lukuja ei näytetä. Helena tulee sivulle, kun hänet
+  on tavattu, Roivainen näytöksessä II tai kun poliisi on kiinnostunut, ja rahat ensimmäisestä ansiosta.
+- **Loppu ei yllätä:** sanojen rajat ovat samat kuin loppujen ehdot (`muutto_kajaani.gd valitse`, testi käy yhdistelmät läpi).
+  Näytöksessä III vasemmalla lukee myös "Jos muuttaisin nyt…" ja enne, esimerkiksi "pomo ois uuden kämpän rapussa ennen mua".
+  Lopun nimeä ei kerrota.
+- **Muutoksen huomaa ilman ruututekstiä:** kun jonkun suhtautuminen vaihtuu, vihkon merkki syttyy kellon viereen ja seuraava O avaa
+  etusivun. Muuten O avaa viimeksi katsotun sivun. Kosketusnäytöllä sen avaa nappi Vihko.
+- Uusi luku tarvitsee rivin `Tilanne.PAAMAARA`:han, ja mittaria muuttava koodi antaa syyn `tarina.muuta(mittari, määrä, syy)`.
+
 ## Ruudun tekstit
 
 Periaate: ruudulla on vain se, mikä on juuri muuttunut. Muun saa kysymällä (vinkkinäppäin, päiväkirja, kartta).
@@ -122,5 +138,3 @@ Tärkein ensin.
 1. **Santun lappu kartan reunaan:** sama tavoite käsin kirjoitettuna, kun paperikartan avaa.
 2. **Maailma näyttää tien:** savu laavulta, lavan valot ja musiikki illalla, Talbotin pauke, Helena laukun kanssa.
 3. **Kellon herätys:** rannekello piippaa, kun aukioloon sidottu tavoite aukeaa.
-4. **Tilanne päiväkirjan etusivulle:** yksi aukeama, jossa on päämäärä, seuraava askel ja Santun, Helenan ja Roivaisen suhtautuminen
-   sanoin. Korjaa loppujen yllättävyyden.

@@ -62,6 +62,7 @@ const KEY_ROWS := [
 	[["num4"], "Vihkon sivu 4", [KEY_4, 0, 0]],
 	[["num5"], "Vihkon sivu 5", [KEY_5, 0, 0]],
 	[["num6"], "Vihkon sivu 6", [KEY_6, 0, 0]],
+	[["num7"], "Vihkon sivu 7", [KEY_7, 0, 0]],
 	[["pause"], "Tauko, ikkunan sulkeminen", [KEY_ESCAPE, 0, 0]],
 ]
 ## Rivit, joilla saa olla sama näppäin, koska niitä ei käytetä samaan aikaan (kävely ja ajo, kävely ja RC-helikopteri, ajo ja rulla).
@@ -282,7 +283,7 @@ func _siirra_lisarivit() -> void:
 		return
 	for r in KEY_ROWS.size():
 		var t: String = KEY_ROWS[r][0][0]
-		if k.has(t) or not t in ["scroll_up", "scroll_down", "num1", "num2", "num3", "num4", "num5", "num6", "pause"]:
+		if k.has(t) or not t in ["scroll_up", "scroll_down", "num1", "num2", "num3", "num4", "num5", "num6", "num7", "pause"]:
 			continue
 		var oletus: int = KEY_ROWS[r][2][0]
 		var vapaa := true

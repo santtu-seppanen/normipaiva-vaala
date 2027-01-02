@@ -965,7 +965,9 @@ Rosvon ja tynnyrisaunan metsän viinakätköt (paikka, metsä, kompassi ja avaus
 kartalla, tavoite kellon mukaan ja merkki kompassissa, tutkassa ja paperikartalla, rivit `TM`.
 `--scene=santtu_muistuttaa` (`tools/testit/santtu_muistuttaa.gd`): Santun muistutus, kun tarina on seissyt (`santtu_muistutus.gd`): rivi
 joka vaiheella, lasku ja tallennus, huikkaus pihalla ja puhelu Vaalassa, rivit `SM`. Muissa testeissä (`--shot`) Santtu ei muistuta.
-Uusi pakollinen vaihe tarvitsee rivin `SanttuMuistutus.RIVIT`:iin. Listaa, hermoja ja häätöä näytöksessä
+Uusi pakollinen vaihe tarvitsee rivin `SanttuMuistutus.RIVIT`:iin. `--scene=paivakirjan_tilanne` (`tools/testit/paivakirjan_tilanne.gd`):
+päiväkirjan etusivu kolmessa näytöksessä, tekstien mitat, sanojen rajat loppujen ehtoihin, muutoksen syy ja vihkon merkki, rivit `PT`.
+Listaa, hermoja ja häätöä näytöksessä
 2 kokeilevat testit luetellaan `main.gd TESTIT_HOMMALISTA`:ssa.
 `--scene=tarina_vaala` (`tools/testit/tarina_vaala.gd`, #169, logiikka): luku 4 Vaala uudesta pelistä. Näytöksessä 1 luku ei
 näy eikä työkkäri anna korttia; näytöksessä 2 vaiheet näkyvät Siitarin jälkeen kahdessa osassa, joista jälkimmäisestä riittää kaksi
@@ -2778,7 +2780,8 @@ joka jää maan yläpuolelle, tehdään umpinainen tasanne, portaat ja kaiteet (
 asiat Kajaanin ovista ja parvekkeista (kuistien pohjat `kajaani.gd kuistit`).
 
 `godot --path . tools/pitsa_polaroidit.tscn`: kuvaa pitsahaasteen sankaritaulun polaroidit pelin hahmoista tiedostoon
-`assets/pitsa_polaroidit.png`. Aja uudelleen, kun hahmojen ulkonäkö muuttuu.
+`assets/pitsa_polaroidit.png`. Aja uudelleen, kun hahmojen ulkonäkö muuttuu. Samoin `tools/paivakirja_kuvat.tscn`: Santtu, Helena ja
+Roivainen päiväkirjan etusivulle (`assets/paivakirja_kuvat.png`).
 
 `tools/testit/aja.sh tscn tools/testit/pitsa_siivu.tscn`: pitsahaasteen siivu kädessä ilman kaupunkia. Siivu nousee vuoalta
 käteen, kärki käy suulla ja siivu lyhenee pala kerrallaan (kärki, keski, reuna). Mittaa siivun kärjen matkan suuhun ja käden

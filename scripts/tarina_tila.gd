@@ -34,6 +34,7 @@ var liput := {}  # nimi -> true
 var mittarit := {}  # nimi -> float (puuttuva = aloitusarvo)
 var lahteet := {}  # ulkoinen mittari -> Callable() -> float (main.gd: "velka")
 var tie := {}  # rehellinen/harmaa/huume -> float (puuttuva = 0)
+var syyt := {}  # mittari -> [teko, suunta 1 tai -1]: viimeisin muutos sanoin päiväkirjan etusivulle (tilanne.gd)
 var _muut := {}  # tallennuksen tuntemattomat avaimet (uudempi versio): kirjoitetaan takaisin sellaisinaan
 
 
@@ -57,8 +58,12 @@ func aseta(nimi: String, v: float) -> void:
 	mittarit[nimi] = clampf(v, MITTARIT[nimi].min, MITTARIT[nimi].max)
 
 
-func muuta(nimi: String, d: float) -> void:
-	aseta(nimi, arvo(nimi) + d)
+## syy = teko sankarin sanoin ("hommat tuli tehtyä"); muistiin vain, jos arvo todella muuttui.
+func muuta(nimi: String, d: float, syy := "") -> void:
+	var ennen := arvo(nimi)
+	aseta(nimi, ennen + d)
+	if syy != "" and arvo(nimi) != ennen:
+		syyt[nimi] = [syy, signf(d)]
 
 
 func lippu(n: String) -> bool:
@@ -132,6 +137,7 @@ func save_to(cfg: ConfigFile) -> void:
 	cfg.set_value(OSIO, "liput", l)
 	cfg.set_value(OSIO, "mittarit", mittarit.duplicate())
 	cfg.set_value(OSIO, "tie", tie.duplicate())
+	cfg.set_value(OSIO, "syyt", syyt.duplicate(true))
 
 
 ## false = vanha tallennus ilman tarinan tilaa (oletukset, quests.sync johtaa näytöksen).
@@ -140,11 +146,12 @@ func load_from(cfg: ConfigFile) -> bool:
 	liput = {}
 	mittarit = {}
 	tie = {}
+	syyt = {}
 	_muut = {}
 	if not cfg.has_section(OSIO):
 		return false
 	for k in cfg.get_section_keys(OSIO):
-		if not k in ["versio", "naytos", "liput", "mittarit", "tie"]:
+		if not k in ["versio", "naytos", "liput", "mittarit", "tie", "syyt"]:
 			_muut[k] = cfg.get_value(OSIO, k)
 	nosta_naytos(int(cfg.get_value(OSIO, "naytos", 1)))
 	for n in cfg.get_value(OSIO, "liput", []):
@@ -156,6 +163,9 @@ func load_from(cfg: ConfigFile) -> bool:
 			mittarit[s] = float(m[k])
 			if MITTARIT.has(s):
 				mittarit[s] = clampf(mittarit[s], MITTARIT[s].min, MITTARIT[s].max)
+	var sy = cfg.get_value(OSIO, "syyt", {})
+	if sy is Dictionary:
+		syyt = sy.duplicate(true)
 	var ti = cfg.get_value(OSIO, "tie", {})
 	if ti is Dictionary:
 		for k in ti:

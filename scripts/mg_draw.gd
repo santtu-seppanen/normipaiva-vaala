@@ -269,7 +269,7 @@ static func notebook(ci: CanvasItem, book: Rect2) -> void:
 static func notebook_tab(ci: CanvasItem, r: Rect2, col: Color, text: String, on: bool, hover: bool) -> void:
 	box(ci, r.grow(2.0 if on or hover else 0.0), col if on else col.darkened(0.25), 8, 4)
 	ci.draw_set_transform(r.get_center(), PI / 2.0)
-	ci.draw_string(ThemeDB.fallback_font, Vector2(-40, 6), text.left(9), HORIZONTAL_ALIGNMENT_CENTER, 80, 15, Color.WHITE)
+	ci.draw_string(ThemeDB.fallback_font, Vector2(-40, 6), text.left(9), HORIZONTAL_ALIGNMENT_CENTER, 80, 15 if r.size.y > 74.0 else 13, Color.WHITE)
 	ci.draw_set_transform(Vector2.ZERO)
 
 

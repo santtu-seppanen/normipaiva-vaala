@@ -266,7 +266,7 @@ func run() -> void:
 
 
 func _paivakirja(nimi: String) -> void:
-	main._journal.toggle()
+	main._journal.open_at("tarina")
 	await _odota(0.6)
 	await _kuva("paivakirja_" + nimi)
 	main._journal.toggle()

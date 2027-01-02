@@ -607,7 +607,7 @@ func _osta(id: String, osamaksulla: bool) -> void:
 	likainen = not osamaksulla and _t().arvo("kuumuus") >= LIKAINEN_KUUMUUS
 	if likainen:
 		rivi = LIKAINEN_RIVI
-		game._rikos_event("kuumuus", {"d": LIKAINEN_LISA})
+		game._rikos_event("kuumuus", {"d": LIKAINEN_LISA, "syy": "auto tummalla rahalla"})
 	oma = id
 	paikka = "kajaani"
 	var rp := rivipaikka(AUTOT.find(a))

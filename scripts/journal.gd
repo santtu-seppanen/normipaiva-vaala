@@ -1,21 +1,23 @@
 extends Control
-## Normipäiväkirja (#132, näppäin O): nahkakantinen vihko neljällä välilehdellä.
+## Normipäiväkirja (#132, näppäin O): nahkakantinen vihko seitsemällä välilehdellä.
+## "Tilanne": etusivu, yhdellä silmäyksellä mihin ollaan menossa, mitä seuraavaksi ja mitä musta ajatellaan (tilanne.gd,
+## piirto tilanne_sivu.gd). O avaa sen ensin ja aina, kun jonkun suhtautuminen on muuttunut (main.gd _tilanne_muuttui).
 ## "Tarina": luvut sitä mukaa kuin niihin päästään ja vaiheet sitä mukaa kuin niistä kuullaan (quests.gd).
 ## "Tehtävät": sivutehtävät, kun niistä on kuultu; tehdyt leimataan.
 ## "Loput": onnelliset loput (päivä päättyy) vasemmalla ja legendaariset hetket (saavutukset) oikealla
 ## (endings.gd): erilaiset X / Y, löytämättömät ???.
-## "Jemmat": löydetyt jemmapaikat, kaljat / tila ja riski, kotijemma tavoitteeseen nähden.
-## "Riskit": kuudes välilehti, huumekaupan riskit (main.gd _rikos_riskit: velka, kyttävihjeet, epäluulo, olo...).
-## "Reppu": viides välilehti, jonka sivut piirtää lapsi inventory.gd. R avaa vihkon reppusivulta, O päiväkirjan sivulta
+## "Riskit": seitsemäs välilehti, huumekaupan riskit (main.gd _rikos_riskit: velka, kyttävihjeet, epäluulo, olo...).
+## "Reppu": kuudes välilehti, jonka sivut piirtää lapsi inventory.gd. R avaa vihkon reppusivulta, O päiväkirjan sivulta
 ## (viimeksi katsotulta); jo auki ollessa R / O vaihtaa sivua ja saman sivun näppäin sulkee. Vihko, tauko ja Esc ovat tässä.
-## Mikään ei paljastu etukäteen. Peli on tauolla auki ollessa. Hiiri: välilehdet ja rulla, näppäimet 1–6, Esc / O sulkee.
+## Mikään ei paljastu etukäteen. Peli on tauolla auki ollessa. Hiiri: välilehdet ja rulla, näppäimet 1–7, Esc / O sulkee.
 
 const B := preload("res://scripts/build.gd")
 const MG := preload("res://scripts/mg_draw.gd")
 const Korkit := preload("res://scripts/korkit.gd")
 const KorkkiKuva := preload("res://scripts/korkki_kuva.gd")
 const INK := Color(0.14, 0.17, 0.4)
-const TABS := [["tarina", "Tarina", Color(0.85, 0.35, 0.25)], ["tehtavat", "Tehtävät", Color(0.25, 0.55, 0.75)],
+const TilanneSivu := preload("res://scripts/tilanne_sivu.gd")
+const TABS := [["tilanne", "Tilanne", Color(0.3, 0.55, 0.3)], ["tarina", "Tarina", Color(0.85, 0.35, 0.25)], ["tehtavat", "Tehtävät", Color(0.25, 0.55, 0.75)],
 	["loput", "Loput", Color(0.9, 0.7, 0.15)],
 	["korkit", "Korkit", Color(0.75, 0.5, 0.2)], ["reppu", "Reppu", Color(0.5, 0.3, 0.7)],
 	["riskit", "Riskit", Color(0.6, 0.15, 0.15)]]
@@ -25,8 +27,8 @@ var game: Node
 var _zoom_cap := ""  # korkkikansiossa suurennettu korkki ("merkki:taso"), tyhjä = ei suurennosta
 var _links: Array = []  # [Rect2, id] korkkisivun linkit (korkki:… ja jemman piilotus), piirretty tällä ruudulla
 
-var _tab := "tarina"
-var _last_tab := "tarina"  # viimeksi katsottu päiväkirjan (ei repun) sivu, jonka O avaa
+var _tab := "tilanne"
+var _last_tab := "tilanne"  # viimeksi katsottu päiväkirjan (ei repun) sivu, jonka O avaa
 var _data := {}
 var _book := Rect2()
 var _scroll := 0.0
@@ -61,6 +63,7 @@ func open_at(tab: String) -> void:
 func toggle() -> void:
 	visible = not visible
 	get_tree().paused = visible
+	Touch.vihko = visible
 	if visible:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		size = get_viewport_rect().size
@@ -74,6 +77,12 @@ func toggle() -> void:
 	queue_redraw()
 
 
+## Tilanne on muuttunut: seuraava O avaa etusivun.
+func etusivu() -> void:
+	if not visible:
+		_last_tab = "tilanne"
+
+
 ## Päiväkirjan sivu auki: vihkon merkki pois ruudulta (vihko_hud.gd). Reppusivu ei riitä.
 func _luettu() -> void:
 	if visible and not _tab in INV_TABS:
@@ -81,13 +90,13 @@ func _luettu() -> void:
 
 
 func _update_keys() -> void:
-	if not visible:
+	if not visible or (Touch.active and not _tab in INV_TABS):  # kosketuksella välilehtiä napautetaan, ja Sulje on ruudulla
 		_keys.set_text("")
 	elif _tab in INV_TABS:
 		_keys.set_text(("[Hiiri vasen] soita kasetti, punainen nappi äänittää" if game._inventory._kotelo else "[Hiiri vasen] syö tai juo evästä (%s)" % Settings.action_key("eat"))
 			+ "   [←][→] välilehdet   %s päiväkirja   %s sulje" % [Settings.cap("journal"), Settings.cap("inventory", Settings.action_key("pause"))])
 	else:
-		_keys.set_text("[Rulla] selaa   [←][→] välilehdet   %s reppu   %s sulje"
+		_keys.set_text(("" if _tab == "tilanne" else "[Rulla] selaa   ") + "[←][→] välilehdet   %s reppu   %s sulje"
 			% [Settings.cap("inventory"), Settings.cap("journal", Settings.action_key("pause"))])
 
 
@@ -214,6 +223,8 @@ func _draw() -> void:
 	else:
 		MG.sign(self, MG.notebook_title_rect(_book), "NORMIPÄIVÄKIRJA", MG.TITLE_BG, MG.TITLE_FG, 22, MG.TITLE_BORDER)
 	match _tab:
+		"tilanne":
+			TilanneSivu.piirra(self, _page(false), _page(true), _data.get("tilanne", {}), _hand)
 		"tarina":
 			_draw_story()
 		"tehtavat":

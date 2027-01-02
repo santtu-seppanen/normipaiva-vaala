@@ -2594,6 +2594,8 @@ konepelti auki, ja sen ympärillä amikset **Masa**, **Pertza**, **Make** ja **J
   Hiidenportti, Pyhäkosken tarinat, Kajaanin linna ja Raatteen Portti, Kalajoen rantafutis) tulevat tiedoksi perillä.
   Lisäksi Teeriniemen kalalampi, Pitkän Tanelin pubivisa, ponkkarin uimakisa, Valentin Vaalan elokuvapäivät, hanttihommat
   ja Kylän tekemisiä (lintu, rönttöset, hedelmäpeli, pajatso, muskelivene, juhannuskokko).
+- **Päiväkirjan etusivu (Tilanne):** missä mennään, mitä seuraavaksi ja mitä Santtu, Helena ja Roivainen ajattelevat
+  ([tarinan-ohjaus.md](tarinan-ohjaus.md)).
 - **Päiväkirja (O)** ei paljasta mitään etukäteen: luku näkyy, kun siihen päästään, vaihe, kun siitä on kuultu, ja
   sivutehtävä, kun siitä on kerrottu. Uusista vihjeistä tulee ilmoitus "Päiväkirjaan tuli uutta". Tehtäväpaikkoja
   päiväkirja ei näytä kartalla: retket lähtevät Vaalan matkakeskuksen taksitolpalta (ks. matkaopas).

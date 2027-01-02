@@ -195,7 +195,7 @@ func _asetukset() -> void:
 	# Vanha tallennus: uudet rivit saavat oletuksen vain vapaaseen näppäimeen
 	var k := {}
 	for r in Settings.KEY_ROWS.size():
-		if not Settings.KEY_ROWS[r][0][0] in ["scroll_up", "scroll_down", "pause", "num1", "num2", "num3", "num4", "num5", "num6"]:
+		if not Settings.KEY_ROWS[r][0][0] in ["scroll_up", "scroll_down", "pause", "num1", "num2", "num3", "num4", "num5", "num6", "num7"]:
 			k[Settings.KEY_ROWS[r][0][0]] = Settings.keys_of(r)
 	k["eat"] = [KEY_Z, 0, 0]
 	k["phone"] = [KEY_1, 0, 0]

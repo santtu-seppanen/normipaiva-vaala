@@ -47,7 +47,7 @@ Tarina luetaan viidestä luvusta. Kaksi on jo pelissä, kolme on uusia. Kaikki t
 | **Maine** (`main.gd maine`) | 0–100 | kuten nyt (turnajaiset, kertausharjoitus, Talbot) | kuten nyt | kuten nyt |
 | **Velka** (`rikos/velka.gd`, tila vain lukee) | mk | luotto mopopojilta, korko | maksu, voitettu perintä | Riskit-sivu |
 | **Kuumuus** (`kuumuus`, "riski", `rikos/kuumuus.gd`) | 0–100 | huumemyynti +4, pidätys +15; tulossa valeostajan läheltä piti, autovarkaus, kuriirikeikka, pontikan kuskaus | hiljainen päivä −3/aamu (ei myyntiä edellisenä päivänä); tulossa rehellinen työ näkyvästi | Riskit-sivu: mittari ja sanallinen taso ("Roivainen on alkanut katsoa perään") |
-| **Helena** (`helena`) | 0–100 | Helenan kohtaukset, lupausten pito | rikki menneet lupaukset, huume Helenan nähden, velan perintä Helenan nähden | Helenan puheet |
+| **Helena** (`helena`) | 0–100 | Helenan kohtaukset, lupausten pito | rikki menneet lupaukset, huume Helenan nähden, velan perintä Helenan nähden | Helenan puheet, päiväkirjan etusivu |
 
 **Tie** ei ole erillinen mittari vaan kolme laskuria (`tarina_tila.gd tie`), joihin jokainen ansaittu markka kirjataan
 `main.ansio(markkaa, tie)`:n kautta (#159): **rehellinen** (muikkuverkot, kertausharjoitus, tankotanssin tipit, jäänjako, kajaus,
@@ -55,7 +55,7 @@ teatteri, Santun hommat, terva, kesäduuni, pullot, turnajaiset, Kaisuan maksut;
 **harmaa** (pontikka, radanvarren kätkö, Korpi-Kallen kantokeikka, Kaisuan pimeä heinäkeikka ja emännän raha "leskelle"; tulossa kirppispöydän tiskin alta) ja **huume** (myynti teinille ja
 valeostajalle; tulossa apteekin takaovi, kuriirikeikat). Uhkapelit, veto, nostot ja palautukset (myös kinon peruutettu ilta) eivät
 ole ansioita (koodissa `# ei ansio: <syy>`). Rehellinen ansio (>= 5 mk) antaa Santun luottamusta +2 kerran päivässä, ja Santtu
-kommentoi suuntaa kerran, kun osuus on ensi kertaa vähintään 0,15 ja ansaittu vähintään 100 mk. Laskureita ei näytetä pelaajalle.
+kommentoi suuntaa kerran, kun osuus on ensi kertaa vähintään 0,15 ja ansaittu vähintään 100 mk. Laskureita ei näytetä pelaajalle; päiväkirjan etusivu kertoo suunnan sanoin ("Rahat: puhasta").
 Tien osuus on `harmaa + 2 × huume` suhteessa kaikkeen ansaittuun. Raja-arvot loppuja varten:
 
 - **Puhdas:** osuus < 0,15
@@ -89,6 +89,8 @@ suuntaa ("Sää haiset apteekille", "Mistä sulla on noin paljon rahaa?").
 | 7. Kajaani | `luku_kajaani` | III | tehty (#170): paperitehdas, serkun koju, kuriirikeikat ja Helenan kolme iltaa; toimeentulo ja asunto |
 | 8. Muutto | `luku_muutto` | III | tehty (#170): muuttoraha, ovi Kajaanin kämpälle, muuttoaamun loppu ja seitsemän loppukohtausta |
 
+- **Päiväkirjan etusivu** (Tilanne) näyttää mittarit sanoin, viimeisimmän syyn ja näytöksessä III lopun enteen
+  ([tarinan-ohjaus.md](tarinan-ohjaus.md)). Syy on mittarin muutoksen kolmas argumentti, ja se tallentuu (`syyt`).
 - **Päiväkirjan tarinarivi** (Tarina-sivun yläreuna): näytös, kesken oleva luku ja Santun luottamus, esim.
   "I Paapeli · 1. Arki · Santtu: epäluuloinen" (luottamus sanoin, ei lukua). Myöhempiä näytöksiä ja lukuja ei näytetä etukäteen.
 - **Mopon lukko (#160): näytös on lukko.** Näytöksessä 1 mopoon ei nouse ("Mopo on mun. Ansaitse se."), Santun

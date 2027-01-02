@@ -64,6 +64,7 @@ var headphones: Node
 ## Santun vanha kännykkä (phone.gd, #16): kodin yöpöydältä, soittaa iskelmiä pienestä kaiuttimesta.
 const Phone := preload("res://scripts/phone.gd")
 const SanttuMuistutus := preload("res://scripts/santtu_muistutus.gd")
+const Tilanne := preload("res://scripts/tilanne.gd")
 const Iskelmat := preload("res://scripts/iskelmat.gd")
 var phone: Node
 var _hp_label: Label
@@ -1795,6 +1796,7 @@ func _process(delta: float) -> void:
 		_idea_t = 0.5
 		_quest_ideas()
 		_santtu_muistuttaa()
+		_tilanne_muuttui()
 		_hunger_thought()
 		_mittari_aanet()
 
@@ -2617,6 +2619,22 @@ func _quest_ideas() -> void:
 	_idea_jono_tick()
 
 
+## Jonkun suhtautuminen muuttui (tilanne.gd tasot): vihkon merkki kellon viereen, ja O avaa etusivun. Ei ruututekstiä.
+var _tilanne_tasot := {}
+
+
+func _tilanne_muuttui() -> void:
+	var nyt := {}
+	for r in Tilanne.tasot(self):
+		nyt[r[0]] = r[1].id
+	var eka := _tilanne_tasot.is_empty()  # uusi peli tai lataus: lähtötilanne hiljaa
+	var uusi := not eka and nyt != _tilanne_tasot
+	_tilanne_tasot = nyt
+	if uusi:
+		_journal.etusivu()
+		_paivakirja_uutta()
+
+
 ## Santtu muistuttaa, kun päätarina on seissyt pelivuorokauden (santtu_muistutus.gd, docs/tarinan-ohjaus.md): mökin pihalla
 ## huikkaus kannolta, muualla puhelu kännykkään (näytöksestä 2, näytöksessä 1 pelaaja on aina pihan lähellä). Odottaa
 ## hetkeä, jolloin pelaaja on vapaana eikä ruudulla ole muuta luettavaa.
@@ -2849,6 +2867,7 @@ func journal_data() -> Dictionary:
 		d["loput" if kind == "loppu" else "hetket"] = {"distinct": endings.distinct(kind), "max": Endings.max_count(kind),
 			"total": endings.total(kind), "list": list}
 	d["riskit"] = _rikos_riskit()
+	d["tilanne"] = Tilanne.kokoa(self, d.kesken_id, _tavoite(), not _tav_merkit.is_empty())
 	d["korkit"] = korkit.owned.duplicate()
 	d["korkit_piilossa"] = korkit.piilossa
 	_save_game()
@@ -11607,7 +11626,7 @@ func _varasta_avaimet() -> void:
 	t.aseta_lippu("mopo_varastettu")
 	t.aseta_lippu("varkaus_kertomatta")
 	_luottamus("varastus")
-	t.muuta("kuumuus", 10.0)
+	t.muuta("kuumuus", 10.0, "vein mopon avaimet yöllä")
 	Sfx.nappi("poiminta")
 	_show_message(TynnyriSauna.VARKAUS_VIESTI, 4.5)
 	_anna_avaimet(true)
@@ -11625,14 +11644,14 @@ func _luottamus(syy: String, ali := "") -> float:
 			if quests.tarina.lippu(lp):
 				return 0.0
 			quests.tarina.aseta_lippu(lp)
-	return _luottamus_muuta(sy.d)
+	return _luottamus_muuta(sy.d, sy.teksti)
 
 
 ## Ainoa kohta, joka muuttaa luottamusta. Ensimmäinen ylitys rajan 50 yli: Santtu sanoo LINE_50:n seuraavalla kohtaamisella.
-func _luottamus_muuta(d: float) -> float:
+func _luottamus_muuta(d: float, syy := "") -> float:
 	var t = quests.tarina
 	var ennen: float = t.arvo("luottamus")
-	t.muuta("luottamus", d)
+	t.muuta("luottamus", d, syy)
 	var jalkeen: float = t.arvo("luottamus")
 	if ennen < Luottamus.RAJA_KERTOO and jalkeen >= Luottamus.RAJA_KERTOO and not t.lippu("luottamus_50"):
 		t.aseta_lippu("luottamus_50")
@@ -16538,7 +16557,7 @@ func _on_helena_yo(id: String) -> void:
 		tilat.add("moraali", 0.2)
 		tilat.add("stressi", 0.2)
 		tilat.first("helena_yo", 0.3)
-		quests.tarina.muuta("helena", 1.0)
+		quests.tarina.muuta("helena", 1.0, "yö Helenan luona")
 		_save_game())
 
 
@@ -16612,7 +16631,7 @@ func _talo_aamukahvit(r: Dictionary, piiloon: Array) -> void:
 		tilat.add("moraali", 0.2)
 		tilat.add("stressi", 0.2)
 		tilat.first("helena_suihku", 0.3)
-		quests.tarina.muuta("helena", 2.0 if r.kaikki else 1.0)
+		quests.tarina.muuta("helena", 2.0 if r.kaikki else 1.0, "aamu Helenan luona")
 		_show_message("Puhtaita molemmat, ja kahvi maistuu. %s" % ("Helena: \"Huomenna sää säädät lämmön paremmin.\"" if r.kylma > 1 \
 			else "Ihan normipäivää." if r.kaikki else "Saippuaa jäi vähän sinne tänne."), 3.5)
 		_save_game())
@@ -23956,7 +23975,7 @@ func _testi_ulkoinen_tauko() -> bool:
 	return true
 
 
-const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "ruudun_teksti", "tavoitteen_merkki", "santtu_muistuttaa", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "pihapinta_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "tarina_ruutu"]  # testit, jotka alkavat näytöksestä 1 (#160)
+const TESTIT_NAYTOS1 := ["kokeilu", "tynnyri_ajo", "kaisua_ajo", "tarina_mopo", "tarina_paapeli", "ruudun_teksti", "tavoitteen_merkki", "santtu_muistuttaa", "paivakirjan_tilanne", "tarina_vaala", "tarina_tila", "luottamus", "tie", "tarina_arki", "alku_logiikka", "alku_kuvat", "arki_kuvat", "arki_a_kuvat", "kalle_keikka", "kaisua_luku2", "tynnyri_tarvikkeet", "tynnyri_korjaus", "tynnyri_loylyt", "heina_kohtaus", "nurmi_kuvat", "pihapinta_kuvat", "santtu_pihalla_kuvat", "pontikka_kuvat", "helikopteri_paikka", "pumppu_piha", "pingis_piha", "siirtymat", "vapaat_hommat", "vapaat_kuvat", "vinkki", "tarina_ruutu"]  # testit, jotka alkavat näytöksestä 1 (#160)
 
 
 ## Testi: huijauskoodin välianimaatio alkaa ilman latausruutua, kuva matkalta, ja odotetaan perille (enintään 120 s).
@@ -24168,7 +24187,7 @@ func _maybe_screenshot() -> void:
 				DirAccess.remove_absolute(SAVE_PATH)
 			get_tree().quit()
 			return
-		"tarina_ruutu", "viinakatkot", "helena_hetket", "ruudun_teksti", "tavoitteen_merkki", "santtu_muistuttaa":
+		"tarina_ruutu", "viinakatkot", "helena_hetket", "ruudun_teksti", "tavoitteen_merkki", "santtu_muistuttaa", "paivakirjan_tilanne":
 			# Ruudun tavoiterivi ja vapaat pihahommat (tarina_ruutu.gd); Rosvon ja tynnyrisaunan viinakätköt (viinakatkot.gd).
 			var saved_tr := FileAccess.get_file_as_bytes(SAVE_PATH)
 			var trt: Node = load("res://tools/testit/%s.gd" % scene).new()

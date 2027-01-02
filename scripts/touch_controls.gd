@@ -4,7 +4,8 @@ extends CanvasLayer
 ## Oikealla puolella vetäminen kääntää kameraa (look-signaali: kamera, metsästyksen ja RC-helikopterin tähtäys).
 ## Napit syöttävät samat näppäintapahtumat kuin näppäimistö (Input.parse_input_event), joten kaikki toiminnot,
 ## myös minipelien omat näppäimet, toimivat ilman muutoksia. Minipelit voivat lisätä omia nappejaan (set_extra).
-## Kun peli on pysäytetty (valikko, kartta, reppu), näkyvät vain reunan valikkonapit.
+## Kun peli on pysäytetty (valikko, kartta), näkyvät vain reunan valikkonapit, ja vihko auki (reppu, päiväkirja) vain Sulje:
+## vihkon välilehdet ovat reunanappien alla ja niitä napautetaan.
 
 signal look(rel: Vector2)
 
@@ -14,6 +15,11 @@ const DEAD := 0.3
 const SPRINT := 0.92
 
 var active := false
+var vihko := false:  # vihko auki (journal.gd toggle)
+	set(v):
+		vihko = v
+		if active:
+			_layout()
 var aim := false  # metsästyksen tarkka tähtäys (hiiren oikea nappi)
 
 var _canvas: Node2D
@@ -77,6 +83,9 @@ func _layout() -> void:
 			"side": "edge"})
 	# Vinkki Kamera-napin viereen: sarakkeen jatkona se peittäisi minikartan kuntopalkin.
 	_buttons.append({"key": KEY_R, "label": "Vinkki", "pos": Vector2(w - 106, 150 + 4 * 64), "r": 29.0, "side": "edge"})
+	_buttons.append({"key": KEY_O, "label": "Vihko", "pos": Vector2(w - 106, 150 + 3 * 64), "r": 29.0, "side": "edge"})
+	if vihko:
+		_buttons = [{"key": KEY_ESCAPE, "label": "Sulje", "pos": Vector2(w - 42, 44), "r": 29.0, "side": "edge"}]
 	for i in _extra.size():
 		_buttons.append({"key": _extra[i][0], "label": _extra[i][1], "pos": Vector2(w - 560 + i * 100, h - 330),
 			"r": 40.0, "side": "extra"})

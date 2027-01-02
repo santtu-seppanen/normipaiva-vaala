@@ -485,7 +485,7 @@ func _vuoro() -> void:
 	game._advance_clock(VUORO_MIN)
 	game.ansio(PALKKA, "rehellinen")
 	var kuuma: bool = float(_t().arvo("kuumuus")) > 0.0
-	game._rikos_event("kuumuus", {"d": KUUMUUS})
+	game._rikos_event("kuumuus", {"d": KUUMUUS, "syy": "vuoro tehtaalla"})
 	game.tilat.add("stamina", -0.25)
 	game.tilat.add("nalka", -0.15)
 	game.tilat.add("moraali", 0.05)

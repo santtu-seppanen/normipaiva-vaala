@@ -899,6 +899,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 	sync(firsts, flag)
 	var chapters: Array = []
 	var prev_done := true
+	var kesken_id := ""
 	var kesken := ""  # tarinarivin luku: ensimmäinen näkyvä, jota ei ole tehty, ohitettu eikä merkitty tulossa
 	for ch in CHAPTERS:
 		if not prev_done or ch.get("parallel", false):
@@ -906,6 +907,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 		if int(ch.get("naytos", 1)) > tarina.naytos:
 			# Mopo lukossa (#160): luku näkyy otsikkona ja lukkorivinä, myöhempiä ei.
 			chapters.append({"title": ch.title, "rows": [[MOPO_LUKKO_RIVI, false, 0]], "done": false})
+			kesken_id = ch.id if kesken_id == "" else kesken_id
 			prev_done = false
 			break
 		var rows: Array = []
@@ -931,6 +933,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 		chapters.append(entry)
 		if kesken == "" and not ch_done and not ohi and not tulossa and not jat:
 			kesken = ch.title
+			kesken_id = ch.id
 		prev_done = ch_done or ohi or tulossa or jat
 	for ch in CHAPTERS:  # rinnakkaiset luvut pääpolun jälkeen
 		if ch.get("parallel", false) and rinnakkain_auki(ch, firsts, flag):
@@ -952,7 +955,7 @@ func build(firsts: Array, flag: Callable, story_rows: Array, progress: Callable,
 	if kesken != "":
 		rivi.append(kesken)
 	rivi.append(Luottamus.rivi(tarina.arvo("luottamus")))  # sävy sanoin, ei lukua (#158)
-	return {"chapters": chapters, "more": more, "side": side, "kesken": kesken, "tarina_rivi": " · ".join(PackedStringArray(rivi))}
+	return {"chapters": chapters, "more": more, "side": side, "kesken": kesken, "kesken_id": kesken_id, "tarina_rivi": " · ".join(PackedStringArray(rivi))}
 
 
 func save_to(cfg: ConfigFile) -> void:

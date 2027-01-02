@@ -52,7 +52,7 @@ Herkkyys on sama kaikilla ikkunan ko'oilla ja vastaa entistä 1080p-ruudun tuntu
 
 ## Asetukset
 
-- **Jokaisen näppäimen saa vaihtaa** (*Asetukset → Näppäimet*), myös tauon (Esc), vihkon sivut ja hedelmäpelin lukot (1–6) ja hiiren napit. Ohjeet näyttävät aina valitun
+- **Jokaisen näppäimen saa vaihtaa** (*Asetukset → Näppäimet*), myös tauon (Esc), vihkon sivut (1–7) ja hedelmäpelin lukot (1–3) ja hiiren napit. Ohjeet näyttävät aina valitun
   napin. Jos tauolta poistaa kaikki näppäimet, Esc jää silti käyttöön. Ennen päivitystä vaihdetut näppäimet säilyvät.
 - **X ja Z ovat rulla ylös ja alas** kaikkialla, missä rulla toimii. Kannettavan ohjauslevyllä kahden sormen vieritys on sama asia. X on ajossa edelleen hiirellä ohjaaminen.
 - **Peli menee tauolle, kun ikkuna vaihtuu.** Sen saa pois: *Asetukset → Ohjaus → Tauko, kun ikkuna vaihtuu*.
@@ -102,7 +102,7 @@ tai hiireen. Jokaisen napin saa vaihtaa (*Asetukset → Peliohjain*); jos nappi 
 | M | kartta: sen kartan alue, jolla olet (Neittävä tai Vaala; rajalla merkki "Vaalaan"/"Neittävälle"; rulla tai Q/E zoomaa, WASD tai vetäminen siirtää; klikkaus asettaa oman kohteen kompassiin, oikea painike tai klikkaus kohteen päälle poistaa, ja se poistuu kartalta lähdettäessä) |
 | B | matkaopas (kun sen on saanut taksikuskilta): retkikohteet, hinnat, kestot ja leimat; A/D tai nuolet selaavat, Esc / B sulkee |
 | Tab pohjassa | valintapyörä (yllä) |
-| I tai Tabin napautus, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–6 tai ←/→ (4 = Korkit, korkkikansio; 6 = Riskit, huumekaupan riskit) |
+| I tai Tabin napautus, O | reppu ja Normipäiväkirja ovat yksi vihko: I avaa sen reppusivulta, O päiväkirjan sivulta. Auki ollessa I / O vaihtaa sivua, saman sivun näppäin ja Esc sulkevat. Välilehti: klikkaus, 1–7 tai ←/→ (1 = Tilanne, etusivu; 5 = Korkit, korkkikansio; 7 = Riskit, huumekaupan riskit) |
 | G | kellon kiihdytys päälle / pois (kello kulkee 8-kertaisella nopeudella; välikuvat ja minipelit sammuttavat) |
 | V | FPS-näkymä / kolmas persoona |
 | Hiiri | kamera (Esc vapauttaa hiiren valikkoon) |
@@ -375,7 +375,7 @@ Napit syöttävät samat näppäinpainallukset kuin näppäimistö, joten kaikki
 | Vasen puoli | tatti ilmestyy sormen kohdalle: kävele kameran suuntiin tai aja ja ohjaa, reunaan asti = spurtti/juoksu |
 | Oikea puoli, veto | kamera (metsästyksessä ja RC-helikopterilla tähtäys) |
 | Toiminto / Mopo / Hyppy-Jarru / Syö | E / F / välilyönti / T |
-| Oikea reuna | Valikko (Esc), Kartta, Reppu, Kello, Kamera (V), Vinkki (R) |
+| Oikea reuna | Valikko (Esc), Kartta, Reppu, Kello, Kamera (V), Vinkki (R), Vihko (O, päiväkirja). Vihko auki vain Sulje; välilehtiä napautetaan |
 | Minipeleissä | omat napit: tappelu Lyö/Potkaise/Erikois, pingis Lyönti/Smash, RC-helikopteri Kuva/Alas/Kotiin, metsästys Tähtää |
 | Valikot, kartta, sahaus ym. | napautus toimii hiiren klikkauksena |
 

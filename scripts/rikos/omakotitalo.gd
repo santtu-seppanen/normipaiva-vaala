@@ -300,7 +300,7 @@ func choose(id: String) -> bool:
 			var rivi := KATEINEN_OK
 			if _t().arvo("kuumuus") >= LIKAINEN_KUUMUUS:
 				likainen = true
-				_t().muuta("kuumuus", LIKAINEN_LISA)
+				_t().muuta("kuumuus", LIKAINEN_LISA, "talo tummalla rahalla")
 				rivi = LIKAINEN_RIVI
 			game._talk_box.reply(rivi, [], "")
 			_kaupat()
